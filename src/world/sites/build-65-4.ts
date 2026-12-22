@@ -22,7 +22,9 @@ const RACK = 1.52, SIDE = 1.72
 /** where a disc plays, the window with what Vito types, where the machine's own words come out, its key, and the lantern on the roof */
 const STAGE: V3 = [0, 4.0, -0.12], SHOWS: V3 = [-0.42, 2.92, 0.17], GRILLE: V3 = [1.28, 2.93, 0.18], KEY: V3 = [2.12, 3.5, -0.3], MAST: V3 = [0, 7.0, -0.25]
 /** Vito, his keys, and how far a disc of so many seconds reaches: the longer it plays the more steel it needs, so its area goes with the time */
-const VITO: V3 = [2.34, 0, 1.0], KEYS: V3 = [1.62, 1.08, 0.36], reach = (seconds: number): number => Math.max(0.17, Math.min(0.46, 0.027 * Math.sqrt(Math.max(1, seconds))))
+const VITO: V3 = [2.16, 0.15, 0.62], KEYS: V3 = [1.62, 1.08, 0.36], reach = (seconds: number): number => Math.max(0.2, Math.min(0.54, 0.0325 * Math.sqrt(Math.max(1, seconds))))
+/** how fast the two arms lift a disc, and how fast they get out of its way when it falls back: it needs 0.65 s for the two metres, and they have to be down before it */
+const UP = 4.2, DOWN = 11
 const DEG = Math.PI / 180, INK = 0x2a1440
 
 type Shape = ReturnType<typeof rod>
@@ -31,7 +33,7 @@ const RULES: Record<string, string | [string, object]> = {
   case: ['#7a3a2a planks', { ink: 1.6, wear: 0.45, lines: 0.5 }], side: ['#5c2a24 planks', { ink: 1.5, wear: 0.4, lines: 0.5 }], panel: ['#96502f plank', { ink: 1.4, wear: 0.4, lines: 0.5 }], post: ['#8a4630 plank', { ink: 1.5, wear: 0.4, lines: 0.45 }],
   crest: ['#6a2f35 plank', { ink: 1.6, wear: 0.3, lines: 0.35 }], velvet: ['#3d2247 cloth', { ink: 0, wear: 0.15, lines: 0.12 }], stone: ['#87785c stone', { ink: 1.6, wear: 0.5, lines: 0.55 }], gold: ['brass skin', { wear: 0.25, lines: 0.3, ink: 1.2 }],
   brass: ['brass metal', { wear: 0.25, lines: 0.4 }], iron: ['iron metal', { wear: 0.4, lines: 0.4 }], bed: ['#a87a35 skin', { wear: 0.35, lines: 0.35, ink: 1.4 }], steel: ['#a9b1c0 skin', { wear: 0.3, lines: 0.4, ink: 1.5 }], hole: ['#2a2140 plain', { ink: 0 }],
-  tooth: ['#c6ccd6 skin', { wear: 0.15, lines: 0.1, ink: 1 }], dark: ['#1d1430 plain', { ink: 0 }], plate: ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.3 }], glass: ['glass skin', { lines: 0 }], pale: ['#c4b083 stone', { ink: 1.6, wear: 0.4, lines: 0.4 }], cap: ['#f0dfb8 skin', { wear: 0.2, lines: 0.06, ink: 1.1 }],
+  tooth: ['#c6ccd6 skin', { wear: 0.15, lines: 0.1, ink: 1 }], dark: ['#1d1430 plain', { ink: 0 }], plate: ['#f6e6c0 skin', { wear: 0.3, lines: 0.1, ink: 1.3 }], glass: ['glass skin', { lines: 0 }], cap: ['#f0dfb8 skin', { wear: 0.2, lines: 0.06, ink: 1.1 }],
   la: ['#d2503f skin', { ink: 1.2, lines: 0.1 }], lb: ['mustard skin', { ink: 1.2, lines: 0.1 }], lc: ['#2f8f7c skin', { ink: 1.2, lines: 0.1 }], ld: ['#c46a8e skin', { ink: 1.2, lines: 0.1 }], le: ['#5b86c4 skin', { ink: 1.2, lines: 0.1 }], lf: ['#d98a3c skin', { ink: 1.2, lines: 0.1 }],
 }
 const bar = (a: V3, b: V3, w: number, d: number, face: V3 = [0, 0, 1], o: WoodOpt = {}): Shape => wood([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], w, d, face, { seed: a.join() + b.join(), n: 2, edge: 0.02, crooked: 0.008, chip: 0.015, ...o })
@@ -65,7 +67,7 @@ function draw(k: Kit): void {
   // the roof: a moulding, the carved crest with its name, a knob left and right, and the lantern that waits for the flame
   add('side-roof', cut(-2.1, 4.96, 2.1, 5.06, -0.92, 0.12, 0.02)); add('case-roof', bar([-2.34, 5.13, -0.32], [2.34, 5.13, -0.32], 0.16, 1.24)); add('gold-line', bar([-2.3, 5.035, 0.26], [2.3, 5.035, 0.26], 0.03, 0.03))
   add('crest', loaf(FACE, [[-1.62, 5.2], [1.62, 5.2], [1.56, 5.72], [1.3, 5.82], [0.78, 5.8], [0.42, 6.02], [0, 6.12], [-0.42, 6.02], [-0.78, 5.8], [-1.3, 5.82], [-1.56, 5.72]], -0.14, 0.04, 0.03)); for (const s of [-1, 1]) { add('gold-curl', ring(s * 1.3, 5.7, 0.05, 0.055, 0.014, 12)); add('post-knob', lathe([[0.1, 5.2], [0.12, 5.26], [0.06, 5.34], [0.12, 5.46], [0.13, 5.54], [0.07, 5.64], [0.03, 5.72], [0, 5.74]], 12, 0, s * 2.05, 0.05)) }
-  { const [x, y, z] = MAST; add('pale-block', cut(x - 0.24, 5.9, x + 0.24, 6.42, z - 0.2, z + 0.14, 0.03)); add('iron-stem', lathe([[0.09, 6.4], [0.07, y - 0.42]], 8, 0, x, z)); add('brass-crown', lathe([[0.27, y - 0.44], [0.3, y - 0.36], [0.2, y - 0.28], [0.2, y - 0.22]], 12, 0, x, z, { capTop: true, capBottom: true })); add('glass', lathe([[0.17, y - 0.22], [0.22, y - 0.06], [0.22, y + 0.12], [0.17, y + 0.24]], 12, 0, x, z)); add('brass-hood', lathe([[0.28, y + 0.22], [0.24, y + 0.3], [0.09, y + 0.42], [0.05, y + 0.5], [0, y + 0.51]], 12, 0, x, z, { capBottom: true })) }
+  { const [x, y, z] = MAST; add('post-foot', lathe([[0.36, 5.86], [0.36, 6.08], [0.29, 6.14], [0.18, 6.22], [0.17, 6.31], [0.25, 6.38], [0.25, 6.43]], 14, 0, x, z, { capTop: true })); add('gold-ring', lathe([[0.185, 6.235], [0.205, 6.265], [0.18, 6.295]], 14, 0, x, z)); add('iron-stem', lathe([[0.09, 6.4], [0.07, y - 0.42]], 8, 0, x, z)); add('brass-crown', lathe([[0.27, y - 0.44], [0.3, y - 0.36], [0.2, y - 0.28], [0.2, y - 0.22]], 12, 0, x, z, { capTop: true, capBottom: true })); add('glass', lathe([[0.17, y - 0.22], [0.22, y - 0.06], [0.22, y + 0.12], [0.17, y + 0.24]], 12, 0, x, z)); add('brass-hood', lathe([[0.28, y + 0.22], [0.24, y + 0.3], [0.09, y + 0.42], [0.05, y + 0.5], [0, y + 0.51]], 12, 0, x, z, { capBottom: true })) }
   // two shades that look down on the name, and a globe in front of each column
   for (const s of [-1, 1]) {
     const u = s * 1.0; add('brass-arm', rod([[u, 5.86, 0.02], [u, 6.06, 0.2], [u, 6.1, 0.42], [u, 6.0, 0.56]], 0.018, 7)); add('brass-shade', lathe([[0.03, 6.03], [0.055, 6.01], [0.145, 5.91], [0.15, 5.885]], 12, 0, u, 0.57, { capTop: true })); add('glass', lathe([[0.05, 5.86], [0.07, 5.9], [0.035, 5.96]], 8, 0, u, 0.57, { capBottom: true }))
@@ -84,7 +86,7 @@ function draw(k: Kit): void {
 /** goes after a place and stops there */
 class Glide {
   v = 0
-  constructor(public y: number, public want = y, private w = 9, private damp = 1) {}
+  constructor(public y: number, public want = y, public w = 9, private damp = 1) {}
   update(dt: number): void { for (let t = Math.min(dt, 0.1); t > 0; t -= 1 / 120) { const h = Math.min(t, 1 / 120); this.v += (this.w * this.w * (this.want - this.y) - 2 * this.damp * this.w * this.v) * h; this.y += this.v * h } }
   now(y: number): void { this.y = this.want = y; this.v = 0 }
 }
@@ -105,11 +107,12 @@ class Jukebox implements Thing {
   readonly owner: V3 = [-2.16, 0, 1.06]
   readonly top: V3 = MAST
   readonly voice = 'moth' as const
+  readonly plays = [{ name: 'songs', label: 'Put other songs in', x: 2.6 }]
   private place = new Group(); private unit!: Mesh; private badges: Mesh[] = []; private songs: Song[] = []; private arms: Group[] = []; private lever!: Group; private key!: Group; private vito!: Folk
   private typed: Mesh | null = null; private shown = ''
   /** what was typed last, and the word before it: after `find` only some of the rows come, and nobody has to leave */
   private said: string[] = []; private rows = 0; private known: Record<string, number> = {}
-  private lift = new Glide(0, 0, 3.1); private press = new Glide(62, 62, 9, 0.8); private wind = new Glide(0, 0, 4); private tap = 0
+  private lift = new Glide(0, 0, UP); private press = new Glide(62, 62, 9, 0.8); private wind = new Glide(0, 0, 4); private tap = 0
   /** the disc up at the comb: rolls to the middle, goes up, plays its notes, falls back */
   private act: { song: Song; phase: 'roll' | 'rise' | 'play' | 'fall'; t: number; n: number; y: number; v: number } | null = null
   constructor(private w: World, private l: Lot, private i: number) { this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place) }
@@ -121,10 +124,10 @@ class Jukebox implements Thing {
     for (const [r, n, skip] of [[0.52, 11, 4], [0.66, 15, 5], [0.79, 19, 7]] as const) for (let q = 0; q < n; q++) if ((q * 7) % n >= n / skip) slot(r, (q / n) * Math.PI * 2 + r * 5, 0.062, 0.018)
     for (let q = 0; q < 30; q++) slot(0.915, (q / 30) * Math.PI * 2, 0.022, 0.022)
     this.unit = make(3, steel); yield
-    for (const [q, name] of ['la', 'lb', 'lc', 'ld', 'le', 'lf'].entries()) { this.badges.push(make(11 + q, [{ name, S: disc(0, 0, 0.125, 0, 0.03, 0.01, 18) }, { name: 'gold-ring', S: ring(0, 0, 0.026, 0.125, 0.011, 18) }])); if (q % 2) yield }
+    for (const [q, name] of ['la', 'lb', 'lc', 'ld', 'le', 'lf'].entries()) { this.badges.push(make(11 + q, [{ name, S: disc(0, 0, 0.142, 0, 0.03, 0.01, 20) }, { name: 'gold-ring', S: ring(0, 0, 0.026, 0.142, 0.012, 20) }])); if (q % 2) yield }
     // two arms with a felt fork, a lever that presses the disc down, and the key that winds the spring
     const arm = make(20, [{ name: 'iron-arm', S: cut(-0.03, -2.3, 0.03, 0, -0.02, 0.02) }, { name: 'velvet', S: cut(-0.07, -0.02, 0.07, 0.035, -0.05, 0.05) }]); for (const s of [-1, 1]) { const g = new Group(), mesh = s < 0 ? arm : arm.clone(); g.position.x = s * 0.17; g.add(mesh); this.place.add(g); this.arms.push(g) } yield
-    this.lever = new Group(); this.lever.position.set(STAGE[0] + 0.98, STAGE[1], 0.0); this.lever.add(make(21, [{ name: 'brass-lever', S: rod([[0, 0, 0], [-0.5, 0.015, 0.02], [-0.98, 0, 0.0]], 0.03, 7) }, { name: 'brass-knob', S: bolt([0, 0, -0.06], [0, 0, 1], 0.075, 0.12, 12) }, ...[-0.3, -0.55, -0.8].map(x => ({ name: 'tooth-roll', S: bolt([x, 0, -0.05], [0, 0, 1], 0.045, 0.05, 10) }))])); this.place.add(this.lever)
+    this.lever = new Group(); this.lever.position.set(STAGE[0] + 0.98, STAGE[1], 0.0); this.lever.add(make(21, [{ name: 'brass-lever', S: rod([[0, 0, 0], [-0.4, 0.015, 0.02], [-0.79, 0, 0.0]], 0.03, 7) }, { name: 'brass-knob', S: bolt([0, 0, -0.06], [0, 0, 1], 0.075, 0.12, 12) }, ...[-0.42, -0.58, -0.74].map(x => ({ name: 'tooth-roll', S: bolt([x, 0, -0.05], [0, 0, 1], 0.045, 0.05, 10) }))])); this.place.add(this.lever)
     this.key = new Group(); this.key.position.set(...KEY); this.key.add(make(22, [{ name: 'brass-stem', S: rod([[-0.1, 0, 0], [0.16, 0, 0]], 0.03, 8) }, ...[-1, 1].map(s => ({ name: 'brass-wing', S: rod(Array.from({ length: 15 }, (_, q): V3 => { const a = (q / 14) * Math.PI * 2; return [0.19, s * (0.13 - Math.cos(a) * 0.12), Math.sin(a) * 0.09] }), 0.024, 7) }))])); this.place.add(this.key); yield
     this.vito = w.person({ build: 'tall', head: 'short' }, 41); this.vito.zone = i; w.stand(this.vito, this.l, ...VITO); yield
     return this
@@ -171,7 +174,7 @@ class Jukebox implements Thing {
       noise('link', { at: this.out([s.x.want, RACK, 0]), force: 0.55 }); await o.rest(0.2); return
     }
     this.settle()
-    if (/not here/i.test(text)) { this.lift.want = 0.34; noise('slap', { at: this.out([0, 2, 0]), force: 0.6 }); await o.rest(0.34); this.lift.want = 0; await o.rest(0.34); return } // both arms come up, and there is nothing between them
+    if (/not here/i.test(text)) { this.lift.w = UP * 2; this.lift.want = 0.4; noise('slap', { at: this.out([0, 2, 0]), force: 0.6 }); await o.rest(0.34); this.lift.want = 0; await o.rest(0.34); return } // both arms come up, and there is nothing between them
     if (/\d+:\d\d/.test(text)) { this.wind.want += 1; noise('tooth', { at: this.out(KEY), force: 0.7 }); await o.rest(0.36); return } // so long the spring has to last
     this.press.want = 44; noise('peg', { at: this.out([0.9, 4, 0]), force: 0.6 }); await o.rest(0.12); this.press.want = 62; await o.rest(0.3) // it shakes its lever at him
   }
@@ -184,7 +187,7 @@ class Jukebox implements Thing {
 
   private fresh(name: string, seconds: number, slot: number): Song {
     const code = [...plain(name)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), r = reach(seconds || this.known[plain(name)] || 60), mesh = new Group(), steel = this.unit.clone(), badge = new Group()
-    steel.scale.set(r, r, 0.5); badge.add(this.badges[code % this.badges.length]!.clone()); const letter = painted(this.w, [{ text: (name[0] ?? '?').toUpperCase(), x: 0, y: -0.062, size: 0.175, ink: INK }], 'sign'); letter.position.z = 0.034; badge.add(letter)
+    steel.scale.set(r, r, 0.5); badge.add(this.badges[code % this.badges.length]!.clone()); const letter = painted(this.w, [{ text: (name[0] ?? '?').toUpperCase(), x: 0, y: -0.07, size: 0.2, ink: INK }], 'sign'); letter.position.z = 0.034; badge.add(letter)
     mesh.add(steel, badge); mesh.visible = false; this.place.add(mesh)
     const s: Song = { name, seconds, r, mesh, steel, badge, x: new Glide(0, 0, 5.2), deep: new Glide(0, 0, 9), up: new Glide(0, 0, 7.5), slot, used: true, hum: 0, hop: 0, spin: (code % 60) * 6 * DEG }
     this.songs.push(s); return s
@@ -203,7 +206,7 @@ class Jukebox implements Thing {
     for (const s of this.songs) if (!s.used) s.slot = -1
     const n = this.songs.filter(s => s.used).length, step = Math.min(0.9, (SIDE * 2) / Math.max(1, n)); for (const s of this.songs) if (s.used) s.x.want = (s.slot - (n - 1) / 2) * step
   }
-  private drop(): void { const a = this.act; if (!a) return; if (a.phase === 'roll') { this.act = null; return } a.phase = 'fall'; a.v = 0; this.press.want = 62; this.lift.want = 0 }
+  private drop(): void { const a = this.act; if (!a) return; if (a.phase === 'roll') { this.act = null; return } a.phase = 'fall'; a.v = 0; this.press.want = 62; this.lift.want = 0; this.lift.w = DOWN }
   /** what somebody types, in the window */
   private write(text: string): void {
     if (text === this.shown) return
@@ -211,26 +214,27 @@ class Jukebox implements Thing {
     if (text.trim()) { this.typed = painted(this.w, [{ text, x: 0, y: -0.052, size: Math.min(0.17, 1.72 / (text.length * 0.6)), ink: INK }], 'code'); this.typed.position.set(SHOWS[0], SHOWS[1], SHOWS[2] + 0.026); this.place.add(this.typed) }
   }
   mouth(): V3 { return this.out(GRILLE) }
-  keep(): Kept[] { return [[this.out(SHOWS), 1.0, 0.18, 0.18], [this.out([VITO[0], 1.62, VITO[2]]), 0.24, 0.3, 0.3], [this.out([0, 2.05, 0]), 1.85, 0.6, 0.55, 420], ...(this.act ? [[this.out(STAGE), 0.6, 0.6, 0.6, 300] as Kept] : [])] }
+  keep(): Kept[] { return [[this.out(SHOWS), 1.0, 0.18, 0.18], [this.out([VITO[0], VITO[1] + 1.62, VITO[2]]), 0.24, 0.3, 0.3], [this.out([0, 2.05, 0]), 1.85, 0.6, 0.55, 420], ...(this.act ? [[this.out(STAGE), 0.6, 0.6, 0.6, 300] as Kept] : [])] }
   update(dt: number, o: { clock: number }): void {
     const a = this.act, h = Math.min(dt, 0.05); this.lift.update(dt); this.press.update(dt); this.wind.update(dt); this.tap = Math.max(0, this.tap - dt * 7)
     for (const s of this.songs) {
       s.deep.want = Math.max(0, s.slot) * 0.034; s.x.update(dt); s.deep.update(dt); s.up.update(dt); s.hum = Math.max(0, s.hum - dt); s.hop = Math.max(0, s.hop - dt * 1.9)
       const up = Math.max(0, Math.min(1.02, s.up.y)); if (a?.song === s) continue
-      s.mesh.visible = up > 0.01; s.mesh.position.set(s.x.y + Math.sin(o.clock * 95) * 0.012 * Math.min(1, s.hum * 2), RACK + s.r - (1 - up) * (s.r * 2 + 0.1) + Math.sin(s.hop * Math.PI) * 0.11, -0.16 - s.deep.y); s.badge.position.z = 0.03 + s.deep.y /* every badge sits on a pin of its own length, so all of them stand in one row and none is hidden by the disc before it */; s.steel.rotation.z = s.spin - s.x.y / s.r
+      s.mesh.visible = up > 0.01; s.mesh.position.set(s.x.y + Math.sin(o.clock * 95) * 0.012 * Math.min(1, s.hum * 2), RACK + s.r - (1 - up) * (s.r * 2 + 0.1) + Math.sin(s.hop * Math.PI) * 0.11, -0.16 - s.deep.y); s.badge.position.z = 0.03 + s.deep.y + (s.x.v > 0 ? 0.09 : 0.045) * Math.min(1, Math.abs(s.x.v) / 0.6) /* every badge sits on a pin of its own length, so all of them stand in one row and none is hidden by the disc before it. Two that roll past each other keep theirs apart */; s.steel.rotation.z = s.spin - s.x.y / s.r
     }
     // a song that has sunk into the chest is not there any more
     for (const s of this.songs.filter(q => !q.up.want && q.up.y < 0.004 && q !== a?.song)) s.mesh.removeFromParent()
     this.songs = this.songs.filter(q => q.up.want || q.up.y >= 0.004 || q === a?.song)
     if (a) this.plays1(a, h)
-    const low = RACK - 0.12 + this.lift.y * (STAGE[1] - RACK); this.arms.forEach(g => { g.position.y = low - (a ? a.song.r * 0.93 : 0.05); g.position.z = -0.1; g.visible = this.lift.y > 0.012 })
+    // the forks wait under the rail, and where there is a disc they are always right below it
+    const high = STAGE[1] - RACK - (a ? a.song.r : 0.3), fork = RACK - 0.03 - 0.1 * (1 - Math.min(1, this.lift.y * 8)) + this.lift.y * high; for (const g of this.arms) { g.position.y = fork; g.position.z = -0.1; g.visible = this.lift.y > 0.012 }
     this.lever.rotation.z = -this.press.y * DEG; this.key.rotation.x = this.wind.y * Math.PI * 2
-    const f = this.vito, w = this.w; w.stand(f, this.l, ...VITO); f.yaw = yawAt(this.l.s) - 0.95; f.handle.set(...this.out([KEYS[0] + 0.14, KEYS[1] + 0.06 - this.tap * 0.045, KEYS[2] + 0.08])); f.pose = this.act?.phase === 'play' ? 'dance' : this.tap > 0 || this.said.length ? 'crank' : 'idle'; f.look = null
+    const f = this.vito, w = this.w; w.stand(f, this.l, ...VITO); f.yaw = yawAt(this.l.s) - 1.35; f.handle.set(...this.out([KEYS[0] + 0.14, KEYS[1] + 0.06 - this.tap * 0.045, KEYS[2] + 0.08])); f.pose = this.act?.phase === 'play' ? 'dance' : this.tap > 0 || this.said.length ? 'crank' : 'idle'; f.look = null
   }
   /** The first disc of the rack comes up to the comb, plays its name, and falls back: up it is lifted, down it only falls. */
   private plays1(a: NonNullable<Jukebox['act']>, h: number): void {
     const s = a.song, rest = RACK + s.r, high = STAGE[1] - rest; a.t += h
-    if (a.phase === 'roll') { const go = Math.min(1, a.t / 0.8), e = go * go * (3 - 2 * go), x = s.x.y * (1 - e); s.badge.position.z = 0.03; s.mesh.position.set(x, rest, STAGE[2] + 0.06 - (0.1 + s.deep.y) * (1 - e) ** 4); s.steel.rotation.z = s.spin - x / s.r; s.mesh.visible = true; if (go === 1) { a.phase = 'rise'; a.t = 0; this.lift.want = 1; noise('lift', { at: this.out([0, 2.4, 0]), force: 0.6 }) } return }
+    if (a.phase === 'roll') { const go = Math.min(1, a.t / 0.8), e = go * go * (3 - 2 * go), x = s.x.y * (1 - e); s.badge.position.z = 0.03; s.mesh.position.set(x, rest, STAGE[2] + 0.06 - (0.1 + s.deep.y) * (1 - e) ** 4); s.steel.rotation.z = s.spin - x / s.r; s.mesh.visible = true; if (go === 1) { a.phase = 'rise'; a.t = 0; this.lift.want = 1; this.lift.w = UP; noise('lift', { at: this.out([0, 2.4, 0]), force: 0.6 }) } return }
     if (a.phase === 'rise') { a.y = Math.max(0, this.lift.y) * high; if (this.lift.y > 0.985) { a.phase = 'play'; a.t = 0; this.press.want = 0; noise('dock', { at: this.out(STAGE), force: 0.6 }) } }
     else if (a.phase === 'play') {
       const tune = [...plain(s.name)].slice(0, 12); s.steel.rotation.z -= h * 0.9; const n = Math.floor((a.t - 0.35) / 0.29)

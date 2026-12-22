@@ -13,7 +13,7 @@ const DARK = 0x24123f, NUMBER = 0xc79a68
 /** the line where one types: on the dark planks and on a pale strip */
 const MUSTARD = 0xf2b632, RED = 0xc4283f
 /** Between two letters there is no room for that line, so everything behind it moves over by so much of a letter. Beside only one letter it keeps this far away from it. */
-const OPEN = 0.3, NEXT = 0.14
+const OPEN = 0.46, NEXT = 0.14
 interface Cell { ch: string; ink: number; hot: boolean }
 const inkOf = (el: Element): number => { const c = getComputedStyle(el).color.match(/[\d.]+/g) ?? []; return (Number(c[0]) << 16) | (Number(c[1]) << 8) | Number(c[2]) }
 
@@ -39,7 +39,7 @@ export function written(editor: Editor, fold: Fold): Written {
     const typed = (c: number, x: number, from = 0, to = all.length): number => {
       if (c !== here || fold.row === no) return 0
       const left = c > from && !!all[c - 1]?.ch.trim(), right = c < to && !!all[c]?.ch.trim(), open = left && right ? OPEN : 0
-      typing.push({ row, at: x + (open ? open / 2 : left ? NEXT : right ? -NEXT : 0), ink: gaps.length ? RED : MUSTARD, now: true })
+      typing.push({ row, at: x + (open ? open / 2 : left ? NEXT : right ? -NEXT : 0), ink: gaps.length ? RED : MUSTARD })
       if (open) opened = { line: no, col: c }
       return open
     }
@@ -55,7 +55,7 @@ export function written(editor: Editor, fold: Fold): Written {
           if (from >= 0 && g.c1 === c && g.c0 < c) { typed(c, at, g.c0, c); at += g.after; close(); at += g.right }
           if (g.c0 === c && (c < b || end)) {
             at += g.left; from = at; at += g.before; run = null
-            if (g.c1 === c) { if (c !== here) typing.push({ row, at, ink: RED, now: false }); else typed(c, at, c, c); at += g.after; close(); at += g.right }
+            if (g.c1 === c) { typed(c, at, c, c); at += g.after; close(); at += g.right }
           }
         }
         if (from >= 0 || !gaps.length) { const open = typed(c, at, gaps.find(g => g.c0 <= c && g.c1 > c)?.c0); if (open) { at += open; run = null } }

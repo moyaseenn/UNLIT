@@ -48,7 +48,7 @@ export function paintedNames(list: Words[], g: Glyphs, mat: RawShaderMaterial): 
   for (const n of list) {
     p.free(n.at[0], n.at[1], n.at[2], Math.atan2(-n.tz, n.tx)); p.zone = n.zone; if (n.tilt) p.rz(n.tilt)
     const cap = n.face === 'sign' ? 0.62 : 0.7, wide = (g.width(n.text, n.face) * n.size) / cap, size = (n.size / cap) * (n.fit && !n.up ? Math.min(1, n.fit / wide) : 1), step = n.size * 1.25
-    p.ink(BRUSH[n.mat] ?? n.mat, PAINT.board); p.wear = 0.35; p.weight = 0
+    p.ink(BRUSH[n.mat] ?? n.mat, PAINT.board); p.wear = n.paper ? 0 : 0.35; p.weight = 0
     let x = n.up ? 0 : (-g.width(n.text, n.face) * size) / 2, y = 0
     for (const ch of n.text) {
       const q = g.get(ch, n.face), at = n.up ? (-q.adv * size) / 2 : x

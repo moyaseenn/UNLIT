@@ -18,14 +18,14 @@ const STICK = 1, LAMP = 0.45
 
 /**
  * The nearest free place for somebody who'd like to stand at `x`, on the floor that is `y` high. `now`: where we see them right now, `face`: which way they look.
- * They only walk past somebody when there's no room on their own side, and with `past` false not even then. null: no room at all.
+ * They only walk past somebody when there's no room on their own side, and with `past` false not even then. `edge`: how near to an end they may stand. null: no room at all.
  */
-export function spare(x: number, y: number, now: number, face: number, ledges: readonly Ledge[], taken: readonly Taken[], past = true): Spare | null {
+export function spare(x: number, y: number, now: number, face: number, ledges: readonly Ledge[], taken: readonly Taken[], past = true, edge = EDGE): Spare | null {
   let best: Spare | null = null, least = Infinity
   for (const l of ledges) {
     if (!(l.lit || l.stone) || Math.abs(topAt(l, Math.max(l.x0, Math.min(l.x1, x))) - y) > SAME) continue
     // what's left of it when everybody has their share
-    let free: [number, number][] = [[l.x0 + EDGE, l.x1 - EDGE]]
+    let free: [number, number][] = [[l.x0 + edge, l.x1 - edge]]
     for (const t of taken) free = free.flatMap(([a, b]): [number, number][] => [[a, Math.min(b, t.from)], [Math.max(a, t.to), b]]).filter(([a, b]) => a <= b)
     for (const [a, b] of free) {
       // the nearest point of it, and the nearest one where the lantern hangs in nobody's face
