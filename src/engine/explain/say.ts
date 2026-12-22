@@ -44,8 +44,9 @@ export interface Case {
 export const tick = (text: string): string => '`' + text.replaceAll('`', "'").replace(/\s*\n\s*/g, ' ') + '`'
 
 const wordsIn = (text: string): number => text.trim().split(/\s+/).length
-export function fit(ways: Ways | undefined, limit: number): string | undefined {
-  return (typeof ways === 'string' ? [ways] : ways ?? []).find((w): w is string => Boolean(w) && wordsIn(w as string) <= limit)
+/** The first way that is short enough, and that `clear` has nothing against. */
+export function fit(ways: Ways | undefined, limit: number, clear: (sentence: string) => boolean = () => true): string | undefined {
+  return (typeof ways === 'string' ? [ways] : ways ?? []).find((w): w is string => Boolean(w) && wordsIn(w as string) <= limit && clear(w as string))
 }
 
 /** Cut to a size that can be read at a glance. */

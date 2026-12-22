@@ -4,6 +4,7 @@ export const place: Place = {
   id: '65-conversion',
   name: 'The Weights Shop',
   kind: 'scale and weights shop',
+  shape: 'climb',
   features: ['a giant pair of scales instead of a sign', 'brass weights on the steps, small to huge', 'a paper tag tied to everything'],
   alive: 'the giant scales swing and settle level',
   gift: 'lift',
@@ -14,6 +15,7 @@ export const place: Place = {
   lit: 'Zero. Zero. Zero. Every scale in the shop, at rest.',
   floors: [
     {
+      uses: { '65.conv.number': 1, '65.type.join': 0.4, '65.print.lines': 0.3 },
       task: {
         mode: 'stdout',
         frame: 'print(iron)\nprint(brass)\nprint(int(«    ») + «          »)',
@@ -52,6 +54,7 @@ export const place: Place = {
       done: 'Look at the needle go. One. Seven. Seventeen.',
     },
     {
+      uses: { '65.conv.number': 1, '65.if.chain': 0.7, '65.bool.compare': 0.4 },
       task: {
         mode: 'stdout',
         checks: [
@@ -90,6 +93,8 @@ export const place: Place = {
       done: 'Left. Slowly, like a man getting into a bath.',
     },
     {
+      uses: { '65.conv.text': 1, '65.conv.keep': 0.9, '65.conv.number': 0.6, '65.type.join': 0.4 },
+      trap: '65.conv.number',
       task: {
         mode: 'stdout',
         checks: [
@@ -127,6 +132,7 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '65.conv.text': 1, '65.conv.number': 0.8, '65.conv.keep': 0.6, '65.name.store': 0.3 },
     task: {
       mode: 'stdout',
       checks: [

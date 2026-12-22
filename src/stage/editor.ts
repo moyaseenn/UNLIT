@@ -44,6 +44,8 @@ export interface EditorOptions {
   fixed?: boolean
   label?: string
   onChange?(code: string): void
+  /** the cursor went somewhere else, and nothing was written */
+  onMove?(): void
   onRun?(): void
   onLeave?(): void
 }
@@ -194,8 +196,8 @@ export class Editor {
             key: 'Enter',
             run: view => {
               if (performance.now() < this.deaf) return true
-              // gaps first: a goal of one line can still have two of them
-              if (view.state.field(holesField)) return this.nextHole(1) || run()
+              // In a program with gaps Enter goes to the next one that is still empty, and when none is, it runs.
+              if (view.state.field(holesField)) return this.nextEmpty() || run()
               if (this.opts.enterRuns && view.state.doc.lines === 1) return run()
               // Nobody begins with an empty line on purpose, and everybody's first line is line 1.
               return !view.state.doc.length || insertNewlineAndIndent(view)
@@ -214,6 +216,7 @@ export class Editor {
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of(u => {
+        if (u.selectionSet && !u.docChanged) this.opts.onMove?.()
         if (!u.docChanged || u.transactions.every(tr => tr.annotation(fromGame))) return
         this.deaf = 0
         typed(u.changes)
@@ -278,6 +281,19 @@ export class Editor {
   /** What stands in the gaps now, in order. */
   get filled(): string[] {
     return (this.view.state.field(holesField) ?? []).map(h => this.view.state.sliceDoc(h.from, h.to))
+  }
+
+  /** The gap Enter goes to: the next empty one behind the cursor, or else the first empty one of all. */
+  nextEmpty(): boolean {
+    const holes = this.view.state.field(holesField) ?? [], at = this.view.state.selection.main.head
+    const empty = holes.filter(h => !this.view.state.sliceDoc(h.from, h.to).trim() && !(at >= h.from && at <= h.to)), next = empty.find(h => h.from > at) ?? empty[0]
+    if (next) this.view.dispatch({ selection: EditorSelection.cursor(next.from), scrollIntoView: true })
+    return !!next
+  }
+  /** Would Enter go to another gap now? */
+  get more(): boolean {
+    const holes = this.view.state.field(holesField) ?? [], at = this.view.state.selection.main.head
+    return holes.some(h => !this.view.state.sliceDoc(h.from, h.to).trim() && !(at >= h.from && at <= h.to))
   }
 
   private nextHole(way: 1 | -1): boolean {
