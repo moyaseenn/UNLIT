@@ -90,9 +90,7 @@ export class Stage {
     this.flame = new Flame(this.el)
     this.flame.follow(this.editor, n => this.home(n))
     this.mothEl.className = 'on-line'
-    this.machineEl.className = 'machine'
-    this.machineEl.hidden = true
-    this.el.append(this.mothEl, this.machineEl)
+    this.el.append(this.mothEl)
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
@@ -282,21 +280,6 @@ export class Stage {
   }
   private mothEl = document.createElement('div')
 
-  /** The machine's own words when it stops, exactly as any computer in the world would say them. */
-  machine(text: string | null): void {
-    this.machineEl.hidden = !text
-    // Java often stops without saying more than the name of what happened.
-    this.machineEl.textContent = text && text.replace(/: ?(?=$| {3}line)/, '')
-    const low = this.editor.box(this.editor.code.split('\n').length)
-    this.machineEl.style.left = `${low?.x0 ?? this.plan.text.x0}px`
-    this.machineEl.style.top = `${(low?.y1 ?? this.plan.text.y0) + this.plan.u}px`
-  }
-  /** Room the machine's words take under the code. */
-  get machineRoom(): number {
-    return this.machineEl.hidden ? 0 : this.machineEl.offsetHeight + this.plan.u
-  }
-  private machineEl = document.createElement('div')
-
   /** What can be pressed right now, as keycaps along the bottom. */
   prompt(list: Prompt[]): void {
     this.prompts = list
@@ -345,7 +328,7 @@ export class Stage {
     // where it ends up, not where it is while it's still swinging in
     const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
     if (!this.slip.classList.contains('away')) lies(this.slip)
-    for (const el of [this.keys, this.machineEl, this.scrapEl]) lies(el)
+    for (const el of [this.keys, this.scrapEl]) lies(el)
     if (this.nights.count > 1) lies(this.nights.el)
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer, .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
@@ -358,7 +341,6 @@ export class Stage {
     this.aside.hide()
     this.scrap(null)
     this.moth(null)
-    this.machine(null)
     this.order(null)
     this.prompt([])
     this.wire.clear()

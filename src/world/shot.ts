@@ -42,6 +42,8 @@ const TALL = { close: 0.232, house: 0.2 }
 const NEAR = 3.7
 /** from the middle of her body to the far side of her lantern, and from the middle of an owner to his back */
 const LANTERN = 1.16, BACK = 0.36
+/** the posts the big letters hang between stand this far outside of them */
+const RACK = 0.45
 
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {
@@ -101,7 +103,7 @@ export function close(climb: Climb, flip: number, f: Frame): Lens {
 /** The whole answer, and the two of them beside it. */
 export function house(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), alone = climb === 3
-  const x0 = Math.min(b.x0 - 0.15, you[0] - 0.4, alone ? 9 : owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + 0.15, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
+  const x0 = Math.min(b.x0 - RACK, you[0] - 0.4, alone ? 9 : owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + RACK, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
   const s = Math.min(f.h * TALL.house, (f.w * 0.95) / (x1 - x0)), y = climb * H
   return eyeFor([(x0 + x1) / 2, y, 1], f.w / 2, f.h * 0.8, s, TURN.house, f.w, f.h)
 }
