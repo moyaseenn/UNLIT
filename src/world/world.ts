@@ -415,7 +415,7 @@ export class World {
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {
-    this.sign?.dispose(); this.sign = face && this.paint ? new Sign(this, face) : null
+    const was = this.sign; this.sign = face && this.paint ? new Sign(this, face, was && this.easel && this.easel.up < 1 ? was : null) : null; was?.dispose()
     if (!this.sign) answer = null
     if (this.says !== answer) this.says?.hang(null)
     this.says = answer; return this.sign
@@ -523,7 +523,8 @@ export class World {
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
   private rigging(dt: number): void {
     const h = this.hoist, s = this.shot
-    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.max(0, Math.min(1, h.now) - dt / 0.7)
+    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.min(1, h.now) // (it comes down once its wood is there: that's drawn beside the game, so nothing stops for it)
+    if (!h.to && this.sign?.built !== false) h.now = Math.max(0, h.now - dt / 0.7)
     if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(this.lensOf({ ...s, view: undefined }), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
     if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
     if (s.k !== 'stage' && h.now >= GONE) this.easel = null
