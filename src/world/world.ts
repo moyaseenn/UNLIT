@@ -476,7 +476,9 @@ export class World {
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
-  guest: { x: number; y: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  guest: { x: number; y: number; vx: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  /** a small paper that hangs in the picture for a few seconds while somebody writes (together.ts), on the page: nobody's words go there */
+  slip: { x0: number; y0: number; x1: number; y1: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
@@ -552,6 +554,8 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** How deep in the street she is right now: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. The other laptop draws her there (game/friend.ts) */
+  get deep(): number { return this.lane }
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
   private between(x: number, y: number): boolean {
     const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
@@ -690,12 +694,16 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
-  /** Where whoever waits at this spot stands right now. Nobody stands in front of a face: if she stops that close they make a step of room, back or past her, as long as there's floor. Whoever only runs by leaves them where they are. */
+  /**
+   * Where whoever waits at this spot stands right now. Nobody stands in front of a face: if one of us stops that close they make a step of room, back or past her, as long as
+   * there's floor and the other one of us isn't there. Whoever only runs by leaves them where they are. The one from the other laptop counts like ours, or whoever makes room for
+   * her over there would stand in front of her here.
+   */
   room(s: number, y: number): number {
-    const b = this.body, d = b.x - s; if (Math.abs(d) >= ROOM || Math.abs(b.y - y) > 1 || Math.abs(b.vx) > 3) return s
-    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => !on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)
-    const away = d > 0 ? -1 : 1, back = b.x + away * ROOM, past = b.x - away * ROOM
-    return free(back) ? back : free(past) ? past : s
+    const b = this.body, g = this.guest, at = (q: { x: number; y: number; vx: number }, x: number): boolean => Math.abs(q.x - x) < ROOM - 1e-6 && Math.abs(q.y - y) <= 1 && Math.abs(q.vx) <= 3
+    const taken = (x: number): boolean => at(b, x) || (!!g && at(g, x)); if (!taken(s)) return s
+    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => (!on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)) && !taken(x)
+    return (g ? [b, g] : [b]).flatMap(q => [q.x + ROOM, q.x - ROOM]).filter(free).sort((p, q) => Math.abs(p - s) - Math.abs(q - s) || q - p)[0] ?? s
   }
   private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
