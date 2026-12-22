@@ -261,7 +261,7 @@ export class Folk {
       case 'dance': { const g = Math.sin(t * 4.4), h = Math.sin(t * 8.8); P(K.L, 0.5, 0.35 + 0.35 * g, 0.25); P(K.R, 0.5, 0.35 - 0.35 * g, 0.25); o[K.hx] = 0.16 * g; o[K.hy] = -0.05 + 0.05 * Math.abs(h); o[K.side] = -0.16 * g; o[K.nz] = 0.18 * g; P(K.FL, 0.2 + 0.1 * g, -1 + 0.14 * Math.max(0, g), 0); P(K.FR, 0.2 - 0.1 * g, -1 + 0.14 * Math.max(0, -g), 0); o[K.turn] = 0.4 * Math.sin(t * 1.1); o[K.brow] = 0.7; break }
       case 'startle': P(K.L, 0.62, 0.32, 0.4); P(K.R, 0.62, 0.36, 0.4); o[K.lean] = -0.18; o[K.nx] = -0.12; o[K.brow] = 1.4; P(K.FL, 0.26, -1, 0.1); P(K.FR, 0.26, -1, -0.16); break
       case 'walk': break
-      default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.32, -0.62, -0.42); P(K.R, -0.32, -0.62, -0.42) } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
+      default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
     }
     const v = Math.abs(this.pace)
     if (v > 0.05) {
