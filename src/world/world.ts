@@ -96,7 +96,7 @@ class Place {
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
-      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; w.stand(f, l, ...e.at); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
       if (set.gulls?.length) { this.gulls = w.gulls(set.gulls.map(([x, y, z]) => ({ p: new Vector3(...pos(x, y, z)), yaw: yawAt(l.s + x) })), i, new Vector3(l.tz, 0, -l.tx)); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
@@ -252,7 +252,9 @@ export class World {
     return new Vector3(p.eye.x - Math.sin(turn) * Math.cos(el) * far, p.eye.y + Math.sin(el) * far, p.eye.z - Math.cos(turn) * Math.cos(el) * far)
   }
   /** Somebody new in town. They stand where `at` says until told otherwise. */
-  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
+  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.ink, this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
+  /** puts somebody down, in the metres of a place */
+  stand(f: Folk, l: Lot, x: number, y: number, z: number): void { f.at.set(...this.out(l, x, y, z)); f.along = l.s + x; f.out = z }
   goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
   gulls(homes: { p: Vector3; yaw: number }[], zone: number, away: Vector3): Gulls { return new Gulls(this.bones, this.folkMat, homes, zone, away) }
   /** Something else to stand on, lit along with its place. */
@@ -418,7 +420,7 @@ export class World {
 
     this.aim(dt)
     this.lights()
-    this.show(i)
+    this.show(i, dt)
     this.crowd(dt)
 
     const cam = this.camera, look = this.now.look
@@ -511,31 +513,36 @@ export class World {
   private keeper(p: Place, level: number, at: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    o.at.set(...this.out(l, q.x * flip, q.y, q.y ? 0.72 : 0.95)); o.yaw = yawAt(l.s) + 0.3 * flip
+    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = near ? this.kid.light : null
     void at
   }
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
-  private passer(f: Folk, e: Extra, l: Lot, lit: boolean): void {
+  private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
     const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
     f.look = close && e.pose !== 'work' ? this.kid.light : null
     for (const [i, until] of this.alarms) if (this.lot(i) === l && until > this.clock) { f.pose = 'startle'; f.pace = 0; return }
     f.pose = lit ? e.pose : (e.dark ?? 'cold')
-    if (!e.stroll) return
-    const T = e.stroll / 0.85, u = (this.clock + e.seed * 1.7) % (2 * T + 4), out = u < T ? u * 0.85 : u < T + 2 ? e.stroll : u < 2 * T + 2 ? e.stroll - (u - T - 2) * 0.85 : 0, way = u < T ? 1 : u < T + 2 ? 0 : u < 2 * T + 2 ? -1 : 0
-    if (!lit) { f.pace = 0; return }
-    f.at.set(...this.out(l, e.at[0] + out - e.stroll / 2, e.at[1], e.at[2])); f.pace = way * 0.85
-    const yaw = yawAt(l.s + e.at[0]) + (way ? way * 1.35 : 0); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * 0.12
+    if (e.stroll) this.roam(f, e, l, lit, dt)
+  }
+  /** Up and down in front of a place: they set off slowly, stop at the end, look round for a moment and come back. In the dark they stay where they are. */
+  private roam(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
+    const end = (f.way * e.stroll!) / 2, left = (end - f.gone) * f.way, home = yawAt(l.s + e.at[0])
+    if (f.wait > 0) f.wait -= dt; else if (lit && left < 0.03) { f.way = -f.way as 1 | -1; f.wait = 2 + (e.seed % 3) }
+    const want = lit && f.wait <= 0 && left > 0.03 ? f.way * Math.min(f.stroll, Math.sqrt(1.6 * left) + 0.05) : 0
+    f.pace += Math.max(-1.6 * dt, Math.min(1.6 * dt, want - f.pace)); f.gone += f.pace * dt
+    this.stand(f, l, e.at[0] + f.gone, e.at[1], e.at[2])
+    const yaw = home + (want ? f.way * 1.35 : (e.face ?? 0)); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * Math.min(1, dt * 5)
   }
   private crowd(dt: number): void {
     const c = this.now.look
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light)) this.scared = true }
-    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
     this.bones.send()
   }
   private view = new Frustum(); private lens = new Matrix4()
-  private show(at: number): void {
+  private show(at: number, dt: number): void {
     const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
     this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const p of this.places) {
@@ -549,7 +556,7 @@ export class World {
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
       if (p.owner) this.keeper(p, lit.level, at)
-      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0)
+      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
 }
