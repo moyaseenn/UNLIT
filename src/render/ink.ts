@@ -202,6 +202,9 @@ export class Ink {
     ;(u.uAway!.value as Vector3).set(tx, 0, tz); (u.uFront!.value as Vector3).set(-tz, 0, tx); (u.uKey!.value as Vector3).set(-x * tx - tz, y, -x * tz + tx).normalize()
   }
   private dpr = 1
+  private least = 0
+  /** Never coarser than this, however weak the computer is: for a picture that has something to read in it. 0 again when it's gone. */
+  sharpen(least: number) { const s = LEVELS[this.level]!.scale, now = Math.max(s, this.least) !== Math.max(s, least); this.least = least; if (now) this.build() }
   resize(w: number, h: number, dpr = 1) {
     this.width = w; this.height = h; this.dpr = dpr
     this.build()
@@ -216,11 +219,11 @@ export class Ink {
   }
   private build() {
     this.rt?.dispose(); this.rtInk?.dispose()
-    const q = LEVELS[this.level]!, d = this.dpr
+    const q = LEVELS[this.level]!, d = this.dpr, scale = Math.max(q.scale, this.least)
     // below full size the canvas itself gets smaller and the browser stretches it, which costs nothing
-    this.gl.setPixelRatio(d * Math.min(1, q.scale))
+    this.gl.setPixelRatio(d * Math.min(1, scale))
     this.gl.setSize(this.width, this.height, false)
-    const w = Math.max(2, Math.round(this.width * d * q.scale)), h = Math.max(2, Math.round(this.height * d * q.scale))
+    const w = Math.max(2, Math.round(this.width * d * scale)), h = Math.max(2, Math.round(this.height * d * scale))
     this.rt = new WebGLRenderTarget(w, h, { count: 2, minFilter: NearestFilter, magFilter: NearestFilter, format: RGBAFormat, type: UnsignedByteType })
     this.rt.textures[0]!.minFilter = this.rt.textures[0]!.magFilter = LinearFilter
     const dt = new DepthTexture(w, h, UnsignedIntType)
