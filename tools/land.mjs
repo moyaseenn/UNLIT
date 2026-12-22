@@ -17,25 +17,27 @@ const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', mi
 /** type errors, without the 32 old ones in the memory folder that nobody ships */
 const types = cwd => run('npx', ['tsc', '--noEmit'], cwd).out.split('\n').filter(l => l.includes('error TS') && !/^(src\/memory\/doors|tools\/memory\/)/.test(l))
 
+let took = ''
 /** The piece on top of main, in a copy of its own, looked at there first. Returns the new commit, or throws the reason. */
 async function trial(t) {
   git(check, 'checkout', '-q', '-f', '--detach', 'main'); git(check, 'clean', '-fdq', '-e', 'node_modules', '-e', '.cache')
   const m = run('git', [...me, 'merge', '--no-ff', '-q', '-m', `${t.what}\n\nFrom ${t.who}'s copy, on its own, and the game opened with it.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`, t.commit], check)
   if (!m.ok) { const files = run('git', ['diff', '--name-only', '--diff-filter=U'], check).out.trim(); run('git', ['merge', '--abort'], check); throw new Error(`doesn't fit on what's in the game now. In your copy: git merge main, sort these out, try again:\n${files || m.out.slice(0, 500)}`) }
-  const wrong = types(check); if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
+  const t1 = Date.now(), wrong = types(check), t2 = Date.now(); if (wrong.length) throw new Error('new type errors:\n' + wrong.slice(0, 8).join('\n'))
   // the one file, the way a player opens it: that's what has to work, and it needs no server
   const b = run('npm', ['run', '-s', 'build'], check); if (!b.ok) throw new Error('it can\'t be packed into one file:\n' + b.out.slice(-900))
-  const r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
+  const t3 = Date.now(), r = run('node', ['tools/opens.mjs', `file://${check}/dist/UNLIT.html`, join(real, '.cache/opens')], check)
+  took = `types ${Math.round((t2 - t1) / 1000)}, pack ${Math.round((t3 - t2) / 1000)}, open ${Math.round((Date.now() - t3) / 1000)}`
   if (!r.ok) throw new Error('the game doesn\'t open with it:\n' + r.out.slice(0, 1200))
   return git(check, 'rev-parse', 'HEAD')
 }
 
 async function land(t) {
-  if (git(real, 'status', '--porcelain', '--untracked-files=no', '--', 'docs')) { git(real, 'add', 'docs'); git(real, 'commit', '-q', '-m', 'The notes', '--', 'docs') }
+  if (git(real, 'status', '--porcelain', '--', 'docs', 'tools')) { git(real, 'add', 'docs', 'tools'); git(real, 'commit', '-q', '-m', 'The notes', '--', 'docs', 'tools') }
   const stray = git(real, 'status', '--porcelain', '--untracked-files=no')
   if (stray) { const f = join(real, `.cache/stray-${Date.now()}.patch`); writeFileSync(f, run('git', ['diff', 'HEAD'], real).out); git(real, 'checkout', '-q', 'HEAD', '--', '.'); console.log(`careful: somebody edited in the real folder, put aside in ${f}: ${stray.replace(/\n/g, ' ')}`) }
   const before = git(real, 'rev-parse', 'HEAD'), next = await trial(t)
-  git(real, 'merge', '--ff-only', '-q', next)
+  git(real, 'merge', '-q', '--no-edit', next) // straight on, unless somebody wrote in the notes meanwhile
   if (git(real, 'diff', '--name-only', before, next).includes('public/')) run('sh', ['.cache/serve.sh'])
   await sleep(2500)
   const r = run('node', ['tools/opens.mjs', 'http://127.0.0.1:4176', '.cache/opens/real', '--short'], real)
@@ -54,5 +56,5 @@ for (;;) {
   try { await land(t); said = `IN  ${t.who}: ${t.what}` } catch (e) { said = `OUT ${t.who}: ${t.what}\n${e.message}` }
   renameSync(join(line, t.id + '.json'), join(line, t.id + '.past')); writeFileSync(join(line, t.id + '.done'), said)
   appendFileSync(join(real, 'docs/TEAM.md'), `- ${clock()} **Real game** ${said.startsWith('IN') ? 'done' : 'careful'}: ${said.replace(/\s+/g, ' ').slice(0, 400)}\n`)
-  console.log(`${clock()} ${said.replace(/\n/g, ' ').slice(0, 500)} (${Math.round((Date.now() - t0) / 1000)} s)`)
+  console.log(`${clock()} ${said.replace(/\n/g, ' ').slice(0, 500)} (${Math.round((Date.now() - t0) / 1000)} s: ${took})`)
 }
