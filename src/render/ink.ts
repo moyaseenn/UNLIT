@@ -11,7 +11,7 @@ import { Glyphs } from './glyphs'
 import { PAINT_FRAG, PAINT_VERT } from './paint/shaders'
 import { PAINT_INK_FRAG } from './paint/ink'
 import { sea } from '../physics/sea'
-import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT } from './paint/sea'
+import { FLOATS, PAINT_SEA_FRAG, PAINT_SEA_VERT, ROADS } from './paint/sea'
 import { paintsTexture } from './paint/colours'
 import { Passers } from './paint/passers'
 import { table } from './paint/names'
@@ -145,7 +145,7 @@ export class Ink {
     this.sea = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, side: DoubleSide,
       uniforms: { tNoise: this.shared.tNoise!, uTime: this.shared.uTime!, uBoil: this.shared.uBoil!, uMoonDir: { value: new Vector2(0, -1) }, uShore: { value: sea.shore }, uFwd: { value: new Vector2(0, -1) },
-        uGlint: { value: Array.from({ length: 12 }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: 12 }, () => new Vector4(1, 0.7, 0.4, 30)) } },
+        uGlint: { value: Array.from({ length: ROADS }, () => new Vector4()) }, uGlintC: { value: Array.from({ length: ROADS }, () => new Vector4(1, 0.7, 0.4, 30)) } },
     })
     this.paintSea = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: PAINT_SEA_VERT, fragmentShader: PAINT_SEA_FRAG, side: DoubleSide, uniforms: { ...this.sea.uniforms, uWaves: { value: sea.waves }, uRun: { value: sea.run }, uArc: { value: sea.arc }, uFrom: { value: 0 }, ...Object.fromEntries(['uAfloat', 'uAfloatB'].map(n => [n, { value: Array.from({ length: FLOATS }, () => new Vector4()) }])), uAfloatC: { value: Array.from({ length: FLOATS }, () => new Vector3()) } } }) // the moon and the sky's inks come with the inking pass, further down
     this.halo = new RawShaderMaterial({

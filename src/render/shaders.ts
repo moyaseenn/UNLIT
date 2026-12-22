@@ -3,6 +3,7 @@
 // inks the picture: contours, creases, a bone-white moon edge in the dark, dark ink in the light.
 
 import { NIGHT } from './paint/night'
+import { ROADS } from './paint/sea'
 import { WIND } from '../physics/wind'
 
 export const ZONES = 64
@@ -586,7 +587,7 @@ in vec3 position; uniform mat4 viewMatrix, projectionMatrix; out vec3 vW; out fl
 void main() { vW = position; vec4 v = viewMatrix * vec4(position, 1.); vDepth = -v.z; gl_Position = projectionMatrix * v; }`
 export const SEA_FRAG = /* glsl */ `${HEAD}
 in vec3 vW; in float vDepth; uniform sampler2D tNoise; uniform vec3 cameraPosition; uniform float uTime, uBoil; uniform vec2 uMoonDir;
-uniform vec4 uGlint[12]; uniform vec4 uGlintC[12]; uniform mat4 viewMatrix; uniform vec2 uShore; uniform vec2 uFwd;
+uniform vec4 uGlint[${ROADS}]; uniform vec4 uGlintC[${ROADS}]; uniform mat4 viewMatrix; uniform vec2 uShore; uniform vec2 uFwd;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 float nz(vec2 p) { return texture(tNoise, p).r; }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -617,7 +618,7 @@ void main() {
   float glint = step(abs(rf), .34 * (1. - pow(clamp(off / road, 0., 1.), 2.))) * m;
   c = mix(c, vec3(.96, .90, .77), glint * step(.18, hash(vec2(ri, 4.))));
   // what is lit on the shore, laid down on the water in strokes
-  for (int i = 0; i < 12; i++) {
+  for (int i = 0; i < ${ROADS}; i++) {
     vec4 g = uGlint[i]; if (g.w <= 0.) continue;
     vec2 gt = normalize(g.xz - cameraPosition.xz), gd = g.xz - cameraPosition.xz;
     float o = abs(dot(normalize(to), vec2(-gt.y, gt.x)));
