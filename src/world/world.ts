@@ -300,7 +300,7 @@ export class World {
     useStrip(this.island.strip)
     const p = new Place(this, i, build(this.island, i, !!this.paint))
     this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
-    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
     this.near.clear()
     return true
   }

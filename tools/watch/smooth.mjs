@@ -3,11 +3,14 @@
  *
  *   node tools/watch/smooth.mjs path <UNLIT.html or address> [--fps 60,120,30] [--scenes run,turn] [--out file.json]
  *   node tools/watch/smooth.mjs time <UNLIT.html or address> [--slow 4] [--size 1366x768] [--scenes run,turn] [--out file.json]
+ *   node tools/watch/smooth.mjs film <UNLIT.html or address> --scenes jump --out folder/name [--from 0] [--to 9] [--each 4] [--cols 5] [--box 0.3,0.2,0.7,1]
  *
  * path: the clock of the game stands and gets pushed one picture at a time (?film). So it says exactly what the camera does, on a busy
  *       Mac too: how fast, how hard that changes, how suddenly that changes (jerk), where she is in the picture, how many pictures after a key she moves.
  * time: the real clock, real keys, every picture drawn (&full). It says how long pictures take, what every slow one was busy with, and how long a key takes.
  *       Only true in a quiet minute: node ~/Developer/unlit/tools/turnstile.mjs quiet smooth 3, and `loud` afterwards.
+ *
+ * film: the same scene as one sheet of pictures, 15 a second, with the numbers written in each. box is the part of the picture to keep (left, top, right, bottom).
  *
  * What the numbers should be is in docs/research/real/camera.md and docs/research/real/smooth-to-play.md.
  */
@@ -27,7 +30,7 @@ const hold = (key, from, to) => [[from, 'down', key], [to, 'up', key]]
 const SCENES = {
   run: { says: 'run right, stop, run left, stop', at: 'street', seconds: 6, do: [...hold(RIGHT, 0.3, 2.1), ...hold(LEFT, 3.1, 4.9)] },
   turn: { says: 'run, then turn round ten times', at: 'street', seconds: 6.6, do: [...hold(RIGHT, 0.3, 1.5), ...Array.from({ length: 10 }, (_, i) => hold(i % 2 ? RIGHT : LEFT, 1.5 + i * 0.38, 1.88 + i * 0.38)).flat()] },
-  jump: { says: 'tap, hold, then two jumps while running', at: 'street', seconds: 6, do: [...hold(UP, 0.4, 0.46), ...hold(UP, 1.6, 2.1), ...hold(RIGHT, 3, 5), ...hold(UP, 3.4, 3.8), ...hold(UP, 4.4, 4.8)] },
+  jump: { says: 'tap, hold, then two jumps while running', at: 'plain', seconds: 6, do: [...hold(UP, 0.4, 0.46), ...hold(UP, 1.6, 2.1), ...hold(RIGHT, 3, 5), ...hold(UP, 3.4, 3.8), ...hold(UP, 4.4, 4.8)] },
   fall: { says: 'run off a roof', at: 'roof', seconds: 4, do: hold(RIGHT, 0.4, 1.6) },
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
   climb: { says: 'up a lit house, letter by letter', at: 'climb', seconds: 9, bot: 'climb', do: [] },
@@ -74,6 +77,8 @@ function eyes() {
   const strip = w.island.strip, all = i => w.ledgeSets[i] ?? []
   S.places = {
     street: () => { const l = w.lot(0); w.put(l.s - 2); return 'the quay' },
+    // the longest piece of street with nothing to stand on above it
+    plain: () => { let best = [0, 0], from = null; const end = strip.lots[Math.min(strip.lots.length, w.places.filter(Boolean).length) - 1].s1; for (let x = strip.lots[0].s0; x < end; x += 0.5) { const over = w.ground.ledges(x, 1).some(l => !l.stone && l.lit && x > l.x0 - 1 && x < l.x1 + 1); if (over) from = null; else { from ??= x; if (x - from > best[1] - best[0]) best = [from, x] } } w.put(best[0] + 0.8); return `${(best[1] - best[0]).toFixed(0)} m of plain street at ${best[0].toFixed(0)}` },
     roof: () => {
       let best = null
       for (let i = 0; i < Math.min(6, w.places.length); i++) for (const l of all(i)) if ((l.lit || l.stone) && !l.bounce) { const h = l.y - strip.ground(l.x1 + 1); if (h > 7 && h < 15 && (!best || h > best.h)) best = { l, h } }
@@ -173,6 +178,32 @@ if (how === 'path') {
       console.log(`  ${name.padEnd(6)} camera ${f(m.fast).padStart(5)} m/s, changes by ${f(m.hard, 0).padStart(4)} m/s², jerk ${f(m.jerk, 0).padStart(6)} at ${f(m.when, 2)} s | she is at ${f(m.left * 100, 0)} to ${f(m.right * 100, 0)}% across, feet down to ${f(m.low * 100, 0)}%, head up to ${f(m.high * 100, 0)}%${m.out ? `, NOT WELL IN THE PICTURE in ${m.out}` : ''} | moves in picture ${[...new Set(pic)].join(', ') || '-'} after a key  (${s.says}, ${got.spot})`)
     }
   }
+} else if (how === 'film') {
+  const p = await open(`at=${flag('at', '65-names')}&film`)
+  await p.waitForFunction(() => window.tick, null, { timeout: 180000 }); await wait(1500)
+  await p.evaluate(() => { window.game.world.every = 1e9; for (let i = 0; i < 240; i++) window.tick(1 / 60) }); await wait(500); await p.evaluate(eyes)
+  const [from, to, each, cols] = ['from', 'to', 'each', 'cols'].map((k, i) => Number(flag(k, [0, 9, 4, 5][i]))), box = flag('box', '0,0,1,1').split(',').map(Number)
+  for (const [name, s] of list) {
+    const sheet = await p.evaluate(async ({ s, from, to, each, cols, box }) => {
+      const S = window.smooth, g = window.game, w = g.world, screen = w.ink.gl.domElement, spot = S.places[s.at](); if (spot === null) return null
+      for (let i = 0; i < 90; i++) window.tick(1 / 60)
+      const todo = [...s.do].sort((a, b) => a[0] - b[0]), end = Math.min(to, s.seconds), n = Math.floor(((end - from) * 60) / each), W = Math.round(1366 * (box[2] - box[0])), H = Math.round(768 * (box[3] - box[1])), k = Math.min(1, 2400 / cols / W)
+      const sheet = document.createElement('canvas'); sheet.width = Math.round(W * k) * cols; sheet.height = Math.round(H * k) * Math.ceil(n / cols); const c = sheet.getContext('2d'); let at = 0, was = null
+      for (let i = 0; i < end * 60; i++) {
+        while (todo.length && todo[0][0] <= i / 60 + 1e-9) { const [, what, code] = todo.shift(); if (what !== 'up') S.fire('keydown', code); if (what !== 'down') S.fire('keyup', code) }
+        S.bots[s.bot ?? 'none'](1 / 60); const take = i >= from * 60 - 1e-9 && Math.round(i - from * 60) % each === 0 && at < n; if (take) w.drawn = 0
+        window.tick(1 / 60); if (i % 20 === 0) await new Promise(r => setTimeout(r))
+        const e = w.now.eye, b = w.body, d = b.drawn(), v = was ? Math.hypot(e.x - was[0], e.y - was[1], e.z - was[2]) * 60 : 0; was = [e.x, e.y, e.z]
+        if (!take) continue
+        const x = (at % cols) * Math.round(W * k), y = Math.floor(at / cols) * Math.round(H * k), q = screen.width / 1366; at++
+        c.drawImage(screen, box[0] * screen.width, box[1] * screen.height, W * q, H * q, x, y, Math.round(W * k) - 2, Math.round(H * k) - 2)
+        c.font = '600 15px monospace'; const says = `${(i / 60).toFixed(2)} s  her ${d.y.toFixed(2)} m ${b.vx.toFixed(1)} ${b.vy.toFixed(1)}  camera ${v.toFixed(1)}`; c.fillStyle = '#000a'; c.fillRect(x, y, c.measureText(says).width + 12, 22); c.fillStyle = '#fff'; c.fillText(says, x + 6, y + 16)
+      }
+      S.bots.none(); return { spot, jpg: sheet.toDataURL('image/jpeg', 0.86) }
+    }, { s, from, to, each, cols, box })
+    if (!sheet) { console.log(`${name}: nowhere to play it here`); continue }
+    const file = `${resolve(flag('out', '.cache/smooth/film'))}-${name}.jpg`; mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, Buffer.from(sheet.jpg.split(',')[1], 'base64')); console.log(`${file}  (${s.says}, ${sheet.spot})`)
+  }
 } else {
   const p = await open(`at=${flag('at', '65-names')}&full`)
   if (slow > 1) { const c = await p.context().newCDPSession(p); await c.send('Emulation.setCPUThrottlingRate', { rate: slow }) }
@@ -192,5 +223,5 @@ if (how === 'path') {
   }
 }
 if (errors.length) console.log(`\nerrors: ${[...new Set(errors)].join(' | ')}`)
-const file = flag('out', ''); if (file) { mkdirSync(dirname(resolve(file)), { recursive: true }); writeFileSync(file, JSON.stringify(out)) }
+const file = flag('out', ''); if (file && how !== 'film') { mkdirSync(dirname(resolve(file)), { recursive: true }); writeFileSync(file, JSON.stringify(out)) }
 await browser.close()

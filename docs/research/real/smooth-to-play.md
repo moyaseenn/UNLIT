@@ -10,7 +10,9 @@ Looked up December 22, 2026, for `src/move/body.ts`, `src/game/input.ts`, `src/g
 
 **Ours today.** We read the keys right before every picture and draw in the same go, that's as early as it gets. But a key that goes down and up between two pictures is lost. And in the first picture after the key she has moved 4 mm, a third of a dot, in the second 2 dots. Nobody sees that.
 
-**What we do.** Keys that came and went are kept until they've been read once. In the first picture she turns and is at a third of her speed at once, that's 2 to 3 dots, and full speed after 0.08 s. The body may follow (lean, first step), the way itself doesn't wait.
+**What we do.** Keys that came and went are kept until they've been read once, and a key pressed twice between two pictures counts twice. In the first picture she turns and is at a third of her speed at once, that's 2 to 3 dots, and full speed after 0.08 s. The body may follow (lean, first step), the way itself doesn't wait. Her steps are 1/240 s now, so what we see is 4 ms behind and not 8, and a screen with 120 pictures a second shows her move in the first one too.
+
+**Both arrows down.** Whoever turns round fast has the new arrow down before the old one is up, and until now she stood still for that moment. The engine under TowerFall and Celeste knows three answers to it: neither, the older one, the newer one ([Monocle](https://github.com/JamesMcMahon/monocle-engine/blob/master/Monocle/Input/VirtualInput.cs)). Ours is the newer one. And an arrow that's already down while a program is still closing counts in the moment she's free.
 
 ## The run
 
@@ -54,7 +56,7 @@ Measured with a machine: Fasterholdt, Pichlmair and Holmgård, [You Say Jump, I 
 | Fastest fall | 19 m/s | 16.5 |
 | After the edge, before landing | 0.10 s, 0.13 s | the same |
 | Off a lift going up | its speed is lost | comes along |
-| Up on to an edge | up to 62 cm in one step of 1/120 s: a jump cut | the same reach, but she's pulled up in a tenth of a second |
+| Up on to an edge | up to 62 cm in one step: a jump cut | the same reach, but she's pulled up in a tenth of a second |
 | A kerb of 32 cm | in one step | over in 0.06 s |
 
 The first jump of the game is 1.8 m, on to HELLO, and somebody new taps the key. That's why the tap gets 1.7 m: with the hand's help every tap gets there. The other jumps in the first ten houses ask for 0.7 to 2.2 m, and `src/move/reach.ts` measures them all with this body, so they follow by themselves.
@@ -63,7 +65,7 @@ The first jump of the game is 1.8 m, on to HELLO, and somebody new taps the key.
 
 **What people notice.** NVIDIA and WPI let 31 people play SuperTux and stopped single pictures while they jumped: under 50 ms is always fine, 75 ms just about, from 150 ms they miss jumps, 225 ms nobody accepts ([FDG 2026](https://web.cs.wpi.edu/~claypool/papers/spikes-fdg-26/paper.pdf)). Small wobbles of 4 to 12 ms from picture to picture make a game feel less smooth too, if they keep coming ([the same group, 2023](https://arxiv.org/pdf/2306.01691)). **Our line: nothing over 33 ms on this Mac and nothing over 50 ms on a slow laptop, from the title to house 10.**
 
-**One clock.** The time between two pictures has to come from the screen, not from whenever the program woke up. Unity had that wrong for years: at an even 144 pictures a second it measured 6.7 to 7.4 ms and things trembled ([Unity](https://unity.com/blog/engine-platform/fixing-time-deltatime-in-unity-2020-2-for-smoother-gameplay)). We use the time the browser hands to `requestAnimationFrame`, that's the right one. Her body goes in fixed steps of 1/120 s and is drawn between two of them, as [Glenn Fiedler](https://gafferongames.com/post/fix_your_timestep/) says. What's missing, read from the code and still to be measured: the lift moves once a picture and she only with her steps, so on a 144 Hz screen the two should tremble against each other.
+**One clock.** The time between two pictures has to come from the screen, not from whenever the program woke up. Unity had that wrong for years: at an even 144 pictures a second it measured 6.7 to 7.4 ms and things trembled ([Unity](https://unity.com/blog/engine-platform/fixing-time-deltatime-in-unity-2020-2-for-smoother-gameplay)). We use the time the browser hands to `requestAnimationFrame`, that's the right one. Her body goes in fixed steps of 1/240 s and is drawn between two of them, as [Glenn Fiedler](https://gafferongames.com/post/fix_your_timestep/) says. What's missing, read from the code and still to be measured: the lift moves once a picture and she only with her steps, so on a 144 Hz screen the two should tremble against each other.
 
 **The first time something shows.** On Windows the browser hands our shaders to Direct3D, and it can only finish one when it's first used, because it needs to know what it's drawn into. The people who write that part say so themselves: some draw calls are very slow because of it ([ANGLE](https://android.googlesource.com/platform/external/angle/+/3f6c0cf900/doc/DynamicShaderCompilation.md)). So asking for shaders ahead ([compileAsync](https://threejs.org/docs/pages/WebGLRenderer.html)) isn't enough there, each has to be **drawn once**, into the real targets, while the title is up. And asking whether one is ready stops everything until it is, so ask last ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices)).
 
