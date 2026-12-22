@@ -260,7 +260,7 @@ export class Folk {
   private us = new Vector3(0, 0, 99)
   /** the time that went by since they moved the last time. Half of them begin a picture later, so they take turns */
   private owed = 9
-  constructor(ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
+  constructor(private ink: Ink, private bones: Bones, mat: RawShaderMaterial, readonly who: OwnerLook, private seed: number, colours: Partial<Colours> = {}, private holds?: Holds) {
     this.t = seed * 3.7; this.v.set(REST)
     if (ink.painted) { // a living body in clothes (life/town). From the old pen comes only what they carry, and their bird or cat
       const as = paintedAs(who, seed), number = nextNumbers(), self = (this.self = new Somebody(ink, as, seed, number, toolsOf(who, holds))), f = self.person.frame, front = self.front / 0.95
@@ -270,6 +270,8 @@ export class Folk {
     } else { this.shape = BUILD[who.build]; this.base = bones.take(BONES); const sink = new Sink(); this.coat = body(sink, this.base, this.shape, who, { ...coloursOf(who, seed), ...colours }, seed, holds); this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false }
   }
   get tall(): number { const s = this.shape; return s.leg + s.torso + s.head * 2 }
+  /** where their lips are, in the world: a bubble points there */
+  mouth(to = new Vector3()): Vector3 { return this.self ? to.set(...this.self.mouth) : to.copy(this.at).setY(this.at.y + this.tall - this.shape.head * 1.4) }
   dispose(): void { if (this.self) { this.things?.dispose(); this.self.dispose() } else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
   jump(k = 1): void { this.hopV += 3.4 * k }
 
@@ -354,8 +356,8 @@ export class Folk {
   }
 
   update(dt: number): void {
-    // whoever is further off moves thirty times a second, however fast the pictures come. Nobody sees it, and a slow laptop has time to breathe
-    this.owed += dt; if (this.self && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
+    // on a slow laptop whoever is further off moves thirty times a second, however fast the pictures come
+    this.owed += dt; if (this.self && this.ink.level < 5 && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
     dt = Math.min(this.owed, 0.1); this.owed = this.owed > 8 && this.seed % 2 ? 0.013 : 0; this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
     for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h }
@@ -420,6 +422,11 @@ export class Folk {
     const talks = w > 0.05 ? chatter(this.t, this.seed, w) : this.pose === 'talk' || joy ? chatter(this.t, this.seed) : null
     const plain = this.pose === 'work' && !this.holds ? 'busy' : this.holds && this.pose !== 'startle' && this.pose !== 'cold' ? 'glad' : FEELS[this.pose] ?? 'calm', turn = (this.t * 0.9 + this.seed * 1.7) % 7 // nobody laughs all the time: one laugh with the eyes shut, then they look at us again
     self.face(this.t, { mood: plain !== 'glad' ? plain : turn < 1.3 ? 'glad' : turn < 3.4 || this.pose === 'cheer' || this.pose === 'wave' ? 'merry' : 'pleased', says: talks, aside: -this.v[K.ex]!, asleep: this.pose === 'asleep' })
+  }
+  /** far: how many metres they are away. Can we see them from there? Their paint is fetched a little before that, and let go of when they're far behind us */
+  seen(far: number, camera: PerspectiveCamera): boolean {
+    if (this.self) { if (far > 50) this.self.near(0); else if (far < 44) this.self.near((this.ink.height * this.ink.gl.getPixelRatio()) / 2 / Math.tan((camera.fov * Math.PI) / 360) / Math.max(1, camera.position.distanceTo(this.at) - 0.5)) }
+    return far < 34
   }
   /** Which lamps shine on them now. Once per picture, after update(). */
   light(time: number, camera: PerspectiveCamera): void {
