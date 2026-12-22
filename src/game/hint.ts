@@ -1,6 +1,9 @@
 /** Keys and a word or two that hang over something in the town. */
 import type { V3 } from '../world/pen'
 
+/** so many metres over our feet hangs every key that is for us, clear of the hood and the stick */
+export const OVER = 1.8
+
 interface Hint { el: HTMLElement; at: () => V3 | null; on: boolean }
 
 export class Hints {
@@ -22,11 +25,16 @@ export class Hints {
     const want = keys.join('+') + '|' + label
     if (h.el.dataset.is !== want) {
       h.el.dataset.is = want; h.el.classList.toggle('can', want.startsWith('Enter|')); h.el.classList.toggle('big', big)
-      h.el.replaceChildren(...keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; return c }), label)
+      // the keys, and under them what happens when you press them
+      const row = document.createElement('span'), what = document.createElement('b'); row.className = 'row'; what.textContent = label
+      row.append(...keys.map(k => { const c = document.createElement('span'); c.className = 'cap'; c.textContent = k; return c }))
+      h.el.replaceChildren(...(keys.length ? [row] : []), ...(label ? [what] : []))
     }
     h.on = true
   }
   hide(id: string): void { const h = this.list.get(id); if (h) h.on = false }
+  /** where a key hangs in the picture right now, so that nobody talks over it */
+  box(id: string): DOMRect | null { const h = this.list.get(id); return h?.on ? h.el.getBoundingClientRect() : null }
   clear(): void { for (const h of this.list.values()) h.on = false }
 
   update(): void {
