@@ -10,9 +10,9 @@ import { slicesOf, wishesAt, type Broken, type BuildPlan, type Night, type Slice
 import { hangUp } from '../content/python'
 import { places } from '../content/town/all'
 import { explain, idle, type Explanation } from '../engine/explain'
-import type { DemoReport, Json, RunReport, Val } from '../engine/types'
+import type { DemoReport, Json, Val } from '../engine/types'
 import { alike, plain } from './alike'
-import { Desk, runKey } from './desk'
+import { Desk, runKey, tripOf } from './desk'
 import { typeIn } from './openers/ask'
 import { Left } from './pick'
 import { linesOf, meet, Scene, Stopped, turnsOf, type Host } from './scene'
@@ -479,15 +479,16 @@ export class Site extends Desk {
     this.at = this.moments.length - 1
     this.said = null
     const never = !ran.trace.some(e => e.k === 'line')
-    perf.load(this.moments, new Set(stage.wire.names))
+    // why it stops is known before it's read, so Glim trips at the very word
+    const told = ran.error && explain({ task: s.spec.task, code, report: { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
+    perf.load(this.moments, new Set(stage.wire.names), tripOf(told ?? null))
     if (!never) {
       await s.until(host.begin?.(this.fast, linesOf(ran.out), pace) ?? Promise.resolve())
       await s.until(perf.play({ fast: this.fast, first: 420, budget }))
       await s.until(host.over?.() ?? Promise.resolve())
     }
-    if (!ran.error) return true
-    const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, answer: this.piece.answers[0], given: Object.keys({ ...this.now, ...night.values }) })
+    if (!told) return true
+    this.said = told
     const it = cause && (await s.until(cause))
     if (it?.line) { this.said = { ...it, say: together(this.said.say, it.say) }; this.roads.to(unwalked(code, ran.trace)) }
     this.history.push(code)

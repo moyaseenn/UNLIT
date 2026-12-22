@@ -6,6 +6,7 @@
 import type { Explanation } from '../engine/explain'
 import type { Lang, RunError } from '../engine/types'
 import type { Mark } from './editor'
+import type { Place } from './perform'
 import type { Scene } from './scene'
 import type { Moment } from './script'
 import type { Prompt } from './stage'
@@ -14,6 +15,9 @@ import type { Prompt } from './stage'
 export const tongueOf = (lang: Lang): string => ({ python: 'Python', java: 'Java', git: 'Git' })[lang]
 export const ownWords = (e: RunError): string => `${e.kind}: ${e.message}`.replace(/: ?$/, '')
 export { runKey } from './laptop'
+
+/** The word Glim is going to talk about, for the reading before that (perform.ts). */
+export const tripOf = (said: Explanation | null): Place | null => (said?.line && said.span && !said.file ? { line: said.line, c0: said.span[0] - 1, c1: said.span[1] - 1 } : null)
 
 /** A note of N.'s that Glim can read out as help. One about whoever wrote it ("My hat is still down there.") only makes sense on N.'s own paper. */
 export const readOut = (note?: string): string | undefined => (note && !/\b(I|me|my|mine|Glim)\b/i.test(note) ? note : undefined)

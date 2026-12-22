@@ -97,7 +97,7 @@ export class Talk {
     this.leaves = this.near < 3 && off > this.near + 0.5 && Math.abs(this.run) > 1.5 && (x - this.who.along) * this.run > 0
     const o = this.off, to = besideUs(this.g.world, mouthOf(this.g.world, this.who)), q = Math.min(1, dt * 14)
     o.x += ((to?.x ?? 0) - o.x) * q; o.y += ((to?.y ?? 0) - o.y) * q; if (to) o.looks = to.looks; o.on = !!to || Math.hypot(o.x, o.y) > 1.5
-    if (this.say.open) { this.open += dt; this.left -= dt } else if (!this.open) this.waits += dt
+    if (this.say.legible) { this.open += dt; this.left -= dt } else if (!this.open) this.waits += dt
     if (left || this.waits > 5 || this.left <= 0 || this.g.busy || !this.g.world.folk.includes(this.who)) { this.hide(); return }
     this.who.voice = speech.open('owner')
   }

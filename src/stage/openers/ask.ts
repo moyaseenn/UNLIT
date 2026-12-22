@@ -41,7 +41,8 @@ export interface Paper {
   gone(): void
 }
 
-export function paper(s: Scene, question: string, rows = 1): Paper {
+/** real: what will stand beside it in the end, how it is really written. There's room for that from the beginning. */
+export function paper(s: Scene, question: string, rows = 1, real = ''): Paper {
   const { stage } = s, size = ticketSize(stage) * 1.12
   s.glim(question)
   const el = document.createElement('div')
@@ -67,12 +68,17 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
     here.getAnimations().forEach(a => (a.currentTime = 0))
   }
   for (const e of ['keyup', 'click', 'focus', 'select']) box.addEventListener(e, caret)
-  const long = (): number => Math.max(...box.value.split('\n').map(l => l.length))
+  const longest = (): number => Math.max(...box.value.split('\n').map(l => l.length))
   const cut = (): void => { svg.innerHTML = sheet(el.offsetWidth, el.offsetHeight, seedOf(question), 'r', Math.max(2, size * 0.11)) }
-  const fit = (): void => { caret(); box.style.width = `${Math.max(5, long() + 1)}ch`; cut() }
+  const fit = (): void => { caret(); box.style.width = `${Math.max(5, longest() + 1)}ch`; cut() }
   box.addEventListener('input', fit)
   fit()
-  stage.glim.holds(el)
+  const long = Math.max(...real.split('\n').map(l => l.length)), most = ((): [number, number] => {
+    if (!real) return [0, 0]
+    const b = document.createElement('b'), was = box.style.width; b.textContent = real; box.style.width = `${Math.max(5, long + 2)}ch`; const wide = el.offsetWidth; el.append(b); const all = el.offsetWidth; b.remove(); box.style.width = was
+    return [wide, all - wide]
+  })()
+  stage.glim.holds(el, ...most)
   el.animate([{ transform: 'translateY(14px) rotate(3deg)', opacity: 0 }, { transform: 'rotate(-1deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' })
   box.focus()
   return {
@@ -85,7 +91,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
       if (how === 'right') el.classList.add('near')
       const b = document.createElement('b')
       b.textContent = real
-      box.style.width = `${Math.max(1, long())}ch`
+      box.style.width = `${Math.max(1, longest())}ch`
       el.append(b)
       cut()
       stage.glim.grown()
@@ -100,7 +106,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
 }
 
 async function slip(s: Scene, question: string, truth: string | null, o: Asked = {}): Promise<{ ok: boolean; said: string }> {
-  const { stage } = s, note = paper(s, question), { box } = note
+  const { stage } = s, note = paper(s, question, 1, truth === null ? '' : shown(truth)), { box } = note
   try {
     const said = await s.until(typed(s, box))
     if (truth === null) { box.blur(); s.host.sound('paper'); await s.rest(240); return { ok: true, said: said.trim() } }

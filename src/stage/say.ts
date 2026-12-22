@@ -10,7 +10,7 @@ import { speech } from '../audio/speech'
 import type { Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
-import { along, farFrom, past, price, REACH, room, sideOf, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
+import { along, farFrom, past, price, REACH, room, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
 import './say.css'
 
 export type { Voice } from './balloon'
@@ -174,13 +174,19 @@ export class Say {
   /** seconds since it last looked what is round it, how often in a row something lay under it, and whether it has to be hung up anew because of that */
   private looked = 0; private bad = 0; private stale = false
   up = false
-  /** these words are there, all of them */
-  get open(): boolean { return !!now && now.by === this && now.turn === this.turn && !now.shut && now.t >= 1 }
+  /** these words are there, all of them, and can be read */
+  get legible(): boolean { return !!now && now.by === this && now.turn === this.turn && !now.shut && now.t >= 1 }
   /**
    * A slip that hangs on the lower edge of its paper: the answer is written right under the question, and when it was wrong it hangs under the reason after that. x, y: where the page
    * begins for it. at: where it lies. moves: where it comes from on its way to the next paper, and its box there, which is in nobody's way
    */
-  private slip: { el: HTMLElement; x: number; y: number; h: number; at: Spot; /** as wide as it can still get, and how far from the paper's left edge it hangs because of that: what stands on it never moves */ most: number; off?: number; moves?: Spot & { box: Rect } } | null = null
+  private slip: {
+    el: HTMLElement; x: number; y: number; h: number; at: Spot; moves?: Spot & { box: Rect }
+    /** as wide as it gets while somebody writes on it, and so much longer it gets on the right when the answer comes beside that. Its place is made for both at once */
+    most: number; later: number
+    /** how far from the paper's left edge it hangs since the answer has come: what stands on it stays where it is */
+    off?: number
+  } | null = null
 
   constructor(_near?: HTMLElement) {
     this.el.className = 'say'; this.el.hidden = true; this.el.append(this.p); page().append(this.el)
@@ -195,23 +201,25 @@ export class Say {
     this.text = text; this.turn++; this.em = 0; this.stale = false; this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this)
     this.find()
   }
-  /** This slip hangs on the paper from now on and comes and goes with it. With other words or null it stays where it is. most: how wide it will be at the end, in dots */
-  holds(el: HTMLElement | null, most = 0): void {
+  /** This slip hangs on the paper from now on and comes and goes with it. With other words or null it stays where it is. most, later: how wide it will be at the end, in dots */
+  holds(el: HTMLElement | null, most = 0, later = 0): void {
     if (this.slip) { delete this.slip.el.dataset.held; this.slip.el.style.opacity = '' }
     if (!el) { this.slip = null; return }
     const home = el.offsetParent?.getBoundingClientRect(); el.dataset.held = ''; el.style.opacity = '0'
-    this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight, most, at: { x: el.offsetLeft, y: el.offsetTop } }; if (this.up) this.find()
+    this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight, most, later, at: { x: el.offsetLeft, y: el.offsetTop } }; if (this.up) this.find()
   }
-  /** What stands on the slip has become longer. Its place was made for that. Only when it's longer than anybody thought, the paper moves over together with it. */
+  /** The answer stands on the slip now, beside what was there. Its place was made for that. Only when it's longer than anybody thought, the paper moves over together with it. */
   grown(): void {
-    const { slip } = this; if (!slip) return
-    slip.h = slip.el.offsetHeight; if (slip.el.offsetWidth <= slip.most + 1) return
-    slip.most = slip.el.offsetWidth; if (now?.by === this && !now.along) { const on = this.room(this.at(), now); if (price(this.whole(now), on).hit || !this.fits(this.whole(now), on)) this.nudge(now, on, 9) }
+    const { slip } = this, s = now; if (!slip) return
+    slip.h = slip.el.offsetHeight; slip.later = 0; if (s?.by !== this || s.turn !== this.turn) return
+    const wide = slip.el.offsetWidth, off = slip.at.x + slip.x - s.x; slip.off = s.side === 'down' && s.tail ? (s.tail.root.x > off && s.tail.root.x < off + wide + this.em ? s.tail.root.x - wide - this.em : off) : off; slip.most = wide
+    if (s.along) return
+    const on = this.room(this.at(), s); if (price(this.whole(s), on).hit || !this.fits(this.whole(s), on)) this.nudge(s, on, 9)
   }
   /** The answer goes along to the next paper, because that says something about it. */
   private carries(el: HTMLElement): void {
     const { left, top, right, bottom } = el.getBoundingClientRect(); el.style.opacity = ''
-    this.slip = { ...this.slip!, h: el.offsetHeight, most: el.offsetWidth, off: undefined, moves: { ...this.slip!.at, box: { x0: left, y0: top, x1: right, y1: bottom } } }
+    this.slip = { ...this.slip!, h: el.offsetHeight, most: el.offsetWidth, later: 0, off: undefined, moves: { ...this.slip!.at, box: { x0: left, y0: top, x1: right, y1: bottom } } }
   }
   hide(): void {
     if (!this.up) return
@@ -242,7 +250,7 @@ export class Say {
     const { clear, along, also } = this.o, { keep: all, spare } = clear?.() ?? { keep: [], spare: undefined }, own = this.slip?.moves?.box
     const keep = own ? all.filter(k => Math.abs(k.x0 - own.x0) + Math.abs(k.y0 - own.y0) + Math.abs(k.x1 - own.x1) > 12) : all // (the slip that comes along isn't in its way)
     const last = !s && !along && this.last && clock - this.last.when < FORGETS ? this.last : null
-    return { sizes, mouth, within: whole(), keep, spare, letter: letterSize(), was: last, side: last?.side ?? null, also: s ? undefined : also?.(), over: along, ...(s && { tied: s.side }) }
+    return { sizes, mouth, within: whole(), keep, spare, letter: letterSize(), was: last, side: last?.side ?? null, also: s ? undefined : also?.(), over: along, hung: !!this.slip, ...(s && { tied: s.side }) }
   }
   private best(sizes: Block[], mouth: Mouth): Found {
     const { within } = this.o, on = this.room(mouth, null, sizes); let best: Found | null = null
@@ -259,16 +267,19 @@ export class Say {
     const room = Math.max(0, a.x1 - a.x0 - wide * 1.05), high = Math.max(0, (a.y1 - a.y0) * 0.45), dx = Math.max(-room, Math.min(room, d.x)), dy = Math.max(-high, Math.min(high, d.y))
     return { x0: a.x0 + Math.max(0, -dx), y0: a.y0 + Math.max(0, -dy), x1: a.x1 - Math.max(0, dx), y1: a.y1 - Math.max(0, dy) }
   }
-  /** a slip that is wider than its paper sticks out so far on both sides */
-  private beside(b: Block): number { const { slip } = this; return slip ? Math.max(0, (Math.max(slip.most, slip.el.offsetWidth) - b.w) / 2) : 0 }
+  /** so far a slip sticks out from its paper on the left and on the right, at the end */
+  private beside(b: Block): { left: number; right: number } {
+    const { slip } = this; if (!slip) return { left: 0, right: 0 }
+    const wide = Math.max(slip.most, slip.el.offsetWidth), left = slip.off !== undefined ? -slip.off : (wide - b.w) / 2; return { left: Math.max(0, left), right: Math.max(0, wide - left - b.w + slip.later) }
+  }
   private find(): void {
     const em = letterSize(), mouth = this.at()
     if (em !== this.em) { this.em = em; this.blocks = this.cuts(this.text, em) }
-    const hangs = this.slip?.h ?? 0, best = this.best(hangs ? this.blocks.map(b => ({ ...b, w: b.w + this.beside(b) * 2, h: b.h + hangs })) : this.blocks, mouth)
-    const more = this.beside(this.blocks[best.size]!); this.place = { ...best, x0: best.x0 + more, x1: best.x1 - more }
+    const hangs = this.slip?.h ?? 0, best = this.best(hangs ? this.blocks.map(b => { const q = this.beside(b); return { ...b, w: b.w + q.left + q.right, h: b.h + hangs } }) : this.blocks, mouth)
+    const q = this.beside(this.blocks[best.size]!); this.place = { ...best, x0: best.x0 + q.left, x1: best.x1 - q.right }
   }
   /** the paper as it lies there, with the slip that hangs on it */
-  private whole(s: Sheet, x = s.x, y = s.y): Rect { const more = this.beside(s.block); return { x0: x - more, y0: y, x1: x + s.block.w + more, y1: y + s.block.h + (this.slip?.h ?? 0) } }
+  private whole(s: Sheet, x = s.x, y = s.y): Rect { const q = this.beside(s.block); return { x0: x - q.left, y0: y, x1: x + s.block.w + q.right, y1: y + s.block.h + (this.slip?.h ?? 0) } }
   private fits(b: Rect, on: Room): boolean { const a = on.within; return b.x0 >= a.x0 - 1 && b.x1 <= a.x1 + 1 && b.y0 >= a.y0 - 1 && b.y1 <= a.y1 + 1 }
   /** Something has grown under it, a sign with one more line, say. It gives way a little, as far as it has to and no further than so many letters. false: there's no room so near */
   private nudge(s: Sheet, on: Room, most = 3): boolean {
@@ -294,7 +305,7 @@ export class Say {
     if ((this.later -= dt) > 0) return null
     this.find(); const at = this.at(), p = this.place!
     if (this.o.along && farFrom(p, at, this.em) > REACH) { this.later = 0.2; return null }
-    const block = this.blocks[p.size]!, side = sideOf(p, at, this.em), s = this.p.style; this.stale = false; this.bad = this.looked = 0
+    const block = this.blocks[p.size]!, { side } = p, s = this.p.style; this.stale = false; this.bad = this.looked = 0
     this.p.classList.toggle('printed', !!this.o.rows); if (this.o.rows) this.write(); else this.p.replaceChildren(words(this.text)); s.fontSize = `${this.em}px`; s.lineHeight = String(LINE); s.width = `${block.wide}px`; s.left = `${block.left}px`; s.top = `${block.top}px`
     this.el.style.width = `${block.w}px`; this.el.style.height = `${block.h}px`; this.el.hidden = false; layer!.classList.toggle('plain', !press.paper)
     press.paper?.cut(block.w, block.h, side, seedOf(this.text)); speech.say(this.voice, this.o.rows ? (this.text.split('\n')[this.lines - 1] ?? '') : this.text, (at.x / innerWidth) * 2 - 1); this.o.begins?.()
@@ -325,9 +336,9 @@ export class Say {
     st.clipPath = open >= 1 ? 'none' : side === 'down' ? `inset(${cut} 0 0 0)` : side === 'up' ? `inset(0 0 ${cut} 0)` : side === 'left' ? `inset(0 ${cut} 0 0)` : `inset(0 0 0 ${cut})`
     this.lies = { x0: x, y0: y, x1: x + w, y1: y + h, tip: t.tip, tongue: t, open: s.t >= 1 }
     if (this.slip) {
-      // It hangs beside the tongue when that comes out below, and else in the middle. It hangs there as if everything stood on it already, so nothing on it moves when more comes to it.
-      const { el } = this.slip, wide = Math.max(this.slip.most, el.offsetWidth), own = s.turn === this.turn
-      const off = (own ? this.slip.off : undefined) ?? (side !== 'down' || wide > w - em * 1.2 ? (w - wide) / 2 : t.root.x > x + w / 2 ? em * 0.6 : w - wide - em * 0.6); if (own) this.slip.off = off
+      // it hangs beside the tongue when that comes out below, and else in the middle
+      const { el } = this.slip, wide = el.offsetWidth
+      const off = (s.turn === this.turn ? this.slip.off : undefined) ?? (side !== 'down' || wide > w - em * 1.2 ? (w - wide) / 2 : t.root.x > x + w / 2 ? em * 0.6 : w - wide - em * 0.6)
       const to = { x: x + off - this.slip.x, y: y + h - em * 0.3 - this.slip.y }, { moves } = this.slip
       if (!moves) { this.slip.at = to; el.style.opacity = open.toFixed(3) }
       // while the old paper rolls up it hangs still, and while the new one rolls out it slides under it
@@ -349,7 +360,7 @@ export class Say {
   lies: (Rect & { tip: Spot; tongue: Tongue; open: boolean }) | null = null
 
   /** What it covers or is about to cover, or null when nobody talks. */
-  get box(): Rect | null { if (this.open) return this.lies; const p = this.up ? this.place : null; return p && { x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1 } }
+  get box(): Rect | null { if (this.legible) return this.lies; const p = this.up ? this.place : null; return p && { x0: p.x0, y0: p.y0, x1: p.x1, y1: p.y1 } }
 }
 
 /** One picture nearer to where it wants to be, worked out exactly: it never swings past, however long a picture takes on a slow computer. */
