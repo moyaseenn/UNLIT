@@ -128,7 +128,7 @@ export class Hints {
       const p = up.get(h)!, on = !!p, s = h.el.style; h.el.classList.toggle('on', on)
       const fresh = h.down >= 1, fast = h.near ? SLOW : FAST; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); h.v += (fast * fast * ((on ? 0 : 1) - h.down) - 2 * (h.near ? 0.8 : REST) * fast * h.v) * d; h.down += h.v * d }
       if (!on && h.down > 0.995) { h.down = 1; h.v = h.swing = h.spin = 0; h.from = null; s.visibility = 'hidden'; continue }
-      s.visibility = 'visible'
+      s.visibility = '' // (not 'visible': that would show it over the map as well, where everything of the street is away)
       if (!h.near) {
         const to = stand.get(h); if (to) { const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.x += (to.x - h.x) * k; h.y += (to.y - h.y) * k }
         s.transform = `translate(${h.x.toFixed(1)}px, ${(innerHeight - low - h.y - h.h + h.down * (h.h + low + h.y + 8)).toFixed(1)}px) rotate(${(0.5 * gust(3, t) * Math.sin(t * 1.7) - h.v * 0.12).toFixed(2)}deg)`; continue
