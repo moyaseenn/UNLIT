@@ -289,6 +289,7 @@ async function playHouse(browser, id) {
         }
         if (Date.now() - still > 45000) throw new Trouble(`nothing happens any more (on the screen: ${s.prompts.join(' / ') || 'no keys'})`)
         const can = label => s.prompts.some(p => p.includes(label))
+        if (process.env.TELL) console.log(((Date.now() - began) / 1000).toFixed(1), JSON.stringify([s.prompts, s.tickets, s.answer, s.guess, s.code, s.glim.slice(0, 40), s.owner.slice(0, 40)])) // TELL=1: every look, so one sees where it hangs
 
         if (s.tickets.length) {
           await wait(260); await sentence(); await cover('by the tickets')

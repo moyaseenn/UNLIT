@@ -102,6 +102,8 @@ export class Flame {
   private grown = 1
   private words = 0
   private waiting: (() => void)[] = []
+  /** so many of its own seconds somebody waits for it already */
+  private late = 0
   private spits = 0
 
   constructor(parent: HTMLElement) {
@@ -132,6 +134,7 @@ export class Flame {
   stop(): void {
     cancelAnimationFrame(this.frame)
     this.show(false)
+    this.landed()
     this.canvas.remove()
   }
 
@@ -151,9 +154,9 @@ export class Flame {
   async home(): Promise<void> {
     if (!this.want) return
     this.show(false)
-    const from = performance.now()
+    let last = performance.now(), took = 0
     await new Promise<void>(done => {
-      const look = (): unknown => (errand.home || this.want || this.speed > 8 || performance.now() - from > 1600 ? done() : requestAnimationFrame(look))
+      const look = (now: number): unknown => { took += Math.min(50, Math.max(0, now - last)); last = now; return errand.home || this.want || this.speed > 8 || took > 1600 ? done() : requestAnimationFrame(look) }
       requestAnimationFrame(look)
     })
   }
@@ -163,10 +166,8 @@ export class Flame {
     if (this.shown) return this.go(x, y, ms)
     this.at(x, y)
     this.show(true)
-    return new Promise(done => {
-      this.waiting.push(done)
-      setTimeout(() => this.landed(), 2600) // (nobody waits for a world that isn't there)
-    })
+    this.late = 0
+    return new Promise(done => void this.waiting.push(done))
   }
 
   private landed(): void {
@@ -429,7 +430,7 @@ export class Flame {
       if (f.t >= 1) this.snuff()
     }
     this.tell()
-    if (this.waiting.length && (errand.there || this.speed > 8)) this.landed()
+    if (this.waiting.length && (errand.there || this.speed > 8 || (this.late += real) > 2.6)) this.landed() // (nobody waits for a world that isn't there. Its own seconds count and not the clock's: on a slow laptop the flight takes longer, and nothing else may start before it's there)
 
     for (const s of this.sparks) {
       s.age += real

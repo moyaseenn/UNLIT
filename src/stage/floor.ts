@@ -185,14 +185,14 @@ export class Floor extends Desk {
       onMove: () => this.corner(),
     })
     stage.regrow()
-    this.shutters()
+    stage.nights.set(0)
     stage.nights.onPick = i => {
       clearInterval(this.flip)
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
     // One thing after the other. The sign comes down and Glim jumps onto it. Without a small game before it he says the one new thing first. Then
-    // the paper with the job comes down, and it's your turn. The boards of the nights come with it, because they hang right where he flew in.
+    // the paper with the job comes down, and it's your turn. The boards of the nights come with it, because they hang right where he flies in.
     this.many = !single && !spec.holes
     const first = spec.opener ? '' : spec.tell[0] ?? ''
     await s.lower()
@@ -203,6 +203,8 @@ export class Floor extends Desk {
       await s.stay('Go on', true)
       stage.glim.hide()
     }
+    this.shutters()
+    if (n > 1) await s.rest(380) // (they come down past the place where the paper will hang)
     s.order()
     s.lanterns(0)
     this.busy = false
