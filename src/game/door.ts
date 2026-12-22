@@ -23,8 +23,9 @@ export async function engineFor(id: string): Promise<Engine> {
   return (await import('../engine/python')).python
 }
 
-export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> {
-  const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, step = STEPS[climb]!
+/** step is the light the first time, or an old problem in a new dress a few days later, which plays on the ground floor's wall and leaves that as it was. */
+export async function enter(g: Game, i: number, climb: Climb, step: StepName = STEPS[climb]!): Promise<Outcome> {
+  const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, back = step.startsWith('return')
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
@@ -37,7 +38,7 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
   await Promise.all([g.walkTo(spot), g.wait(1.08)])
   stage.el.classList.remove('away')
   w.body.face = -plan.flip as 1 | -1
-  const owner = w.places[i]!.owner!, board = w.answer(i, climb); w.settle()
+  const owner = w.places[i]!.owner!, board = w.answer(i, climb), before = back ? board.shown : null; w.settle()
   let last = ''
   const host: Host = {
     board, engine, notes: sound.notes,
@@ -64,7 +65,10 @@ export async function enter(g: Game, i: number, climb: Climb): Promise<Outcome> 
     talk(); owner.voice = 0; stage.el.classList.add('away'); removeEventListener('resize', frame); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
   }
-  if (how === 'lit') {
+  if (back) {
+    if (how === 'lit') { g.book.helped(plan.id, step, last); sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
+    if (before) board.keep(before); else board.want(null)
+  } else if (how === 'lit') {
     steps(board, String(Object.values(spec.ride?.ends[0] ?? {})[0] ?? climb + 1))
     g.book.win(plan.id, climb, board.shown, last)
     // the other player may be further up already

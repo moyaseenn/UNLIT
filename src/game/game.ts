@@ -36,8 +36,8 @@ export interface Spot {
   label: string
   go(): void
 }
-/** What other files put into a street once it is there: the ferry, the gates. They may be missing. */
-const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts'], { eager: true })
+/** What other files put into a street once it is there: the ferry, the gates, whoever comes back with an old problem. They may be missing. */
+const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts'], { eager: true })
 
 export class Game {
   readonly world: World
@@ -144,7 +144,7 @@ export class Game {
     this.wake()
     const s = l.s + (x ?? -4.4), ground = w.island.strip.ground(s)
     w.put(s, Math.max(ground, l.y + y))
-    for (const m of Object.values(extras)) for (const make of ['harbor', 'gates']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
+    for (const m of Object.values(extras)) for (const make of ['harbor', 'gates', 'visits']) if (typeof m[make] === 'function') (m[make] as (g: Game) => void)(this)
     if (this.book.seen('opening')) this.note()
     this.mood()
   }
