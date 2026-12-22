@@ -9,14 +9,23 @@ export const place: Place = {
   gift: 'line',
   owner: { name: 'Elspeth', look: { build: 'tall', head: 'hood', extra: 'lamp' }, habit: 'ties a thread to everything, people included' },
   idea: 'Follow one way to its end, then back',
+  part: { code: 'if cave in seen:\n    return', says: 'Been here. Back out, and the thread winds itself up.' },
+  another: {
+    code: 'def route(paths, start, goal):\n    pile = [[start]]\n    seen = set()\n    while pile:\n        way = pile.pop()\n        if way[-1] == goal:\n            return way\n        if way[-1] not in seen:\n            seen.add(way[-1])\n            for other in paths[way[-1]][::-1]:\n                pile.append(way + [other])\n    return []',
+    line: 5,
+    says: 'A pile of whole ways instead of calls that wait. Newest on top.',
+  },
   pays: { code: 'thread = "~" * (steps % 12)\ntrail = thread', says: 'A thread that grows as you walk, runs out, and starts again.' },
   arrive: 'Hold this end. No, do not ask. Hold it.',
   lit: 'So that is where my other glove went.',
   floors: [
     {
+      uses: { '66.deep.visit': 1, '66.self.trust': 0.6, '66.set.seen': 0.6, '66.graph.neighbours': 0.4 },
+      picture: { as: 'map', of: 'graph', seen: 'out', here: ['cave'], way: 'calls cave' },
+      openPicture: { as: 'map', of: 'doors', here: ['room'], way: 'calls room' },
       task: {
         mode: 'function',
-        starter: 'def tour(graph, start):\n    out = []      # the caves, in order\n    seen = set()  # the caves you have been in\n\n    def visit(u):\n        pass\n\n    visit(start)\n    return out',
+        frame: 'def tour(graph, start):\n    out = []\n    seen = set()\n\n    def visit(cave):\n        if cave in «    »:\n            return\n        seen.add(cave)\n        out.append(cave)\n        for other in graph[«    »]:\n            «     »(other)\n\n    visit(start)\n    return out',
         checks: [
           { call: 'tour([[1, 2], [3], [4], [], []], 0)', want: [0, 1, 3, 2, 4] },
           { call: 'tour([[2, 1], [3], [3, 0], [4], []], 0)', want: [0, 2, 3, 4, 1] },
@@ -26,17 +35,17 @@ export const place: Place = {
           { call: 'tour([[1], [0], []], 2)', want: [2] },
         ],
         answers: [
-          'def tour(graph, start):\n    out = []\n    seen = set()\n\n    def visit(u):\n        if u in seen:\n            return\n        seen.add(u)\n        out.append(u)\n        for v in graph[u]:\n            visit(v)\n\n    visit(start)\n    return out',
-          'def tour(graph, start):\n    out = []\n    pile = [start]\n    while pile:\n        u = pile.pop()\n        if u not in out:\n            out.append(u)\n            pile.extend(graph[u][::-1])\n    return out',
+          'def tour(graph, start):\n    out = []\n    seen = set()\n\n    def visit(cave):\n        if cave in seen:\n            return\n        seen.add(cave)\n        out.append(cave)\n        for other in graph[cave]:\n            visit(other)\n\n    visit(start)\n    return out',
+          'def tour(graph, start):\n    out = []\n    pile = [start]\n    while pile:\n        cave = pile.pop()\n        if cave not in out:\n            out.append(cave)\n            pile.extend(graph[cave][::-1])\n    return out',
         ],
         wrong: [
-          { code: 'def tour(graph, start):\n    out = [start]\n    for u in out:\n        for v in graph[u]:\n            if v not in out:\n                out.append(v)\n    return out', slip: 'looks into every near cave first and leaves the deep ones for later' },
-          { code: 'def tour(graph, start):\n    out = []\n\n    def visit(u):\n        out.append(u)\n        for v in graph[u]:\n            visit(v)\n\n    visit(start)\n    return out', slip: 'never asks if you have been here, so two caves can go round forever' },
-          { code: 'def tour(graph, start):\n    out = []\n    seen = set()\n\n    def visit(u):\n        if u in seen:\n            return\n        seen.add(u)\n        for v in graph[u]:\n            visit(v)\n        out.append(u)\n\n    visit(start)\n    return out', slip: 'writes a cave down on the way out, not on the way in' },
+          { code: 'def tour(graph, start):\n    out = [start]\n    for cave in out:\n        for other in graph[cave]:\n            if other not in out:\n                out.append(other)\n    return out', slip: 'looks into every near cave first and leaves the deep ones for later' },
+          { code: 'def tour(graph, start):\n    out = []\n\n    def visit(cave):\n        out.append(cave)\n        for other in graph[cave]:\n            visit(other)\n\n    visit(start)\n    return out', slip: 'never asks if you have been here, so two caves can go round forever' },
+          { code: 'def tour(graph, start):\n    out = []\n    seen = set()\n\n    def visit(cave):\n        if cave in seen:\n            return\n        seen.add(cave)\n        for other in graph[cave]:\n            visit(other)\n        out.append(cave)\n\n    visit(start)\n    return out', slip: 'writes a cave down on the way out, not on the way in' },
         ],
       },
       ask: 'I skipped a cave on Tuesday. They still talk about it.',
-      job: 'Finish `tour(graph, start)`. In every cave, take the tunnels in order. Finish everything behind one tunnel before you try the next. Never enter a cave twice. Return the caves in the order you enter them.',
+      job: 'In every cave, `tour(graph, start)` takes the tunnels in order, and finishes everything behind one before it tries the next. It never enters a cave twice. It returns the caves in the order you enter them.',
       given: { graph: 'for each cave, where its tunnels lead', start: 'the cave you walk in through' },
       opener: {
         kind: 'carry',
@@ -49,20 +58,24 @@ export const place: Place = {
       },
       tell: ['I sweep a house. A door I reach is a door I go through.', 'The attic was second from the start. It waited until the den was done.'],
       scrap: {
-        code: 'stairs = [[1, 2], [2], [0]]\nbeen = set()\ndef climb(u):\n    if u in been:\n        print(u, "again")\n        return\n    been.add(u)\n    for v in stairs[u]:\n        climb(v)\nclimb(0)\nprint(len(been), "landings")',
+        code: 'stairs = [[1, 2], [2], [0]]\nbeen = set()\ndef climb(step):\n    if step in been:\n        print(step, "again")\n        return\n    been.add(step)\n    for up in stairs[step]:\n        climb(up)\nclimb(0)\nprint(len(been), "landings")',
         notes: [
           'Have I been here? Ask that first, at the mouth of every cave. I asked it last, for three days.',
           'Write the cave down, then send your own word into each tunnel. It finds its own way back.',
-          'if u in ___:\n    return\n___.add(u)\n___.append(u)\nfor v in ___:\n    visit(___)',
+          'if cave in ___:\n    return\nseen.add(cave)\nout.append(cave)\nfor other in graph[___]:\n    ___(other)',
         ],
       },
       deep: 'At a fork I take the first tunnel and leave the others for later. In the next cave I do the same, so I go deeper. When a cave has nothing new, that call is finished, and I am back in the cave before it, at its next tunnel. The waiting call remembers which one. Old maps call this depth first.',
       done: 'That is the whole tour. Lunch goes in the middle.',
     },
     {
+      uses: { '66.deep.groups': 1, '66.deep.visit': 0.8, '65.loop.count': 0.4, '66.graph.words': 0.3 },
+      picture: { as: 'map', of: 'graph', lit: 'thread', here: ['cave'], way: 'calls cave' },
+      openPicture: { as: 'map', of: 'tied', seen: 'moved', here: ['boat'], way: 'calls boat' },
       task: {
         mode: 'function',
         list: true,
+        starter: 'def threads(graph):\n    thread = [None] * len(graph)\n    \n    return thread',
         checks: [
           { call: 'threads([[2], [3], [0], [1]])', want: [0, 1, 0, 1] },
           { call: 'threads([[2], [3], [0], [1], []])', want: [0, 1, 0, 1, 2] },
@@ -72,17 +85,17 @@ export const place: Place = {
           { call: 'threads([[], [3], [4], [1, 4], [2, 3], []])', want: [0, 1, 1, 1, 1, 2] },
         ],
         answers: [
-          'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(u, number):\n        if thread[u] is None:\n            thread[u] = number\n            for v in graph[u]:\n                walk(v, number)\n\n    count = 0\n    for u in range(len(graph)):\n        if thread[u] is None:\n            walk(u, count)\n            count += 1\n    return thread',
-          'def threads(graph):\n    thread = [None] * len(graph)\n    count = 0\n    for start in range(len(graph)):\n        if thread[start] is not None:\n            continue\n        pile = [start]\n        while pile:\n            u = pile.pop()\n            if thread[u] is None:\n                thread[u] = count\n                pile.extend(graph[u])\n        count += 1\n    return thread',
+          'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(cave, number):\n        if thread[cave] is None:\n            thread[cave] = number\n            for other in graph[cave]:\n                walk(other, number)\n\n    count = 0\n    for cave in range(len(graph)):\n        if thread[cave] is None:\n            walk(cave, count)\n            count += 1\n    return thread',
+          'def threads(graph):\n    thread = [None] * len(graph)\n    count = 0\n    for start in range(len(graph)):\n        if thread[start] is not None:\n            continue\n        pile = [start]\n        while pile:\n            cave = pile.pop()\n            if thread[cave] is None:\n                thread[cave] = count\n                pile.extend(graph[cave])\n        count += 1\n    return thread',
         ],
         wrong: [
-          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n    count = 0\n    for u in range(len(graph)):\n        if thread[u] is None:\n            thread[u] = count\n            for v in graph[u]:\n                thread[v] = count\n            count += 1\n    return thread', slip: 'threads the caves next door and stops, though the tunnels go on' },
-          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(u, number):\n        if thread[u] is None:\n            thread[u] = number\n            for v in graph[u]:\n                walk(v, number)\n\n    for u in range(len(graph)):\n        walk(u, u)\n    return thread', slip: 'uses the number of the cave, so some thread numbers are skipped' },
-          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(u, number):\n        if thread[u] is None:\n            thread[u] = number\n            for v in graph[u]:\n                walk(v, number)\n\n    count = 0\n    for u in range(len(graph)):\n        walk(u, count)\n        count += 1\n    return thread', slip: 'takes a new number for every cave, even one that has a thread' },
+          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n    count = 0\n    for cave in range(len(graph)):\n        if thread[cave] is None:\n            thread[cave] = count\n            for other in graph[cave]:\n                thread[other] = count\n            count += 1\n    return thread', slip: 'threads the caves next door and stops, though the tunnels go on' },
+          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(cave, number):\n        if thread[cave] is None:\n            thread[cave] = number\n            for other in graph[cave]:\n                walk(other, number)\n\n    for cave in range(len(graph)):\n        walk(cave, cave)\n    return thread', slip: 'uses the number of the cave, so some thread numbers are skipped' },
+          { code: 'def threads(graph):\n    thread = [None] * len(graph)\n\n    def walk(cave, number):\n        if thread[cave] is None:\n            thread[cave] = number\n            for other in graph[cave]:\n                walk(other, number)\n\n    count = 0\n    for cave in range(len(graph)):\n        walk(cave, count)\n        count += 1\n    return thread', slip: 'takes a new number for every cave, even one that has a thread' },
         ],
       },
       ask: 'One colour of thread for each walk. Which cave gets which?',
-      job: 'These tunnels go both ways. Caves you can walk between share a thread. Number the threads from 0, in order of their lowest cave. Write `threads(graph)`. Return each cave\'s thread number, in cave order.',
+      job: 'These tunnels go both ways. Caves you can walk between share a thread. Number the threads from 0, in order of their lowest cave. Finish `threads(graph)`. It returns each cave\'s thread number, in cave order.',
       given: { graph: 'for each cave, where its tunnels lead' },
       opener: {
         kind: 'toy',
@@ -96,16 +109,20 @@ export const place: Place = {
         notes: [
           'One walk only gets to what hangs together. So go past all the caves, in order, and look in each.',
           'No thread in it? Take a new number, and carry that number with you on the whole walk.',
-          'thread = [None] * ___\ndef walk(u, number):\n    if thread[u] is ___:\n        thread[u] = ___\n        for v in graph[u]:\n            walk(___, ___)\ncount = 0\nfor u in range(___):\n    if ___:\n        walk(u, ___)\n        count += 1\nreturn ___',
+          'def walk(cave, number):\n    if thread[cave] is ___:\n        thread[cave] = ___\n        for other in graph[cave]:\n            walk(___, ___)\ncount = 0\nfor cave in range(___):\n    if ___:\n        walk(cave, ___)\n        count += 1',
         ],
       },
       deep: 'One walk reaches everything that hangs together and nothing else. So I go past the caves in order. If a cave has a number, an earlier walk came through, and I leave it. If it has none, no walk so far could get there. It starts the next thread, and every cave on that walk gets the same number.',
       done: 'The wool shop thinks I am knitting a scarf.',
     },
     {
+      uses: { '66.deep.circle': 1, '66.deep.visit': 0.8, '65.func.early': 0.5, '66.self.stop': 0.4 },
+      trap: '65.func.early',
+      picture: { as: 'map', of: 'graph', lit: 'state', dark: '0', here: ['cave'], way: 'calls cave' },
+      openPicture: { as: 'map', of: 'leads', here: ['room'], way: 'trail' },
       task: {
         mode: 'function',
-        starter: 'def circle(graph):\n    # 0 new, 1 still inside, 2 done\n    state = [0] * len(graph)\n\n    def visit(u):\n        pass\n\n    for u in range(len(graph)):\n        if visit(u):\n            return True\n    return False',
+        starter: 'def circle(graph):\n    # 0 new, 1 still inside, 2 done\n    state = [0] * len(graph)\n\n    def visit(cave):\n        pass\n\n    for cave in range(len(graph)):\n        if visit(cave):\n            return True\n    return False',
         checks: [
           { call: 'circle([[1], [2], [0]])', want: true },
           { call: 'circle([[1, 2], [3], [3], []])', want: false },
@@ -116,14 +133,14 @@ export const place: Place = {
           { call: 'circle([[1, 3], [2], [], [1, 4], [2]])', want: false },
         ],
         answers: [
-          'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(u):\n        if state[u] == 1:\n            return True\n        if state[u] == 2:\n            return False\n        state[u] = 1\n        for v in graph[u]:\n            if visit(v):\n                return True\n        state[u] = 2\n        return False\n\n    for u in range(len(graph)):\n        if visit(u):\n            return True\n    return False',
-          'def circle(graph):\n    trail = []\n\n    def visit(u):\n        if u in trail:\n            return True\n        trail.append(u)\n        for v in graph[u]:\n            if visit(v):\n                return True\n        trail.pop()\n        return False\n\n    for u in range(len(graph)):\n        if visit(u):\n            return True\n    return False',
+          'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(cave):\n        if state[cave] == 1:\n            return True\n        if state[cave] == 2:\n            return False\n        state[cave] = 1\n        for other in graph[cave]:\n            if visit(other):\n                return True\n        state[cave] = 2\n        return False\n\n    for cave in range(len(graph)):\n        if visit(cave):\n            return True\n    return False',
+          'def circle(graph):\n    trail = []\n\n    def visit(cave):\n        if cave in trail:\n            return True\n        trail.append(cave)\n        for other in graph[cave]:\n            if visit(other):\n                return True\n        trail.pop()\n        return False\n\n    for cave in range(len(graph)):\n        if visit(cave):\n            return True\n    return False',
         ],
         wrong: [
-          { code: 'def circle(graph):\n    seen = set()\n\n    def visit(u):\n        if u in seen:\n            return True\n        seen.add(u)\n        for v in graph[u]:\n            if visit(v):\n                return True\n        return False\n\n    for u in range(len(graph)):\n        if u not in seen and visit(u):\n            return True\n    return False', slip: 'calls any cave it has seen before a circle, even one it has left' },
-          { code: 'def circle(graph):\n    for u in range(len(graph)):\n        for v in graph[u]:\n            if v <= u:\n                return True\n    return False', slip: 'thinks a slide to a lower number must be a slide back' },
-          { code: 'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(u):\n        if state[u] == 1:\n            return True\n        if state[u] == 2:\n            return False\n        state[u] = 1\n        for v in graph[u]:\n            return visit(v)\n        state[u] = 2\n        return False\n\n    for u in range(len(graph)):\n        if visit(u):\n            return True\n    return False', slip: 'gives its answer after the first slide and never tries the others' },
-          { code: 'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(u):\n        if state[u] == 1:\n            return True\n        if state[u] == 2:\n            return False\n        state[u] = 1\n        for v in graph[u]:\n            if visit(v):\n                return True\n        state[u] = 2\n        return False\n\n    return visit(0)', slip: 'looks only behind cave 0, and a circle can be anywhere' },
+          { code: 'def circle(graph):\n    seen = set()\n\n    def visit(cave):\n        if cave in seen:\n            return True\n        seen.add(cave)\n        for other in graph[cave]:\n            if visit(other):\n                return True\n        return False\n\n    for cave in range(len(graph)):\n        if cave not in seen and visit(cave):\n            return True\n    return False', slip: 'calls any cave it has seen before a circle, even one it has left' },
+          { code: 'def circle(graph):\n    for cave in range(len(graph)):\n        for other in graph[cave]:\n            if other <= cave:\n                return True\n    return False', slip: 'thinks a slide to a lower number must be a slide back' },
+          { code: 'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(cave):\n        if state[cave] == 1:\n            return True\n        if state[cave] == 2:\n            return False\n        state[cave] = 1\n        for other in graph[cave]:\n            return visit(other)\n        state[cave] = 2\n        return False\n\n    for cave in range(len(graph)):\n        if visit(cave):\n            return True\n    return False', slip: 'gives its answer after the first slide and never tries the others' },
+          { code: 'def circle(graph):\n    state = [0] * len(graph)\n\n    def visit(cave):\n        if state[cave] == 1:\n            return True\n        if state[cave] == 2:\n            return False\n        state[cave] = 1\n        for other in graph[cave]:\n            if visit(other):\n                return True\n        state[cave] = 2\n        return False\n\n    return visit(0)', slip: 'looks only behind cave 0, and a circle can be anywhere' },
         ],
       },
       ask: 'These ones are slides. One way. I once met my own thread.',
@@ -131,18 +148,18 @@ export const place: Place = {
       given: { graph: 'for each cave, where its slides lead' },
       opener: {
         kind: 'leap',
-        code: 'leads = {"hall": ["den", "yard"], "den": ["yard"], "yard": []}\ntrail = []\ndef go(room):\n    print(room, room in trail)\n    trail.append(room)\n    for other in leads[room]:\n        go(other)\n    trail.pop()\ngo("hall")',
-        planks: ['hall False\nden False\nyard False\nyard True', 'hall False\nden False\nyard False\nyard False', 'hall False\nden False\nyard False'],
+        code: 'leads = {"hall": ["den", "yard"], "den": ["yard"], "yard": []}\ntrail = []\ndef go(room):\n    if room == "yard":\n        print(room in trail)\n    trail.append(room)\n    for other in leads[room]:\n        go(other)\n    trail.pop()\ngo("hall")',
+        planks: ['False\nTrue', 'False\nFalse', 'False'],
         right: 1,
         why: 'I came twice, but I had left in between. That is no circle.',
       },
       tell: ['Going in, I add the room to my trail. Going out, I remove it.', 'Been here before is one thing. Still in here is another.'],
       scrap: {
-        code: 'rooms = [[1, 2], [], [3], []]\ndef cat(u):\n    if u == 3:\n        return True\n    for v in rooms[u]:\n        if cat(v):\n            return True\n    return False\nprint(cat(0), cat(1))',
+        code: 'rooms = [[1, 2], [], [3], []]\ndef cat(room):\n    if room == 3:\n        return True\n    for other in rooms[room]:\n        if cat(other):\n            return True\n    return False\nprint(cat(0), cat(1))',
         notes: [
           'Thread on the floor: you are still inside. Thread wound up: you left. Only the first one is trouble.',
-          '`return cat(v)` would give up after one tunnel. Only a yes may stop you. A no means try the next.',
-          'if state[u] == ___:\n    return True\nif state[u] == ___:\n    return False\nstate[u] = ___\nfor v in graph[u]:\n    if visit(v):\n        return ___\nstate[u] = ___\nreturn ___',
+          '`return cat(other)` would give up after one tunnel. Only a yes may stop you. A no means try the next.',
+          'if state[cave] == ___:\n    return True\nif state[cave] == ___:\n    return False\nstate[cave] = ___\nfor other in graph[cave]:\n    if visit(other):\n        return ___\nstate[cave] = ___\nreturn ___',
         ],
       },
       deep: 'Two slides may end in the same cave. That is no circle. A circle is when I slide into a cave where my own thread still lies on the floor. So each cave has a number. `0` is new. `1` means I am still inside, thread and all. `2` means done, and nothing behind it leads back.',
@@ -150,7 +167,28 @@ export const place: Place = {
     },
   ],
   beacon: {
-    task: '66-dfs/b1',
+    uses: { '66.deep.visit': 1, '66.back.try': 0.7, '66.self.trust': 0.5, '65.func.early': 0.4 },
+    picture: { as: 'map', of: 'paths', here: ['start', 'goal'] },
+    task: {
+      mode: 'function',
+      checks: [
+        { call: 'route([[1, 2], [3], [4], [], []], 0, 4)', want: [0, 2, 4] },
+        { call: 'route([[1, 3], [2], [3], []], 0, 3)', want: [0, 1, 2, 3] },
+        { call: 'route([[1], []], 0, 0)', want: [0] },
+        { call: 'route([[1], [0], []], 0, 2)', want: [] },
+        { call: 'route([[1], [2], [0, 3], []], 0, 3)', want: [0, 1, 2, 3] },
+        { call: 'route([[1, 2], [], [3], []], 0, 3)', want: [0, 2, 3] },
+      ],
+      answers: [
+        'def route(paths, start, goal):\n    way = []\n    seen = set()\n\n    def visit(cave):\n        if cave in seen:\n            return False\n        seen.add(cave)\n        way.append(cave)\n        if cave == goal:\n            return True\n        for other in paths[cave]:\n            if visit(other):\n                return True\n        way.pop()\n        return False\n\n    visit(start)\n    return way',
+        'def route(paths, start, goal):\n    seen = set()\n\n    def rest(cave):\n        if cave in seen:\n            return []\n        seen.add(cave)\n        if cave == goal:\n            return [cave]\n        for other in paths[cave]:\n            found = rest(other)\n            if found:\n                return [cave] + found\n        return []\n\n    return rest(start)',
+      ],
+      wrong: [
+        { code: 'def route(paths, start, goal):\n    way = []\n    seen = set()\n\n    def visit(cave):\n        if cave in seen:\n            return False\n        seen.add(cave)\n        way.append(cave)\n        if cave == goal:\n            return True\n        for other in paths[cave]:\n            if visit(other):\n                return True\n        return False\n\n    if visit(start):\n        return way\n    return []', slip: 'leaves the dead ends in the way instead of taking them back off' },
+        { code: 'from collections import deque\n\ndef route(paths, start, goal):\n    came = {start: None}\n    line = deque([start])\n    while line:\n        cave = line.popleft()\n        for other in paths[cave]:\n            if other not in came:\n                came[other] = cave\n                line.append(other)\n    if goal not in came:\n        return []\n    way = []\n    cave = goal\n    while cave is not None:\n        way = [cave] + way\n        cave = came[cave]\n    return way', slip: 'takes the shortest way, not the first one you come to' },
+        { code: 'def route(paths, start, goal):\n    way = []\n\n    def visit(cave):\n        way.append(cave)\n        if cave == goal:\n            return True\n        for other in paths[cave]:\n            if visit(other):\n                return True\n        way.pop()\n        return False\n\n    visit(start)\n    return way', slip: 'never marks where it has been, so a ring of caves goes round forever' },
+      ],
+    },
     ask: 'The old lamplighter left a lamp down there. No dead ends, please.',
     job: 'Write `route(paths, start, goal)`. Always take the first untried tunnel. Never enter a cave twice. At a dead end, turn back. Return the caves from `start` to `goal`, without the dead ends. No way there: `[]`.',
     given: { paths: 'for each cave, where its tunnels lead', start: 'where you walk in', goal: 'the cave with the lamp' },
@@ -158,6 +196,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.deep.groups': 1, '65.grid.near': 0.7, '66.set.seen': 0.5 },
+      picture: { as: 'grid', of: 'lot' },
       who: 'A boy in new boots',
       task: '66-dfs/b5',
       ask: 'Mum says one jump per puddle. How many puddles are there?',
@@ -166,6 +206,8 @@ export const place: Place = {
       done: 'Done. She never said how high the jumps could be.',
     },
     {
+      uses: { '66.deep.visit': 1, '66.deep.circle': 0.8, '66.deep.times': 0.6 },
+      picture: { as: 'map', of: 'needs' },
       who: 'A cook with a plan',
       task: {
         mode: 'function',
@@ -180,12 +222,12 @@ export const place: Place = {
           { call: 'plan([[], [], []])', want: [0, 1, 2] },
         ],
         answers: [
-          'def plan(needs):\n    state = [0] * len(needs)\n    order = []\n\n    def do(u):\n        if state[u] == 1:\n            return False\n        if state[u] == 0:\n            state[u] = 1\n            for v in needs[u]:\n                if not do(v):\n                    return False\n            state[u] = 2\n            order.append(u)\n        return True\n\n    for u in range(len(needs)):\n        if not do(u):\n            return []\n    return order',
+          'def plan(needs):\n    state = [0] * len(needs)\n    order = []\n\n    def do(step):\n        if state[step] == 1:\n            return False\n        if state[step] == 0:\n            state[step] = 1\n            for first in needs[step]:\n                if not do(first):\n                    return False\n            state[step] = 2\n            order.append(step)\n        return True\n\n    for step in range(len(needs)):\n        if not do(step):\n            return []\n    return order',
         ],
         wrong: [
-          { code: 'def plan(needs):\n    order = []\n    again = True\n    while again:\n        again = False\n        for u in range(len(needs)):\n            waiting = [v for v in needs[u] if v not in order]\n            if u not in order and not waiting:\n                order.append(u)\n                again = True\n                break\n    if len(order) < len(needs):\n        return []\n    return order', slip: 'does the lowest step that is ready, not the one needed next' },
-          { code: 'def plan(needs):\n    order = []\n\n    def do(u):\n        if u in order:\n            return\n        order.append(u)\n        for v in needs[u]:\n            do(v)\n\n    for u in range(len(needs)):\n        do(u)\n    return order', slip: 'does a step before the things it needs' },
-          { code: 'def plan(needs):\n    seen = set()\n    order = []\n\n    def do(u):\n        if u not in seen:\n            seen.add(u)\n            for v in needs[u]:\n                do(v)\n            order.append(u)\n\n    for u in range(len(needs)):\n        do(u)\n    return order', slip: 'never notices two steps that wait for each other' },
+          { code: 'def plan(needs):\n    order = []\n    again = True\n    while again:\n        again = False\n        for step in range(len(needs)):\n            waiting = [first for first in needs[step] if first not in order]\n            if step not in order and not waiting:\n                order.append(step)\n                again = True\n                break\n    if len(order) < len(needs):\n        return []\n    return order', slip: 'does the lowest step that is ready, not the one needed next' },
+          { code: 'def plan(needs):\n    order = []\n\n    def do(step):\n        if step in order:\n            return\n        order.append(step)\n        for first in needs[step]:\n            do(first)\n\n    for step in range(len(needs)):\n        do(step)\n    return order', slip: 'does a step before the things it needs' },
+          { code: 'def plan(needs):\n    seen = set()\n    order = []\n\n    def do(step):\n        if step not in seen:\n            seen.add(step)\n            for first in needs[step]:\n                do(first)\n            order.append(step)\n\n    for step in range(len(needs)):\n        do(step)\n    return order', slip: 'never notices two steps that wait for each other' },
         ],
       },
       ask: 'Dough first. But before that the oven. But before that the wood.',
@@ -194,6 +236,8 @@ export const place: Place = {
       done: 'So it starts with washing up. It always does.',
     },
     {
+      uses: { '66.deep.visit': 1, '66.set.seen': 0.6, '66.graph.words': 0.4 },
+      picture: { as: 'map', of: 'keys' },
       who: 'A hotel caretaker',
       task: {
         mode: 'function',

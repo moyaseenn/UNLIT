@@ -9,13 +9,23 @@ export const place: Place = {
   gift: 'tram',
   owner: { name: 'Nadira', look: { build: 'broad', head: 'cap', extra: 'bag' }, habit: 'gives directions by tram, even to the next room' },
   idea: 'Put a price on every way there',
+  part: { code: 'total += lines[a][b]', says: 'From where, to where. Then the price goes on the bill.' },
+  another: {
+    code: 'def trace(lines, start, coins):\n    stops = [start]\n    while True:\n        row = lines[stops[-1]]\n        new = [stop for stop in row if stop not in stops]\n        if not new or min(row[stop] for stop in new) > coins:\n            return stops\n        best = min(new, key=row.get)\n        coins -= row[best]\n        stops.append(best)',
+    line: 8,
+    says: '`key=row.get` says it all: compare these stops by their price.',
+  },
   pays: { code: 'price = {"climb": 5, "walk": 1}\nspent = height * price["climb"] + steps * price["walk"]\nsize = 1.8 - spent / 500', says: 'Climbing costs five, walking costs one. Spend a lot and you shrink.' },
   arrive: 'The door? Take the 2 to the mat, change there.',
   lit: 'Two bowls. He carried two bowls home on the tram.',
   floors: [
     {
+      uses: { '66.graph.price': 1, '66.graph.words': 0.5, '65.dict.missing': 0.6, '65.loop.total': 0.4 },
+      picture: { as: 'map', of: 'lines', way: 'route', here: ['a', 'b'] },
+      openPicture: { as: 'map', of: 'boat', here: ['here'] },
       task: {
         mode: 'function',
+        frame: 'def fare(lines, route):\n    total = 0\n    for i in range(len(route) - 1):\n        a = route[i]\n        b = route[i + 1]\n        if b not in lines[«  »]:\n            return «    »\n        total += lines[«  »][«  »]\n    return total',
         checks: [
           { setup: 'lines = {"Depot": {"Kiln": 3, "Well": 4},\n    "Kiln": {"Canteen": 2, "Well": 0},\n    "Canteen": {"Depot": 6}, "Well": {}}', call: 'fare(lines, ["Depot", "Kiln", "Canteen"])', want: 5 },
           { setup: 'lines = {"Depot": {"Kiln": 3, "Well": 4},\n    "Kiln": {"Canteen": 2, "Well": 0},\n    "Canteen": {"Depot": 6}, "Well": {}}', call: 'fare(lines, ["Canteen", "Depot", "Kiln", "Well"])', want: 9 },
@@ -35,7 +45,7 @@ export const place: Place = {
         ],
       },
       ask: 'He wants the Canteen by way of the Kiln. How much?',
-      job: '`lines[a][b]` is what one ride from `a` to `b` costs. Write `fare(lines, route)`. It returns what the whole `route` costs, or `None` when a ride on it does not exist. One stop alone costs `0`.',
+      job: '`lines[a][b]` is what one ride from `a` to `b` costs. `fare(lines, route)` returns what the whole `route` costs, or `None` when there is no such ride. One stop alone costs `0`.',
       given: { lines: 'stop, next stop, coins. `0` is free', route: 'the stops, in order' },
       opener: {
         kind: 'carry',
@@ -52,15 +62,19 @@ export const place: Place = {
         notes: [
           'You ride in pairs. This stop and the next one, then that one and the next.',
           'A plain bun costs 0. A cherry bun is not there at all. I mixed those two up for years.',
-          'total = 0\nfor i in range(len(route) - 1):\n    a, b = route[___], route[___]\n    if ___ not in lines[a]:\n        return ___\n    total += lines[___][___]\nreturn total',
+          'a = route[i]\nb = route[i + 1]\nif b not in lines[___]:\n    return ___\ntotal += lines[___][___]',
         ],
       },
       deep: 'Each stop has a row, and the row says where you can ride from there and for how much. Two pairs of brackets, two questions: from where, to where. A trip costs all its rides added up. When you get off, you are at a new stop, so the next price is in another row.',
       done: 'He is counting it out for me. In buttons.',
     },
     {
+      uses: { '66.graph.class': 1, '66.graph.price': 0.7, '65.dict.missing': 0.6, '65.tuple.many': 0.3 },
+      picture: { as: 'map', of: 'table', here: ['a', 'b'], at: [[0, 0.3], [2.2, 0], [1.3, 1.9]] },
+      openPicture: { as: 'map', of: 'shop' },
       task: {
         mode: 'function',
+        starter: 'def board(slips):\n    table = {}\n    \n    return table',
         checks: [
           { call: 'board([["Depot", "Kiln", 3], ["Kiln", "Baths", 2]])', want: { Depot: { Kiln: 3 }, Kiln: { Depot: 3, Baths: 2 }, Baths: { Kiln: 2 } } },
           { call: 'board([["Depot", "Kiln", 5], ["Depot", "Baths", 4], ["Kiln", "Depot", 3]])', want: { Depot: { Kiln: 3, Baths: 4 }, Kiln: { Depot: 3 }, Baths: { Depot: 4 } } },
@@ -80,7 +94,7 @@ export const place: Place = {
         ],
       },
       ask: 'Old prices, new prices, all with soup on. Make one board.',
-      job: 'Each slip is `[a, b, coins]`, the same price both ways. For the same two stops, the newest slip counts. Write `board(slips)`. It returns a table where `table[a][b]` is the price. No slips: `{}`.',
+      job: 'Each slip is `[a, b, coins]`, the same price both ways. For the same two stops, the newest slip counts. Finish `board(slips)`. In the table it returns, `table[a][b]` is the price from `a` to `b`.',
       given: { slips: 'stop, stop, coins. Oldest first' },
       opener: {
         kind: 'leap',
@@ -95,13 +109,17 @@ export const place: Place = {
         notes: [
           'Every slip touches two rows. Are they hanging there yet? Ask that before anything else.',
           'Hang up an empty row when there is none. After that, only ever put things in it.',
-          'table = {}\nfor a, b, coins in slips:\n    if a not in table:\n        table[a] = ___\n    if ___ not in table:\n        ...\n    table[a][b] = ___\n    table[___][___] = coins\nreturn table',
+          'for a, b, coins in slips:\n    if a not in table:\n        table[a] = ___\n    if ___ not in table:\n        ...\n    table[a][b] = ___\n    table[___][___] = coins',
         ],
       },
       deep: '`table["Kiln"]` is a whole row, everywhere you can ride from there. `table["Kiln"]["Baths"]` is one price in it. If the row is not there yet, I cannot go into it, and I stop. If it is there and you hang a new one on top, the old prices are gone. So make a row once, then only add.',
       done: 'Over the stairs with it. Take the 3.',
     },
     {
+      uses: { '66.graph.price': 1, '65.loop.best': 0.6, '65.dict.look': 0.4, '66.graph.neighbours': 0.4 },
+      trap: '65.loop.best',
+      picture: { as: 'map', of: 'lines', here: ['a', 'mid', 'b'], way: 'way' },
+      openPicture: { as: 'map', of: 'streets', here: ['here'] },
       task: {
         mode: 'function',
         checks: [
@@ -127,7 +145,7 @@ export const place: Place = {
       given: { lines: '`lines[a][b]` is the price of one ride', a: 'where you get on', b: 'where you want to be, never `a`' },
       opener: {
         kind: 'toy',
-        code: 'home = {"School": {{6|5..7}}, "Baker": {{4|2..6}}}\nbaker = {"School": {{5|1..6}}}\nstraight = home["School"]\nbuns = home["Baker"] + baker["School"]\nprint("BUNS SAVE", straight - buns)',
+        code: 'streets = {\n    "Home": {"School": {{6|5..7}}, "Baker": {{4|2..6}}},\n    "Baker": {"School": {{5|1..6}}},\n}\nstraight = streets["Home"]["School"]\nbuns = streets["Home"]["Baker"] + streets["Baker"]["School"]\nprint("BUNS SAVE", straight - buns)',
         goal: 'BUNS SAVE 3',
         ask: 'Make the way past the baker save 3 minutes.',
       },
@@ -145,6 +163,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.graph.price': 1, '65.dict.walk': 0.5, '65.loop.best': 0.6, '65.while.until': 0.4 },
+    picture: { as: 'map', of: 'lines', way: 'stops', here: ['stop'] },
     task: {
       mode: 'function',
       checks: [
@@ -172,6 +192,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.graph.words': 1, '66.link.follow': 0.7, '66.link.loop': 0.7, '65.list.slice': 0.3 },
+      picture: { as: 'map', of: 'before', here: ['here'], way: 'way' },
       who: 'A mushroom picker',
       task: {
         mode: 'function',
@@ -198,6 +220,8 @@ export const place: Place = {
       done: 'That is all? I told everybody it was thirty forks.',
     },
     {
+      uses: { '66.graph.price': 1, '65.dict.count': 0.6, '65.loop.best': 0.4 },
+      picture: { as: 'map', of: 'owes' },
       who: 'A flatmate',
       task: {
         mode: 'function',
@@ -224,6 +248,7 @@ export const place: Place = {
       done: 'It was the cheese again. Who eats that much cheese?',
     },
     {
+      uses: { '66.graph.price': 1, '65.list.build': 0.5, '65.list.builtin': 0.5 },
       who: 'An uncle in a hat',
       task: {
         mode: 'function',

@@ -9,13 +9,22 @@ export const place: Place = {
   gift: 'lift',
   owner: { name: 'Ada and Ona', look: { build: 'round', head: 'bun', extra: 'apron' }, habit: 'twins who speak at the same time and disagree' },
   idea: 'Find the slow one everybody waits for',
+  part: { code: 'spot = loads.index(min(loads))', says: 'Which oven is the least busy? Look again for every tray.' },
+  another: {
+    code: 'import heapq\n\ndef ovens(trays, limit):\n    for count in range(len(trays) + 1):\n        free = [(0, i) for i in range(count)]\n        late = bool(trays) and count == 0\n        for tray in trays if count else []:\n            minutes, i = heapq.heappop(free)\n            heapq.heappush(free, (minutes + tray, i))\n            late = late or minutes + tray > limit\n        if not late:\n            return count\n    return -1',
+    line: 8,
+    says: 'A heap of ovens. The one that is free first is always on top.',
+  },
   pays: { code: 'ghosts = 5\nsize = 0.7', says: 'Six of you now, each a bit smaller. You still arrive once.' },
   arrive: 'Come in. Mind the step. There is no step. There is.',
   lit: 'Bread. Bread. Did we agree? No. No.',
   floors: [
     {
+      uses: { '66.many.slowest': 1, '65.loop.total': 0.4, '65.loop.best': 0.5, '65.nest.pairs': 0.2 },
+      picture: { as: 'bars', of: 'lanes' },
       task: {
         mode: 'function',
+        frame: 'def saved(lanes):\n    together = 0\n    longest = 0\n    for lane in lanes:\n        minutes = «         »\n        together += minutes\n        longest = max(longest, «       »)\n    return «        » - «       »',
         checks: [
           { call: 'saved([[4, 1], [6, 3], [2]])', want: 7 },
           { call: 'saved([[4, 1], [], [2]])', want: 2 },
@@ -36,7 +45,7 @@ export const place: Place = {
         ],
       },
       ask: 'One oven is plenty. Many are quicker. How much quicker, then?',
-      job: 'Each list in `lanes` is one oven\'s trays, baked one after another. All ovens start together. Write `saved(lanes)`. Return how many minutes sooner they finish than one oven baking every tray. No ovens: `0`.',
+      job: 'Each list in `lanes` is one oven\'s trays, baked one after another. All ovens start together. `saved(lanes)` returns how many minutes sooner they finish than one oven baking every tray. No ovens: `0`.',
       given: { lanes: 'for each oven, the minutes per tray' },
       opener: {
         kind: 'toy',
@@ -50,16 +59,20 @@ export const place: Place = {
         notes: [
           'Trays in one oven wait for each other, so add those. Ovens wait for nobody. I envied them.',
           'Every oven has one total. All of them together is one number. The biggest of them is the other.',
-          'together = 0\nlongest = 0\nfor lane in ___:\n    minutes = sum(___)\n    together += ___\n    longest = max(___, ___)\nreturn ___ - ___',
+          'for lane in lanes:\n    minutes = sum(___)\n    together += minutes\n    longest = max(longest, ___)\nreturn ___ - ___',
         ],
       },
       deep: 'Inside one oven there is a line. A tray waits for the tray before it, so those minutes add up. Two ovens side by side do not wait for each other. Both bake at once, so you only wait for the last one. With a single oven, every tray would stand in the same line, and all the minutes would add up.',
       done: 'Seven. I said seven. You said eight. I meant seven.',
     },
     {
+      uses: { '66.many.deal': 1, '66.many.slowest': 0.4, '65.list.index': 0.4, '65.list.builtin': 0.4 },
+      picture: { as: 'row', of: 'loads', marks: ['spot'] },
+      openPicture: { as: 'row', of: 'tills', marks: ['spot'] },
       task: {
         mode: 'function',
         list: true,
+        starter: 'def share(trays, count):\n    loads = [0] * count\n    places = []\n    \n    return places',
         checks: [
           { call: 'share([4, 2, 3, 1], 2)', want: [0, 1, 1, 0] },
           { call: 'share([4, 2, 3, 1], 3)', want: [0, 1, 2, 1] },
@@ -70,6 +83,7 @@ export const place: Place = {
         ],
         answers: [
           'def share(trays, count):\n    loads = [0] * count\n    places = []\n    for tray in trays:\n        spot = loads.index(min(loads))\n        loads[spot] += tray\n        places.append(spot)\n    return places',
+          'def share(trays, count):\n    loads = [0] * count\n    places = []\n    for tray in trays:\n        spot = 0\n        for i in range(count):\n            if loads[i] < loads[spot]:\n                spot = i\n        loads[spot] += tray\n        places.append(spot)\n    return places',
         ],
         wrong: [
           { code: 'def share(trays, count):\n    places = []\n    for i in range(len(trays)):\n        places.append(i % count)\n    return places', slip: 'goes round the ovens in turn, however full they are' },
@@ -78,7 +92,7 @@ export const place: Place = {
         ],
       },
       ask: 'Next tray. Take the left oven. Take the empty one.',
-      job: 'All ovens start empty. Each tray, in order, goes to the oven with the fewest minutes so far. On a tie, the first of them. Write `share(trays, count)`. Return each tray\'s oven, counting from 0.',
+      job: 'All ovens start empty. Each tray, in order, goes to the oven with the fewest minutes so far. On a tie, the first of them. Finish `share(trays, count)`. It returns each tray\'s oven, counting from 0.',
       given: { trays: 'the minutes each tray needs', count: 'how many ovens, at least one' },
       opener: {
         kind: 'carry',
@@ -95,13 +109,17 @@ export const place: Place = {
         notes: [
           'Every oven starts at nothing. Then one tray at a time, and look again each time.',
           'You need its number, not its minutes. `index` gives the first one it finds, so ties look after themselves.',
-          'loads = [0] * ___\nplaces = []\nfor tray in ___:\n    spot = loads.index(___)\n    loads[___] += ___\n    places.append(___)\nreturn ___',
+          'for tray in ___:\n    spot = loads.index(___)\n    loads[___] += ___\n    places.append(___)',
         ],
       },
       deep: '`min` says how many minutes the least busy oven has. It does not say which oven that is. `index` goes along the list and says where that number first turns up, so on a tie the lower oven gets the tray. The tray has to be added before I look for the next one, or every tray lands in the same place.',
       done: 'No oven is jealous. One oven is a little jealous.',
     },
     {
+      uses: { '66.many.slowest': 1, '65.loop.best': 0.5, '65.bool.guard': 0.4, '65.nest.trace': 0.4 },
+      trap: '65.list.builtin',
+      picture: { as: 'bars', of: 'loads' },
+      openPicture: { as: 'bars', of: 'pages' },
       task: {
         mode: 'function',
         list: true,
@@ -148,6 +166,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.many.deal': 1, '66.many.slowest': 0.7, '65.while.until': 0.4, '65.func.early': 0.3 },
+    picture: { as: 'row', of: 'loads' },
     task: {
       mode: 'function',
       checks: [
@@ -175,6 +195,7 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.many.slowest': 1, '65.dict.count': 0.7, '65.loop.best': 0.4 },
       who: 'A little sister',
       task: {
         mode: 'function',
@@ -200,6 +221,8 @@ export const place: Place = {
       done: 'My brother is always last. So I went and helped.',
     },
     {
+      uses: { '66.many.slowest': 1, '65.nest.pairs': 0.4, '65.loop.total': 0.4 },
+      picture: { as: 'bars', of: 'hikers' },
       who: 'A walking club',
       task: '66-parallel/b3',
       ask: 'At every bench we wait for each other. How long is that?',
@@ -208,6 +231,8 @@ export const place: Place = {
       done: 'Long. Nobody walked alone, though.',
     },
     {
+      uses: { '66.many.chain': 1, '66.many.slowest': 0.7, '65.list.build': 0.4 },
+      picture: { as: 'row', of: 'done', marks: ['job'] },
       who: 'A house painter',
       task: {
         mode: 'function',

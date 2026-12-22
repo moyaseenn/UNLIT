@@ -762,7 +762,14 @@ function grid(s: Seen, d: Extract<Picture, { as: 'grid' }>): View {
   return { w: cols * z, h: rows.length * z + 4, things, lines: [], tags: [{ name: d.of, fill: PAPER }, ...(d.lit ? [{ name: d.lit, fill: '#ffd35c' }] : [])], cells: { [d.of]: rows.map((r, y) => ({ x: (r.length * z) / 2, y: y * z + z / 2 })) } }
 }
 
+/** What there is to see. A list that is there and holds nothing says so, or nobody knows it's there. */
 export function viewOf(s: Seen, d: Picture): View {
+  const v = draw(s, d)
+  if (v.things.length || d.as === 'calls' || d.as === 'nest') return v
+  const names = [d.of].flat(), bare = names.map(n => s.get(n)).find(x => x?.xs?.length === 0 || x?.kv?.length === 0)
+  return bare ? { ...v, w: Math.max(v.w, 120), h: Math.max(v.h, 52), things: [{ k: 'nothing', x: Math.max(v.w, 120) / 2, y: 30, html: text(bare.kv ? '{}' : '[]', 0, 0, 21, '#8f92d6') }] } : v
+}
+function draw(s: Seen, d: Picture): View {
   switch (d.as) {
     case 'row': case 'queue': return row(s, d)
     case 'pile': return pile(s, d)

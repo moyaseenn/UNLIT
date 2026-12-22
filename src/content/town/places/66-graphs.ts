@@ -9,13 +9,23 @@ export const place: Place = {
   gift: 'rope',
   owner: { name: 'Cyril', look: { build: 'small', head: 'short', extra: 'glasses' }, habit: 'draws maps on anything, sleeves first' },
   idea: 'Write down which place leads to which',
+  part: { code: 'rows[a].append(b)', says: 'One tunnel. Row `a` now knows the way to `b`.' },
+  another: {
+    code: 'def outings(tunnels, home):\n    there = set(tunnels[home])\n    back = {a for a in range(len(tunnels)) if home in tunnels[a]}\n    return sorted(there & back)',
+    line: 4,
+    says: 'Two sets. `&` keeps what is in both, so there and back.',
+  },
   pays: { code: 'doors = [[1, 2], [], [0]]\nghosts = len(doors[steps % 3])', says: 'Three rooms. One echo for every way out of the one you stand in.' },
   arrive: 'What a good sleeve. There is room for a whole map.',
   lit: 'If anybody asks for me, I am out.',
   floors: [
     {
+      uses: { '66.graph.words': 1, '66.graph.model': 0.8, '65.range.index': 0.5, '65.loop.each': 0.2 },
+      picture: { as: 'map', of: 'tunnels', here: ['here', 'there'], way: 'route' },
+      openPicture: { as: 'map', of: 'hops', here: ['pond'] },
       task: {
         mode: 'function',
+        frame: 'def walkable(tunnels, route):\n    for i in range(len(route) - 1):\n        here = route[i]\n        there = route[«     »]\n        if there not in tunnels[«    »]:\n            return «     »\n    return «    »',
         checks: [
           { setup: 'tunnels = [[1, 2], [3], [0], []]', call: 'walkable(tunnels, [2, 0, 1, 3])', want: true },
           { setup: 'tunnels = [[1, 2], [3], [0], []]', call: 'walkable(tunnels, [3, 1, 0, 2])', want: false },
@@ -25,7 +35,7 @@ export const place: Place = {
           { setup: 'tunnels = [[1, 2], [3], [0], []]', call: 'walkable(tunnels, [1, 0, 2])', want: false },
         ],
         answers: [
-          'def walkable(tunnels, route):\n    for i in range(len(route) - 1):\n        if route[i + 1] not in tunnels[route[i]]:\n            return False\n    return True',
+          'def walkable(tunnels, route):\n    for i in range(len(route) - 1):\n        here = route[i]\n        there = route[i + 1]\n        if there not in tunnels[here]:\n            return False\n    return True',
           'def walkable(tunnels, route):\n    here = route[0]\n    for room in route[1:]:\n        if room not in tunnels[here]:\n            return False\n        here = room\n    return True',
         ],
         wrong: [
@@ -35,7 +45,7 @@ export const place: Place = {
         ],
       },
       ask: 'The postman drew me this walk. Can anybody really walk it?',
-      job: '`tunnels[i]` lists the rooms you can walk to from room `i`. Write `walkable(tunnels, route)`. It returns `True` when every step of `route` has a tunnel going that way. A route of one room is `True`.',
+      job: '`tunnels[i]` lists the rooms you can walk to from room `i`. `walkable(tunnels, route)` returns `True` when every step of `route` has a tunnel going that way, and `False` when one is missing.',
       given: { tunnels: 'row `i` says where room `i` leads', route: 'room numbers, in walking order' },
       opener: {
         kind: 'carry',
@@ -52,15 +62,19 @@ export const place: Place = {
         notes: [
           'This is a map, even if it does not look like one. Put your finger on the first room.',
           'One step at a time. Open the row of the room you are in. Is the next room there?',
-          'for i in range(len(route) - 1):\n    if route[___] not in tunnels[route[___]]:\n        return ___\nreturn ___',
+          'here = route[i]\nthere = route[___]\nif there not in tunnels[___]:\n    return ___\n...\nreturn ___',
         ],
       },
       deep: 'Row 0 belongs to room 0, row 1 to room 1. So `tunnels[2]` is everywhere you can walk from room 2. It does not say you can walk back. If 2 leads to 0, only row 2 knows about it. How long the tunnel is, or how it bends, is not in here at all. Only what leads to what.',
       done: 'And with parcels. I have never walked any of them.',
     },
     {
+      uses: { '66.graph.model': 1, '65.nest.pairs': 0.3, '65.tuple.many': 0.4, '66.graph.words': 0.5, '66.row.slots': 0.3 },
+      picture: { as: 'map', of: 'rows', here: ['a', 'b'], at: [[0, 0.9], [1.3, 0], [2.6, 0.9], [2.1, 2.1], [0.5, 2.1]] },
+      openPicture: { as: 'hooks', of: 'hooks' },
       task: {
         mode: 'function',
+        starter: 'def draw(n, slips):\n    rows = []\n    \n    return rows',
         checks: [
           { call: 'draw(3, [[0, 1, False], [1, 2, False]])', want: [[1], [2], []] },
           { call: 'draw(3, [[0, 1, True], [1, 2, False]])', want: [[1], [0, 2], []] },
@@ -70,6 +84,7 @@ export const place: Place = {
           { call: 'draw(5, [[4, 0, False]])', want: [[], [], [], [], [0]] },
         ],
         answers: [
+          'def draw(n, slips):\n    rows = []\n    for i in range(n):\n        rows.append([])\n    for a, b, both in slips:\n        rows[a].append(b)\n        if both:\n            rows[b].append(a)\n    return rows',
           'def draw(n, slips):\n    rows = [[] for _ in range(n)]\n    for a, b, both in slips:\n        rows[a].append(b)\n        if both:\n            rows[b].append(a)\n    return rows',
           'def draw(n, slips):\n    rows = []\n    for i in range(n):\n        row = []\n        for a, b, both in slips:\n            if a == i:\n                row.append(b)\n            elif b == i and both:\n                row.append(a)\n        rows.append(row)\n    return rows',
         ],
@@ -80,7 +95,7 @@ export const place: Place = {
         ],
       },
       ask: 'People hand me slips. One tunnel on each. Make me a map.',
-      job: 'A slip `[a, b, both]` is a tunnel from `a` to `b`. If `both` is `True`, it leads back as well. Write `draw(n, slips)`. It returns `n` rows. Row `i` lists where room `i` leads, in slip order.',
+      job: 'A slip `[a, b, both]` is a tunnel from `a` to `b`. If `both` is `True`, it leads back as well. Finish `draw(n, slips)`. It returns `n` rows. Row `i` lists where room `i` leads, in slip order.',
       given: { n: 'how many rooms, counted from 0', slips: 'one tunnel each' },
       opener: {
         kind: 'leap',
@@ -91,17 +106,21 @@ export const place: Place = {
       },
       tell: ['Three hooks, all empty. Then things arrive.', 'An empty row is a room with no way out. It still counts.'],
       scrap: {
-        code: 'rows = [[] for _ in range(3)]\nrows[0].append(2)\nrows[2].append(0)\nrows[1].append(2)\nprint(rows)',
+        code: 'rows = []\nfor i in range(3):\n    rows.append([])\nrows[0].append(2)\nrows[2].append(0)\nprint(rows)',
         notes: [
           'Hang up all the empty rows first. One for each room, even the dull ones.',
-          'My second and third lines are one tunnel, written in two rows. That is how you walk back.',
-          'rows = [[] for _ in range(___)]\nfor a, b, both in slips:\n    rows[___].append(___)\n    if both:\n        rows[___].append(___)\nreturn rows',
+          'My 0 to 2 and 2 to 0 are one tunnel in two rows. That is how you walk back.',
+          'for i in range(___):\n    rows.append(___)\nfor a, b, both in slips:\n    rows[___].append(___)\n    if both:\n        rows[___].append(___)',
         ],
       },
       deep: 'Make every row before you read a single slip. Then a slip only has to find its row. A tunnel you can walk both ways is really two tunnels, so it is written in two rows. Mind how you make the rows. `[[]] * n` is one row with `n` names, and whatever you write in it turns up everywhere.',
       done: 'That is this cuff full. May I have the other?',
     },
     {
+      uses: { '66.graph.model': 1, '66.graph.words': 0.8, '65.nest.pairs': 0.5, '65.range.index': 0.4 },
+      trap: '65.range.index',
+      picture: { as: 'map', of: 'tunnels', here: ['a', 'b'] },
+      openPicture: { as: 'row', of: 'landed' },
       task: {
         mode: 'function',
         checks: [
@@ -113,7 +132,7 @@ export const place: Place = {
           { call: 'arrivals([])', want: [] },
         ],
         answers: [
-          'def arrivals(tunnels):\n    into = [[] for _ in tunnels]\n    for a, row in enumerate(tunnels):\n        for b in row:\n            into[b].append(a)\n    return into',
+          'def arrivals(tunnels):\n    into = [[] for row in tunnels]\n    for a in range(len(tunnels)):\n        for b in tunnels[a]:\n            into[b].append(a)\n    return into',
           'def arrivals(tunnels):\n    into = []\n    for b in range(len(tunnels)):\n        into.append([a for a in range(len(tunnels)) if b in tunnels[a]])\n    return into',
         ],
         wrong: [
@@ -133,11 +152,11 @@ export const place: Place = {
       },
       tell: ['Each dial says which basket one chute drops into.', 'I count at the end where things land. Not where they start.'],
       scrap: {
-        code: 'likes = [[1, 2], [2], []]\nfor who, row in enumerate(likes):\n    if 2 in row:\n        print(who, "likes 2")',
+        code: 'likes = [[1, 2], [2], []]\nfor who in range(len(likes)):\n    if 2 in likes[who]:\n        print(who, "likes 2")',
         notes: [
           'Cyril asked me this once and I was busy. It is all in there, written from the other end.',
           'Mine asks about one name. You want a new row for each, and `who` is what goes in it.',
-          'into = [[] for _ in tunnels]\nfor a, row in enumerate(tunnels):\n    for b in row:\n        into[___].append(___)\nreturn into',
+          'into = [[] for row in tunnels]\nfor a in range(len(___)):\n    for b in tunnels[___]:\n        into[___].append(___)\nreturn into',
         ],
       },
       deep: 'Row 2 says where you can go from 2. Who can come to 2? It has no idea. For that I have to look through everybody else. When row 5 has a 2 in it, a 5 goes into the new row 2. What was the row is now the thing written down, and the other way about.',
@@ -145,6 +164,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.graph.words': 1, '66.graph.model': 0.8, '65.list.build': 0.4, '65.list.builtin': 0.3 },
+    picture: { as: 'map', of: 'tunnels', here: ['home', 'room'] },
     task: {
       mode: 'function',
       checks: [
@@ -171,6 +192,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.graph.words': 1, '66.row.slots': 0.4, '65.loop.count': 0.5 },
+      picture: { as: 'map', of: 'follows', slips: true },
       who: 'A dance teacher',
       task: {
         mode: 'function',
@@ -197,6 +220,8 @@ export const place: Place = {
       done: 'Her? She came to mend the piano.',
     },
     {
+      uses: { '66.graph.model': 1, '65.grid.cell': 0.6, '65.nest.pairs': 0.5 },
+      picture: { as: 'map', of: 'ropes' },
       who: 'A rope maker',
       task: {
         mode: 'function',
@@ -224,6 +249,8 @@ export const place: Place = {
       done: 'He has found the bakery already. With one thumb.',
     },
     {
+      uses: { '66.graph.model': 1, '65.if.chain': 0.5, '65.list.build': 0.5 },
+      picture: { as: 'map', of: 'routes', here: ['gone'] },
       who: 'A sign painter',
       task: {
         mode: 'function',

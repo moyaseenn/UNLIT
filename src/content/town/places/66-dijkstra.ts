@@ -9,14 +9,22 @@ export const place: Place = {
   gift: 'fan',
   owner: { name: 'Rafa', look: { build: 'small', head: 'short', extra: 'bag' }, habit: 'leaves in the middle of his sentences' },
   idea: 'Find the quickest way through any town',
+  part: { code: 'if new < times[door]:', says: 'Quicker than the board says? Then write over it.' },
+  another: {
+    code: 'def warm(roads, start, limit):\n    out = []\n    notes = {start: 0}\n    while notes:\n        spent, here = min((notes[d], d) for d in notes)\n        del notes[here]\n        out.append(here)\n        for door, minutes in roads[here]:\n            new = spent + minutes\n            old = notes.get(door, limit)\n            if door not in out and new <= old:\n                notes[door] = new\n    return out[1:]',
+    line: 5,
+    says: 'One note for each door and no heap. `min` looks through them all.',
+  },
   pays: { code: 'offers = [(height, "boat"), (5, "moon")]\nhat = min(offers)[1]', says: 'The smallest number gets the hat. Climb past five and it changes.' },
   arrive: 'Cannot stop. Long story. It starts with a bridge and',
   lit: 'I am early. So now I can finally finish my',
   floors: [
     {
+      uses: { '66.road.better': 1, '65.loop.best': 0.6, '65.bool.guard': 0.5, '65.tuple.many': 0.3 },
+      picture: { as: 'row', of: 'times', marks: ['here', 'door'] },
       task: {
         mode: 'function',
-        starter: 'def via(times, here, roads):\n    pass',
+        frame: 'def via(times, here, roads):\n    for door, minutes in roads:\n        new = times[«    »] + «       »\n        if times[door] is None or new < «           »:\n            times[door] = «   »\n    return times',
         checks: [
           { call: 'via([0, 8, 3], 2, [[1, 4]])', want: [0, 7, 3] },
           { call: 'via([0, 5, 3, None], 2, [[1, 4], [3, 2]])', want: [0, 5, 3, 5] },
@@ -36,7 +44,7 @@ export const place: Place = {
         ],
       },
       ask: 'The board says eight minutes to the baths. From here I could',
-      job: 'Write `via(times, here, roads)`. For each road, add its minutes to the time at `here`. If that is less than the board says, or the board says `None`, write it on the board. Return `times`.',
+      job: 'For each road, `via(times, here, roads)` adds its minutes to the time at `here`. If that is less than the board says, or the board says `None`, it goes on the board. Then `times` is returned.',
       given: { times: 'the board: best minutes to each door', here: 'the door he stands at', roads: '`[door, minutes]` for each road from here' },
       opener: {
         kind: 'carry',
@@ -53,13 +61,16 @@ export const place: Place = {
         notes: [
           'Nobody starts out standing at `here`. First you had to get there, and that took minutes too.',
           '`None` cannot be held against a number. Ask about `None` first, and about quicker second.',
-          'for door, minutes in ___:\n    new = times[___] + ___\n    if times[door] is ___ or new < ___:\n        times[door] = ___\nreturn times',
+          'new = times[___] + ___\nif times[door] is None or new < ___:\n    times[door] = ___',
         ],
       },
       deep: 'The board does not say how long a road is. It says how long the best way so far takes, right from the start. So a way through here costs the time for here, and then the road on top. If that beats what the board says for the other door, I write over it. If not, I leave it.',
       done: 'Seven, not eight. I use that minute for breakfast.',
     },
     {
+      uses: { '66.road.settle': 1, '66.heap.use': 0.8, '66.set.seen': 0.5, '65.ctl.break': 0.3 },
+      picture: { as: 'heap', of: 'pile' },
+      openPicture: { as: 'heap', of: 'pile' },
       task: {
         mode: 'function',
         list: true,
@@ -88,8 +99,8 @@ export const place: Place = {
       given: { pile: '`[minutes, door]` notes, in no order', more: 'the notes he gets at each door' },
       opener: {
         kind: 'leap',
-        code: 'import heapq\npile = [[7, "fish"]]\nheapq.heappush(pile, [3, "fish"])\nheapq.heappush(pile, [5, "soap"])\nwhile pile:\n    price, thing = heapq.heappop(pile)\n    print(price, thing)',
-        planks: ['3 fish\n5 soap', '3 fish\n7 fish\n5 soap', '3 fish\n5 soap\n7 fish'],
+        code: 'import heapq\npile = [[7, "fish"]]\nheapq.heappush(pile, [3, "fish"])\nheapq.heappush(pile, [5, "soap"])\nout = []\nwhile pile:\n    out.append(heapq.heappop(pile)[0])\nprint(out)',
+        planks: ['[3, 5]', '[3, 7, 5]', '[3, 5, 7]'],
         right: 2,
         why: 'A better price does not remove the old one. It comes out later.',
       },
@@ -99,13 +110,16 @@ export const place: Place = {
         notes: [
           'Smallest note off the top, every time. A new one may be smaller than all the rest.',
           '`continue` drops one note and takes the next. `break` goes home. I went home once. People waited.',
-          'while ___:\n    minutes, door = heapq.heappop(___)\n    if door in ___:\n        continue\n    been.add(___)\n    out.append(___)\n    for note in ___:\n        heapq.heappush(pile, ___)\nreturn out',
+          'while ___:\n    minutes, door = heapq.heappop(___)\n    if door in ___:\n        continue\n    been.add(___)\n    out.append(___)\n    for note in ___:\n        heapq.heappush(pile, ___)',
         ],
       },
       deep: 'Sorting the pile once is not enough, because new notes come in while I work. I need the smallest one there is now. A door can have two notes in there. I do not dig for the old one. The better note has the smaller number, so it comes out first. When the old one turns up, I have been there.',
       done: 'Look at that. There is a desk under here.',
     },
     {
+      uses: { '66.road.settle': 1, '66.road.better': 0.8, '66.heap.use': 0.6, '66.graph.price': 0.4 },
+      trap: '66.wave.visit',
+      picture: { as: 'map', of: 'roads', lit: 'times', next: 'pile', here: ['here', 'door'] },
       task: {
         mode: 'function',
         list: true,
@@ -148,6 +162,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.road.settle': 1, '66.road.better': 0.5, '66.heap.use': 0.6, '66.set.seen': 0.4 },
+    picture: { as: 'map', of: 'roads', seen: 'seen', next: 'pile', here: ['here'] },
     task: {
       mode: 'function',
       list: true,
@@ -177,6 +193,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.road.settle': 1, '66.heap.use': 0.5, '65.func.early': 0.3 },
+      picture: { as: 'map', of: 'roads', seen: 'been', next: 'pile', here: ['here'] },
       who: 'Somebody in slippers',
       task: {
         mode: 'function',
@@ -203,6 +221,8 @@ export const place: Place = {
       done: 'They had milk. They also had opinions about the slippers.',
     },
     {
+      uses: { '66.road.better': 1, '66.road.settle': 0.8, '65.list.builtin': 0.3 },
+      picture: { as: 'map', of: 'roads', seen: 'been', next: 'pile', here: ['here'] },
       who: 'An egg seller',
       task: {
         mode: 'function',
@@ -229,6 +249,8 @@ export const place: Place = {
       done: 'One cracked. That one was lunch anyway.',
     },
     {
+      uses: { '66.road.way': 1, '66.road.settle': 0.8, '66.wave.way': 0.4 },
+      picture: { as: 'map', of: 'roads', here: ['here'], way: 'doors' },
       who: 'A midwife with a bag',
       task: {
         mode: 'function',

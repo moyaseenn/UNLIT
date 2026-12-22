@@ -9,14 +9,23 @@ export const place: Place = {
   gift: 'music',
   owner: { name: 'Jabari', look: { build: 'tall', head: 'turban' }, habit: 'taps on everything, twice' },
   idea: 'Reach everybody, the nearest ones first',
+  part: { code: 'if other not in heard:', says: 'Marked the first time, walked past ever after.' },
+  another: {
+    code: 'def rings(hears, start, goal):\n    now, heard, beat = {start}, {start}, 0\n    while now and goal not in now:\n        now = {b for a in now for b in hears[a]} - heard\n        heard = heard | now\n        beat += 1\n    return beat if now else -1\n\ndef answer(hears, me, sister):\n    there = rings(hears, me, sister)\n    back = rings(hears, sister, me)\n    return -1 if -1 in [there, back] else there + back',
+    line: 4,
+    says: 'No line at all. Everybody who hears next, a whole ring at once.',
+  },
   pays: { code: 'rings = ["red", "rose", "gold", "white"]\nglow = rings[min(steps // 10, 3)]', says: 'Ten steps to a ring. The further out you are, the paler you get.' },
   arrive: 'Tap tap. Who is it? No. That was me.',
   lit: 'Tap tap. That one was not me.',
   floors: [
     {
+      uses: { '66.wave.visit': 1, '66.queue.join': 0.6, '66.set.seen': 0.6, '66.graph.neighbours': 0.4 },
+      picture: { as: 'map', of: 'hears', seen: 'order', next: 'line', here: ['house', 'other'] },
+      openPicture: { as: 'map', of: 'tells', next: 'line', here: ['who', 'friend'] },
       task: {
         mode: 'function',
-        starter: 'from collections import deque\n\ndef spread(hears, start):\n    line = deque([start])\n    heard = {start}\n    order = []\n\n    return order',
+        frame: 'from collections import deque\n\ndef spread(hears, start):\n    line = deque([start])\n    heard = {start}\n    order = []\n    while line:\n        house = line.«       »()\n        order.append(house)\n        for other in hears[«     »]:\n            if other not in «     »:\n                heard.add(other)\n                line.«      »(other)\n    return order',
         checks: [
           { call: 'spread([[2, 1], [3], [], [4], []], 0)', want: [0, 2, 1, 3, 4] },
           { call: 'spread([[2, 1], [3], [3, 0], [4], []], 2)', want: [2, 3, 0, 4, 1] },
@@ -36,7 +45,7 @@ export const place: Place = {
         ],
       },
       ask: 'I tap twice. After that it is out of my hands.',
-      job: 'When house `i` drums, the houses in `hears[i]` hear it. Every house drums once, in the order they heard. Finish `spread(hears, start)`. It returns that order, `start` first. Leave out houses that never hear.',
+      job: 'When house `i` drums, the houses in `hears[i]` hear it. Every house drums once, in the order they heard. `spread(hears, start)` returns that order, `start` first. Houses that never hear are not in it.',
       given: { hears: 'who hears house `i`, quickest first', start: 'the house that drums first' },
       opener: {
         kind: 'carry',
@@ -53,15 +62,19 @@ export const place: Place = {
         notes: [
           'This is one turn, by hand. Yours goes on for as long as somebody is in the line.',
           'I used to mark a house when it drummed. Too late. It was in the line twice by then.',
-          'while ___:\n    house = line.___()\n    order.append(___)\n    for other in hears[___]:\n        if other not in ___:\n            heard.add(___)\n            line.___(other)',
+          'while line:\n    house = line.___()\n    order.append(house)\n    for other in hears[___]:\n        if other not in ___:\n            heard.add(other)\n            line.___(other)',
         ],
       },
       deep: 'New ones join at the back. I always take the next drummer from the front. So all the houses one beat away drum before any house two beats away, like rings in water. A house can hear many drums. I put it in `heard` the first time, the moment it joins the line. After that I walk past it.',
       done: 'House 4 is last again. It takes that personally.',
     },
     {
+      uses: { '66.wave.steps': 1, '66.wave.visit': 0.8, '66.row.slots': 0.3, '66.graph.words': 0.3 },
+      picture: { as: 'map', of: 'hears', lit: 'when', next: 'line', here: ['house', 'other'] },
+      openPicture: { as: 'row', of: 'when', marks: ['a', 'b'] },
       task: {
         mode: 'function',
+        starter: 'from collections import deque\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    line = deque([start])\n    \n    return when[goal]',
         checks: [
           { call: 'beats([[2, 1], [3], [3, 0], [4], []], 0, 4)', want: 3 },
           { call: 'beats([[2, 1, 3], [3], [3, 0], [4], []], 0, 4)', want: 2 },
@@ -72,7 +85,7 @@ export const place: Place = {
           { call: 'beats([[1], [2], [3], [4], [5], []], 0, 5)', want: 5 },
         ],
         answers: [
-          'from collections import deque\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    when[start] = 0\n    line = deque([start])\n    while line:\n        house = line.popleft()\n        for other in hears[house]:\n            if when[other] == -1:\n                when[other] = when[house] + 1\n                line.append(other)\n    return when[goal]',
+          'from collections import deque\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    line = deque([start])\n    when[start] = 0\n    while line:\n        house = line.popleft()\n        for other in hears[house]:\n            if when[other] == -1:\n                when[other] = when[house] + 1\n                line.append(other)\n    return when[goal]',
           'def beats(hears, start, goal):\n    ring = {start}\n    heard = {start}\n    count = 0\n    while ring:\n        if goal in ring:\n            return count\n        ring = {b for a in ring for b in hears[a]} - heard\n        heard = heard | ring\n        count += 1\n    return -1',
         ],
         wrong: [
@@ -82,7 +95,7 @@ export const place: Place = {
         ],
       },
       ask: 'My sister lives at the bottom. How long until she hears?',
-      job: '`start` drums on beat 0. Every house passes it on, so the sound travels one house a beat. Write `beats(hears, start, goal)`. It returns the beat when it reaches `goal`, or `-1` for never.',
+      job: '`start` drums on beat 0. Every house passes it on, so the sound travels one house a beat. Finish `beats(hears, start, goal)`. It returns the beat when it reaches `goal`, or `-1` for never.',
       given: { hears: 'row `i` lists who hears house `i`', start: 'the house that drums first', goal: 'the house at the bottom' },
       opener: {
         kind: 'leap',
@@ -97,15 +110,20 @@ export const place: Place = {
         notes: [
           'Do not count houses. Two of them can hear on the same beat. I waited up with him once.',
           'Write down a number where you used to put a mark. A -1 already says who has not heard.',
-          'when = [-1] * len(hears)\nwhen[___] = ___\n...\nwhile line:\n    house = line.popleft()\n    for other in hears[house]:\n        if when[other] == ___:\n            when[other] = when[___] + ___\n            line.append(___)\nreturn when[___]',
+          'when[start] = ___\nwhile ___:\n    house = ___\n    for other in hears[house]:\n        if when[other] == ___:\n            when[other] = when[___] + ___\n            line.append(___)',
         ],
       },
       deep: 'It is the same line as downstairs. This time every house gets a number when it first hears: one more than the house it heard it from. Near houses drum first, so the first number a house gets is also the smallest it could get. That is why I never have to go back and change one.',
       done: 'That quick? I always imagined it took all night.',
     },
     {
+      uses: { '66.wave.why': 1, '66.wave.visit': 0.8, '66.wave.steps': 0.5, '66.queue.turns': 0.3 },
+      trap: '66.wave.visit',
+      picture: { as: 'map', of: 'hears', lit: 'first', next: 'line', here: ['house', 'other'] },
+      openPicture: { as: 'row', of: 'waits' },
       task: {
         mode: 'function',
+        starter: 'from collections import deque\n\ndef whose(hears, drums):\n    first = [-1] * len(hears)\n    line = deque()\n    \n    return first',
         checks: [
           { call: 'whose([[1], [2], [3], [], [3], []], [0, 4])', want: [0, 0, 0, 4, 4, -1] },
           { call: 'whose([[1], [2], [3], [], [3], []], [0, 4, 2])', want: [0, 0, 2, 4, 4, -1] },
@@ -125,21 +143,21 @@ export const place: Place = {
         ],
       },
       ask: 'My cousins brought drums. Whose will she hear first?',
-      job: 'All of `drums` start together. Sound travels one house a beat. `whose(hears, drums)` returns a list: whose drum reaches each house first, `-1` for none. On a tie, the one earlier in `drums`.',
+      job: 'All of `drums` start together. Sound travels one house a beat. Finish `whose(hears, drums)`: for each house the drum that reaches it first, `-1` for none. On a tie, the one earlier in `drums`.',
       given: { hears: 'row `i` lists who hears house `i`', drums: 'who starts. They hear their own drum' },
       opener: {
         kind: 'toy',
-        code: 'a = {{0|0..9}}\nb = {{9|0..9}}\nlast = 0\nfor house in range(10):\n    from_a = max(a - house, house - a)\n    from_b = max(b - house, house - b)\n    last = max(last, min(from_a, from_b))\nprint("LAST ONE WAITS", last)',
+        code: 'a = {{0|0..9}}\nb = {{9|0..9}}\nwaits = []\nfor house in range(10):\n    from_a = max(a - house, house - a)\n    from_b = max(b - house, house - b)\n    waits.append(min(from_a, from_b))\nprint("LAST ONE WAITS", max(waits))',
         goal: 'LAST ONE WAITS 2',
         ask: 'Ten houses, two drums. Nobody waits longer than 2.',
       },
-      tell: ['Ten houses in a row, 0 to 9. The dials move two drums.', 'Each house only cares about the drum that reaches it first.'],
+      tell: ['Ten houses, 0 to 9. A high stone is a house that waits long.', 'Each house only cares about the drum that reaches it first.'],
       scrap: {
         code: 'from collections import deque\nfirst = [-1] * 4\nline = deque()\nfor house in [2, 0]:\n    first[house] = house\n    line.append(house)\nprint(list(line), first)',
         notes: [
           'The beginning is new. So is what you write down. The rest of it you have already.',
           'Count nothing. Each drummer starts with their own number, and it is handed on from house to house.',
-          'line = deque()\nfor house in ___:\n    first[house] = ___\n    line.append(___)\nwhile line:\n    ...\n        if first[other] == ___:\n            first[other] = first[___]\n            ...\nreturn ___',
+          'for house in ___:\n    first[house] = ___\n    line.append(___)\nwhile line:\n    ...\n        if first[other] == ___:\n            first[other] = first[___]\n            ...',
         ],
       },
       deep: 'You could run one drum, then the next, and compare who was quicker. But the line does not mind how many are in it at the start. If all the drummers are in there first, their waves grow together, one ring each. When I come to a house that has a number already, a quicker drum has been.',
@@ -147,6 +165,8 @@ export const place: Place = {
     },
   ],
   beacon: {
+    uses: { '66.wave.steps': 1, '66.graph.words': 0.6, '66.wave.visit': 0.6, '65.func.nest': 0.4 },
+    picture: { as: 'map', of: 'hears', lit: 'when', next: 'line', here: ['house'] },
     task: {
       mode: 'function',
       checks: [
@@ -158,8 +178,8 @@ export const place: Place = {
         { call: 'answer([[3], [0], [1], [4, 2], [2]], 0, 2)', want: 4 },
       ],
       answers: [
+        'from collections import deque\n\ndef answer(hears, me, sister):\n    there = beats(hears, me, sister)\n    back = beats(hears, sister, me)\n    if there == -1 or back == -1:\n        return -1\n    return there + back\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    when[start] = 0\n    line = deque([start])\n    while line:\n        house = line.popleft()\n        for other in hears[house]:\n            if when[other] == -1:\n                when[other] = when[house] + 1\n                line.append(other)\n    return when[goal]',
         'def answer(hears, me, sister):\n    total = 0\n    for start, goal in [(me, sister), (sister, me)]:\n        when = {start: 0}\n        line = [start]\n        for house in line:\n            for other in hears[house]:\n                if other not in when:\n                    when[other] = when[house] + 1\n                    line.append(other)\n        if goal not in when:\n            return -1\n        total += when[goal]\n    return total',
-        'from collections import deque\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    when[start] = 0\n    line = deque([start])\n    while line:\n        house = line.popleft()\n        for other in hears[house]:\n            if when[other] == -1:\n                when[other] = when[house] + 1\n                line.append(other)\n    return when[goal]\n\ndef answer(hears, me, sister):\n    there = beats(hears, me, sister)\n    back = beats(hears, sister, me)\n    if there == -1 or back == -1:\n        return -1\n    return there + back',
       ],
       wrong: [
         { code: 'from collections import deque\n\ndef beats(hears, start, goal):\n    when = [-1] * len(hears)\n    when[start] = 0\n    line = deque([start])\n    while line:\n        house = line.popleft()\n        for other in hears[house]:\n            if when[other] == -1:\n                when[other] = when[house] + 1\n                line.append(other)\n    return when[goal]\n\ndef answer(hears, me, sister):\n    return beats(hears, me, sister) * 2', slip: 'thinks the way back is as long as the way there' },
@@ -174,6 +194,8 @@ export const place: Place = {
   },
   returns: [
     {
+      uses: { '66.wave.steps': 1, '66.wave.visit': 0.7, '65.list.sort': 0.3 },
+      picture: { as: 'map', of: 'tells', seen: 'heard', here: ['who'] },
       who: 'A man with a secret',
       task: {
         mode: 'function',
@@ -200,6 +222,8 @@ export const place: Place = {
       done: 'Third night, my mother. She heard it from the plumber.',
     },
     {
+      uses: { '66.wave.grid': 1, '65.grid.near': 0.6, '65.bool.range': 0.4, '66.wave.steps': 0.6 },
+      picture: { as: 'grid', of: 'floor', lit: 'steps', here: ['row', 'col'] },
       who: 'A boy in socks',
       task: {
         mode: 'function',
@@ -226,6 +250,7 @@ export const place: Place = {
       done: 'Dry. Well, one of them is dry.',
     },
     {
+      uses: { '66.graph.states': 1, '66.wave.steps': 0.8, '66.wave.why': 0.5 },
       who: 'A lift attendant',
       task: '66-bfs/b4',
       ask: 'My lift has three buttons. Whoever built it liked sums.',
