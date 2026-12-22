@@ -12,8 +12,8 @@ Written new on Tuesday, December 22, 2026, 12:50 PM, after Mo's messages 27 and 
 - [~] **1.3 House 3 in one go**: `hook = lunch` goes in circles on light 3, "What is in lunch now?" next to a lantern that says -2, the sign says walk where one falls, the board hangs over the real hook, two sentences that read like typos, and with two the friend is hidden in the finished picture and nobody says a word while the lift stays up. All in `docs/research/real/fresh-alone-1-house-3.md` and `fresh-two-1-opening.md`. Exit: a new player gets through alone and as two without one of them.
 - [~] **1.4 House 2**: the five passengers take 2.8 seconds in all, Tomasz's tail runs over his coat, she can land inside him. Exit: `mo` says yes to all three lights with somebody at the keys who reads slowly.
 - [~] **1.5 Smooth**: 41 to 57 pictures a second on a full Mac with a four times slower processor. Exit: 50 in all ten houses, measured alone (`node tools/watch/smooth.mjs table dist/UNLIT.html --slow 4`). The worst: the street going up while she runs, a light going on, coming back from the coding screen.
-- [~] **1.6 Nobody ever loses anything.** Exit: a lid shut for a minute, no Wi-Fi for a minute and a new file, each on two real laptops, and both lights are still there.
-- [~] **1.7 Ledges**: she stands on what's drawn at houses 1 to 10. Exit: `node tools/fronts/edges.mjs saltwick` finds nothing on all forty.
+- [~] **1.6 Nobody ever loses anything.** Falling, no Wi-Fi and a shut lid are green with two browsers. Exit: a lid shut for a minute, no Wi-Fi for a minute and a new file, each on two real laptops, and both lights are still there.
+- [~] **1.7 Ledges**: she stands on everything that's drawn at houses 1 to 10 since 12:47 PM. Hotel Bougainvillea and the Weights Shop each have a shelf that doesn't hold at its first half meter. Exit: `node tools/fronts/edges.mjs saltwick` finds nothing on all forty.
 - [ ] **1.8** Alone the game never asks for a name, and there's no place to read one's old programs. Exit: both there, seen with an old save.
 
 ## P2 · CS 65 to its end (Saltwick, houses 11 to 40), always ahead of them

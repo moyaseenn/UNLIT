@@ -1,4 +1,4 @@
-# Where UNLIT is (Tuesday, December 22, 2026, @TIME@)
+# Where UNLIT is (Tuesday, December 22, 2026, 1:10 PM)
 
 ## Start the game
 Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.html`, on GitHub the download under Releases). It's one file, it opens in Chrome or Edge, needs no internet and installs nothing. Both laptops need the same file. How two play together: [`HOW-WE-PLAY.md`](HOW-WE-PLAY.md). A new file for playing: `cd ~/Developer/unlit && unsetopt bg_nice && node tools/release.mjs` (it opens every island and every old save first, and keeps the last files in `play/older`). `dist/UNLIT.html` changes with every piece, nobody plays from there.
@@ -16,7 +16,7 @@ Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.ht
 - **Houses 1 to 10** each have one big thing to remember, an owner with a real body and face, four lights, a wrong try that's explained in plain words, and a ledge under every step. The helper who plays Mo said yes to all ten and to the title, the gate and the lift (`docs/pictures/mo/verdicts.md`).
 - **Big programs**: the Parrot (end of The Quay), the Stair Organ (Lamp Street), the Safe With a Temper (The Market), the Jukebox With an Undo (Ribbon Row). The beginner wrote the Parrot alone, 17 lines.
 - **Two laptops** find each other by two words and a number, "Continue" does it by itself. One lift for two, both can write at once, each laptop keeps the other one's town.
-- **Progress** lives through every new version (real old saves in `tests/play/old`, tried before each release), and a postcard in Downloads brings a town back.
+- **Progress** lives through every new version (8 real old saves in `tests/play/old`, tried before each release), through closing the window in the middle of a fall, a lid shut for 80 seconds and a Wi-Fi that's gone (tried with two browsers, not with two real laptops). A postcard in Downloads brings a town back.
 - **Git** houses, Python and Java run inside the page, offline.
 
 ## What isn't done, the most important first
@@ -24,11 +24,11 @@ Double-click **`play/UNLIT.html`** (on Mo's Mac `~/Developer/unlit/play/UNLIT.ht
 2. **CS 65 isn't whole**: houses 11 to 40 were never played by a beginner on the new board, and the last two big programs are only designed. So "can do it alone at the end" isn't true yet.
 3. **CS 66** has lessons, but its painted moving pictures wait on `live/deep-two`, its fronts aren't used, and it has no big programs.
 4. **The other four classes** run, and that's all.
-5. **House 3 trips a new player** in a few spots, and house 2's passengers go by fast. Both lists: `docs/research/real/fresh-alone-1-house-3.md`, `fresh-two-1-opening.md`.
+5. **House 3 can still trip a new player** in a few spots, and house 2's passengers go by fast. Both lists: `docs/research/real/fresh-alone-1-house-3.md`, `fresh-two-1-opening.md`.
 6. **Smooth**: 41 to 57 pictures a second with a four times slower processor on a busy Mac. The goal is 50, never measured in quiet.
 7. Smaller things: `docs/later/<name>.txt`, each the most important first.
 
-What comes next, in order, with what "done" means: **[`NEXT.md`](NEXT.md)**. Mo's words: [`ASKS.md`](ASKS.md). What was decided and why: [`DECISIONS.md`](DECISIONS.md). The code map: [`CODE.md`](CODE.md).
+What comes next, in order, with what "done" means: **[`NEXT.md`](NEXT.md)**. Mo's words: [`ASKS.md`](ASKS.md). What was decided and why: [`DECISIONS.md`](DECISIONS.md). Where things are in the code: the table at the end of the [front page](../README.md).
 
 ## For whoever goes on building
 - Mo's page for every helper is `docs/pictures/mo/what-mo-wants.md`, and the two rules (look the real thing up first, real physics) stand on top of `docs/TEAM.md`.
