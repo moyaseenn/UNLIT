@@ -6,7 +6,7 @@ Everything I made is in the game. This is what's left of docs/LOOK.md and of wha
 
 2. Other window sizes. All looks were at 1366x768, some at 900x1000 and 1024x600. `node tools/watch/whole.mjs http://127.0.0.1:4183/ --pictures=.cache/t/whole` in a real test browser, then 640x900, 800x600, 1280x720, 1920x1080. Every board and paper stands whole with 16 dots of air around it. Known: at 900x1000 the end of the title's rope hangs over the paper with Play (hung.ts), and at 640x900 I'm not sure about M Map beside a wide board (hint.ts, small.css).
 
-3. Flags, awnings, bunting and washing, both islands (src/world, wind.ts). They should all hang from something, sag by their own weight and blow with the one wind of the town, heavy cloth slow and late, thin cloth fast. Look at Saltwick's market and the washing over the roofs first, then Deepwick. Research page first, like docs/research/real/smoke.md.
+3. Flags, awnings, bunting and washing, both islands (src/world, src/physics/wind.ts). They should all hang from something, sag by their own weight and blow with the one wind of the town, heavy cloth slow and late, thin cloth fast. Look at Saltwick's market and the washing over the roofs first, then Deepwick. Research page first, like docs/research/real/smoke.md.
 
 4. The title on a new game. She stands small on the edge of the quay with her lantern, looking at the town, so everybody sees who they'll be (title.ts, wish from the helper who plays Mo). And with Esc in the title the rope crosses the writing for a moment (hung.ts).
 
@@ -20,7 +20,7 @@ Everything I made is in the game. This is what's left of docs/LOOK.md and of wha
 
 9. The first seconds on a slow laptop. The flame grows with every house, but while the graphics card is busy no new picture comes (up to twelve seconds on our full Mac, film: node tools/watch/first.mjs <UNLIT.html> <folder> 1366x768). Try whether it burns on when the houses go to the card in smaller pieces (raise.worker.ts is smooth's).
 
-10. Git's photographs on their rope (.album, stage.css and album.ts): real photographs with a white edge, a bit curled, held by the same pegs, with a shadow on the wall behind. Only matters from CS 65's Git houses on.
+10. Git's photographs on their rope (.album, stage.css and album.ts): real photographs with a white edge, a bit curled, held by the same pegs, with a shadow on the wall behind. Only matters at the houses called git-something (places/git-*.ts), none of the first ten.
 
 11. The old chart on the page (chart.css, ferry.css): it only comes when the painted table can't be drawn. Either it gets the paper and the ink of the painted one, or it goes and the table is always there.
 
