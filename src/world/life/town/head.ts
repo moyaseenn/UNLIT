@@ -121,6 +121,8 @@ export function head(f: Flesh, q: Features, first: number): { swing: V3 } {
       /** rings round the face, from the opening back to the nape. b: 0 above, half a turn below */
       const shape = (a: number, b: number, out: number): V3 => { const up = Math.cos(b), n = Math.sin(b), r = Math.sin(a), y = r * up, z = r * n, x = Math.cos(a), p: V3 = [x * (x > 0 ? DEEP : 0.17), y * H * (y < 0 ? 1.02 : 1), z * W * Math.max(1, fat(q, y))]; return add(p, unit([p[0], p[1], p[2]]), out) }
       const N = 9; f.sheet(Array.from({ length: N + 3 }, (_, j) => Array.from({ length: 27 }, (_, k) => { const b = (k / 26) * tau - Math.PI, a0 = open(b), s = clamp((j - 2) / (N - 1)), a = mix(a0, Math.PI * 0.985, s), fold = 0.005 * Math.cos(b * 7 + 1.3) * Math.sin(Math.PI * s), out = j === 0 ? -0.004 : j === 1 ? deep + 0.012 : deep + 0.015 + 0.012 * Math.sin(Math.PI * s) + fold + (q.top === 'hood' ? 0.05 * bump(b, 0, 0.5) * bump(s, 0.62, 0.3) : 0), p = shape(j < 2 ? a0 - (j === 1 ? 0.035 : 0) : a, b, out); if (q.top === 'hood') p[0] -= 0.09 * bump(b, 0, 0.55) * soft(0.35, 1, s); return { at: p, paper: cloth(b, 0.98 - s * 0.95), mark: HAT } })))
+      // the hair that shows at the front, parted in the middle: one soft wave to each side
+      if (q.top !== 'hood') for (const s of [-1, 1]) lock([skull(0.02 * s, 0.9, 0.006), skull(0.36 * s, 0.7, 0.016), skull(0.8 * s, 0.42, 0.014), skull(1.12 * s, 0.16, 0.004)], [0.012, 0.036, 0.03, 0.004], { flat: 0.4, u: 0.5 + 0.2 * s, v: [0.1, 0.8] })
       if (q.top === 'headscarf') { const K: V3 = [0.085, -H - 0.012, 0], T = SWING(HAT); swing = K; ball(K, [0.024, 0.02, 0.026], { mark: HAT, n: 8, paper: (u, v) => patch('hat', u * 0.3, v * 0.3) }); for (const s of [-1, 1]) lock([K, add(K, [0.022, -0.04, s * 0.045]), add(K, [0.03, -0.1, s * 0.075])], [0.012, 0.03, 0.022], { flat: 0.28, patch: 'hat', out: [1, 0.1, 0], mark: T, u: 0.3, v: [0.3, 1] }) }
       else roll(-H - 0.012, 0.112, 0.036, 'hat') // it lies round the neck
       break
@@ -166,10 +168,18 @@ export function head(f: Flesh, q: Features, first: number): { swing: V3 } {
   }
 
   // ---- beard, moustache, glasses
-  if (q.beard) { const long = q.beard === 'long' ? 0.2 : q.beard === 'full' ? 0.085 : 0.075, side = q.beard === 'goat' ? 42 : 96, top = q.beard === 'goat' ? round([[0, -0.66], [30, -0.6], [42, -0.6]]) : round([[0, -0.64], [22, -0.58], [48, -0.3], [80, 0.02], [96, 0.12]]), n = 24
+  // A beard grows in locks: first the shape of the jaw, then a few soft ones that all fall towards the middle, thin at the end, none as long as the next. The long ones hang from the chin, so they swing
+  if (q.beard) {
+    const goat = q.beard === 'goat', long = q.beard === 'long' ? 0.215 : q.beard === 'full' ? 0.1 : 0.09, side = goat ? 42 : 96, n = 24, top = goat ? round([[0, -0.66], [30, -0.6], [42, -0.6]]) : round([[0, -0.64], [22, -0.58], [48, -0.3], [80, 0.02], [96, 0.12]])
     f.sheet(Array.from({ length: 10 }, (_, j) => Array.from({ length: n + 1 }, (_, k) => {
-      const d = (k / n) * 2 - 1, phi = d * side * rad, s = j / 9, t0 = top(phi), rim = 1 - Math.abs(d) ** 6, jag = 0.012 * Math.abs(Math.sin(k * 1.57 + 0.4)), tip = long * (1 - Math.abs(d) ** 2) * (1 - jag * 14 * (s > 0.7 ? 1 : 0)), a = skull(phi, t0, 0.001), b = skull(phi, mix(t0, -0.8, 0.45), 0.03 * rim), c = skull(phi, -0.8, 0.035 * rim), low: V3 = [c[0] * 0.92 + 0.012, c[1] - tip - 0.012, c[2] * 0.72], in1: V3 = [c[0] * 0.5, c[1] - tip * 0.25, c[2] * 0.6]
-      return { at: through([a, b, c, low, in1], s * 4) as V3, paper: patch('beard', k / n, Math.min(1, s * 1.25)), mark: { ...HAIR, thing: THING.hair } } })), { back: true }) }
+      const d = (k / n) * 2 - 1, phi = d * side * rad, s = j / 9, t0 = top(phi), rim = 1 - Math.abs(d) ** 6, tip = long * 0.42 * (1 - d * d), a = skull(phi, t0, 0.001), b = skull(phi, mix(t0, -0.8, 0.45), 0.026 * rim), c = skull(phi, -0.8, 0.028 * rim), low: V3 = [c[0] * 0.92 + 0.01, c[1] - tip - 0.01, c[2] * 0.72], in1: V3 = [c[0] * 0.5, c[1] - tip * 0.25, c[2] * 0.6]
+      return { at: through([a, b, c, low, in1], s * 4) as V3, paper: patch('beard', k / n, Math.min(1, s * 1.25)), mark: { ...HAIR, thing: THING.hair } } })), { back: true })
+    const locks = goat ? 5 : 9, chin = skull(0, -0.8, 0.02), soft1: Mark = { ...HAIR, line: LINE.soft, round: 0.03 }; if (q.beard === 'long') swing = [chin[0] * 0.8, chin[1] + 0.03, 0]
+    for (const d of Array.from({ length: locks }, (_, i) => (i / (locks - 1)) * 2 - 1).sort((a, b) => Math.abs(b) - Math.abs(a))) {
+      const i = Math.round((d + 1) * 4), far = Math.abs(d), phi = d * side * 0.84 * rad, jaw = skull(phi * 0.92, -0.8, 0.03), l = long * (1 - 0.62 * far * far) * (0.84 + 0.3 * w(60 + i)), bend = 0.02 * (w(70 + i) - 0.5)
+      lock([skull(phi, mix(top(phi), -0.8, 0.3), 0.012), jaw, [jaw[0] * mix(0.98, 0.8, far) + 0.01, jaw[1] - l * 0.5, jaw[2] * 0.7 + bend], [jaw[0] * mix(0.9, 0.74, far) + 0.022, jaw[1] - l, jaw[2] * 0.36 - bend * 1.6]], goat ? [0.01, 0.022, 0.017, 0.001] : [0.014, 0.036, 0.028, 0.0012], { patch: 'beard', u: 0.12 + 0.76 * w(80 + i), v: [0.1, 0.98], flat: 0.55, n: 7, steps: 9, mark: q.beard === 'long' && far < 0.6 ? SWING(soft1) : soft1 })
+    }
+  }
   if (q.moustache) for (const s of [-1, 1]) {
     const y = -0.05 * q.high, F = skull(0, y / H)[0], m: Mark = { ...HAIR, line: LINE.soft, round: 0.03 }, one = (way: V3[], wide: number[], u: number): void => lock(way.map(([a, b, c]) => [F + a, y + b, s * c]), wide, { patch: 'beard', u, v: [0.05, 0.55], flat: 0.8, out: [1, 0.2, 0], n: 7, steps: 7, mark: m })
     if (q.moustache === 'curl') { one([[0.008, 0, 0.003], [0.026, -0.01, 0.034], [0.006, -0.008, 0.078], [-0.012, 0.022, 0.102], [-0.012, 0.044, 0.09]], [0.013, 0.02, 0.014, 0.008, 0.001], 0.3); one([[0.01, -0.006, 0.002], [0.026, -0.02, 0.022], [0.014, -0.028, 0.052], [0, -0.022, 0.074]], [0.011, 0.016, 0.01, 0.001], 0.7) }
