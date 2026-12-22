@@ -72,8 +72,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   host.board.want(s.goal(night))
   host.board.got(s.goal(night))
   host.board.solid(true)
-  await s.rest(1300)
+  await s.rest(700)
   host.board.solid(false)
-  host.board.got(null)
   return misses < 2
 }

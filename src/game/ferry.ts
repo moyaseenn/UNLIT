@@ -8,6 +8,7 @@ import { Ferry } from '../world/ferry'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { ISLANDS } from '../world/islands'
+import { pickOnTable, prepare, type Row, type Trip } from './chart'
 import './ferry.css'
 import type { Game } from './game'
 
@@ -34,6 +35,7 @@ export function harbor(g: Game): void {
   corner ??= mapKey()
   corner.onclick = () => { if (free(g)) void sail(g) }
   const watch = g.each(() => corner!.classList.toggle('in', free(g)))
+  prepare(g)
   const press = (e: KeyboardEvent): void => { if (e.code === 'KeyM' && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && free(g) && !(e.target as Element).closest?.('input, textarea, .cm-editor')) { e.preventDefault(); void sail(g) } }
   addEventListener('keydown', press)
   stop = () => { off(); unspot(); watch(); removeEventListener('keydown', press); stop = null }
@@ -45,8 +47,7 @@ const mapKey = (): HTMLButtonElement => {
   b.addEventListener('mousedown', e => e.preventDefault()); document.body.append(b); return b
 }
 
-/** The streets of an island, how many of their houses are lit to the top, and the first house that isn't. */
-interface Row { name: string; lit: number; all: number; next: string }
+/** The streets of an island. */
 const streets = (g: Game, id: IslandId): Row[] => road.filter(r => r.island === id).map(r => ({
   name: r.name, lit: r.lessons.filter(h => g.book.level(h) >= 5).length, all: r.lessons.length, next: r.lessons.find(h => g.book.mine(h) < 5) ?? r.lessons[0]!,
 }))
@@ -58,7 +59,7 @@ async function sail(g: Game): Promise<void> {
   if (g.scene) return
   const here = g.world.island.id as IslandId
   g.scene = true; g.push = {}
-  const to = await pick(g, here)
+  const to = await (g.world.paint ? pickOnTable(g, here, id => streets(g, id)) : pick(g, here))
   // onto the boat at the landing, or straight to a door further up
   if (to?.house) g.sail(to.id, to.house)
   else if (to) { g.sail(to.id); const w = g.world; w.put(w.lot(0).s0 - 3.2); w.body.face = 1 }
@@ -66,8 +67,7 @@ async function sail(g: Game): Promise<void> {
   to?.away()
 }
 
-interface Trip { id: IslandId; /** null is the landing, with the boat */ house: string | null; away(): void }
-/** The chart. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
+/** The chart as it was before there was a table, for computers that can't draw painted things. Resolves with the island you sailed to, once the boat has got there, or null when you stay. */
 function pick(g: Game, here: IslandId): Promise<Trip | null> {
   const box = document.createElement('div'); box.className = 'chart'
   const svg = el('svg', { viewBox: '70 48 1040 555', role: 'listbox', 'aria-label': 'Where to?' }) as SVGSVGElement
