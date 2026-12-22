@@ -3,7 +3,7 @@
 // One body has ONE light: the lamps around it are added up once per picture, on the processor. So no lamp's border ever runs across a belly, and every step of light is one calm sweep.
 import { BufferAttribute, BufferGeometry, CustomBlending, DataTexture, DoubleSide, FloatType, GLSL3, Matrix4, Mesh, NearestFilter, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, RGBAFormat, Vector2, Vector3, Vector4, ZeroFactor, type IUniform, type PerspectiveCamera, type Texture } from 'three'
 import type { Ink } from '../ink'
-import { FINISH, HEAD, HELP, SHADE } from './light'
+import { CARRIED, FINISH, HEAD, HELP, SHADE } from './light'
 
 /** What every corner of its mesh says:
       position, normal   in the resting body, in metres
@@ -135,7 +135,8 @@ export interface BodyLook {
   frontal?: boolean
 }
 /** Where a body stands. at: its middle in the world. s, z: the same place on the street, metres along it and in front of the houses (for the shadows; leave them out up on a roof). ground: the height of what it stands on */
-export interface Stand { at: Vector3; time: number; zone: number; camera: PerspectiveCamera; s?: number; z?: number; ground?: number }
+/** at: its middle. whole: the middle of all of them, when it's only a part of somebody (a coat, a head): what lies in the light and what doesn't is asked there, so nobody has a coloured jacket and a blue head */
+export interface Stand { at: Vector3; whole?: Vector3; time: number; zone: number; camera: PerspectiveCamera; s?: number; z?: number; ground?: number }
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x)), SLACK = 7 * Math.PI / 180
 const D = new Vector3(), L = new Vector3(), Q = new Vector3(), K = new Vector3(), J = new Vector3(), R = new Vector3(), U = new Vector3(), P = new Vector3(), VOID = new BufferGeometry()
@@ -171,13 +172,15 @@ export class Body {
   /** Works out its light and sends everything off. Once per picture, after the pose. */
   light(w: Stand): void {
     const s = this.ink.shared, zone = (s.uZone!.value as Vector4[])[w.zone]!, span = (s.uSpan!.value as Vector4[])[w.zone]!, wave = s.uWave!.value as Vector4, lamps = s.uLamp!.value as Vector4[], only = s.uLampS!.value as Vector2[], moon = s.uMoonDir!.value as Vector3, day = (s.uDay!.value as number) > 0.5
-    const off = (v: Vector4) => Math.hypot(w.at.x - v.x, w.at.y - v.y, w.at.z - v.z), past = Math.max(Math.min(zone.w - off(zone), (span.z - w.at.y) * 1.6), span.w > 1.5 ? wave.w - off(wave) : -1), lit = past > 0 || day ? 1 : 0, dt = w.time - this.last, fresh = dt < 0 || dt > 0.5; this.last = w.time
+    const off = (v: Vector4) => Math.hypot(w.at.x - v.x, w.at.y - v.y, w.at.z - v.z), c = w.whole ?? w.at, from = (v: { x: number; y: number; z: number }) => Math.hypot(c.x - v.x, c.y - v.y, c.z - v.z), past = Math.max(Math.min(zone.w - from(zone), (span.z - c.y) * 1.6), span.w > 1.5 ? wave.w - from(wave) : -1), lit = past > 0 || day ? 1 : 0, dt = w.time - this.last, fresh = dt < 0 || dt > 0.5; this.last = w.time
     // the same sum as in light.ts: the town's one light from its side, and the lamps nearby, all of them together. Our own lantern counts fully in the dark, and only a little in a lit street
     const T = s.uTown!.value as number, key = s.uKey!.value as Vector3, near: [Vector4, number][] = []; let sum = 0
     const soft = (l: Vector4) => { const f = clamp(1 - off(l) / Math.max(l.w, 0.01)); return f * f * (3 - 2 * f) }
     const dusk = (s.uDusk!.value as number) > 0.5, lamp = (l: Vector4) => { if (!dusk) return soft(l); const r = off(l) ** 2, k = l.w * l.w, e = 1 - r / (k * 3.6); return e < 0 ? 0 : 0.85 * e * e / (1 + r / (k * 0.145)) } // the evening: every lamp by itself, as in light.ts
     if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) { const end = w.s === undefined ? 1 : clamp(Math.min(w.s - only[i]!.x, only[i]!.y - w.s) / 1.9); if (end > 0) { const f = end * end * (3 - 2 * end) * lamp(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, dusk ? f * 2 : f * 0.55]) } } }
-    const mine = s.uLantern!.value as Vector4, hers = s.uOther!.value as Vector4, own = off(hers) * mine.w < off(mine) * hers.w ? hers : mine, m = (s.uRing!.value as Vector3[])[own === hers ? 1 : 0]!, reach = 1 - Math.hypot(w.at.x - m.x, w.at.y - m.y, w.at.z - m.z) / Math.max(own.w, 0.01); this.held = fresh ? reach > 0.05 : reach > (this.held ? 0.02 : 0.08)
+    // whoever carries a lantern, we, the other player or somebody who lives here: the one whose light reaches furthest over this one counts
+    let own = s.uLantern!.value as Vector4, reach = -9; for (let i = 0; i < CARRIED.length; i++) { const l = s[CARRIED[i]!]!.value as Vector4, r = l.w > 0.02 ? 1 - from((s.uRing!.value as Vector3[])[i]!) / l.w : -9; if (r > reach) { reach = r; own = l } }
+    this.held = fresh ? reach > 0.05 : reach > (this.held ? 0.02 : 0.08)
     const amt = lit * (dusk ? Math.max(0.17, T + 1.25 * (1 - 2 ** (-2.9 * sum ** 1.7))) : T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? (dusk ? 1.8 / (1 + off(own) ** 2 * 0.16) : 0.34) * soft(own) : 0.34 + 0.8 * soft(own)) : 0, // nobody in a lit street ever quite disappears (.17)
       some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3
     L.set(2.03, 1.83, 1.4).multiplyScalar(Math.min(dusk ? 1.25 : 1.1, amt + lan)); if (dusk) { const far = 1 - clamp((amt + lan - 0.1) / 0.75), t = far * far * (3 - 2 * far); L.x *= 1 + 0.02 * t; L.y *= 1 - 0.2 * t; L.z *= 1 - 0.48 * t }

@@ -115,18 +115,18 @@ export class Somebody {
   face(t: number, o: Feels): void { show(this.body, faceAt(t, { ...o, seed: this.seed })) }
   /** How many dots of the screen a metre has where they stand: their paint comes as fine as that needs, before one sees them. 0: they're far away, it goes again */
   near(dots: number): void { if (dots === 0 ? this.asked === 0 : Math.abs(dots - this.asked) < 0.08 * this.asked) return; this.asked = dots; for (const s of this.sheets) s.ask(this, dots) }
-  /** feet: where they stand. The coat is lit at its middle, the head where it is */
+  /** feet: where they stand. The coat is lit at its middle, the head where it is. But all of them is in the light, or nothing is */
   light(feet: Vector3, o: { time: number; zone: number; camera: PerspectiveCamera; s: number; z: number }): void {
     // nobody shows up half painted: they're there once both sheets are (or after four seconds, if one never comes)
     const all = this.sheets.every(s => s.fine > 0); if (all || this.since < 0) this.since = o.time; this.there = all || o.time - this.since > 4; this.coat.material.visible = this.body.material.visible = this.there; if (!this.there) return
-    const fr = this.person.frame; this.coat.light({ at: AT.set(feet.x, feet.y + fr.waist, feet.z), ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), ...o, ground: feet.y })
+    const fr = this.person.frame, whole = WHOLE.set(feet.x, feet.y + fr.waist, feet.z); this.coat.light({ at: whole, ...o, ground: feet.y }); this.body.light({ at: AT.set(feet.x, feet.y + fr.neck + this.up, feet.z), whole, ...o, ground: feet.y })
   }
   /** the middle of their face in the world, and how far it is from there to its edge */
   get middle(): V3 { return put(this.skull, [0.01, -0.01, 0]) }
   get round(): number { return 0.165 * this.features.size }
   dispose(): void { this.near(0); for (const b of [this.body, this.coat]) { b.mesh.geometry.dispose(); b.mesh.removeFromParent(); b.dispose() } }
 }
-const AT = new Vector3()
+const AT = new Vector3(), WHOLE = new Vector3()
 
 /** What somebody says when nobody wrote it down: a few syllables, a breath, a few more. loud: 0..1 how far the mouth opens, if a voice plays */
 export function chatter(t: number, seed: number, loud?: number): Mouth | null {
