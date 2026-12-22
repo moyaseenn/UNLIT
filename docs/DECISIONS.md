@@ -1,0 +1,20 @@
+# What was decided, and why
+
+One line each, newest first. Mo can turn over any of them. Longer reasons stand in the file named at the end.
+
+| When | Decision | Why |
+|---|---|---|
+| Dec 21, 9:10 PM | Black on bodies is **drawn once per kind of part and turned away from the lamp**, on top of calm computed black | Four of four fresh judges put it first, in the same order (sure 60 to 68). `docs/research/characters-ink.md` |
+| Dec 21, 8:55 PM | Small things on a body or a house (eyes, stitches, nail heads, letters) are **painted on, never built from little pieces with their own outline** | Mo stopped the film at the gull: its eye was three loose pieces |
+| Dec 21, 8:49 PM | We paint the whole game the way the practice house was painted | Two of eight fresh judges found Krahn's house next to ours, six took ours for hers. `docs/ART.md` |
+| Dec 21, 8:20 PM | "Same artist?" gets tested with two buildings by other artists beside ours | Without strangers in the line-up a yes would mean nothing |
+| Dec 21, 7:50 PM | Our two players keep the guild's **red** on cloak and hood for everybody. The colour a player tells the tailor goes on lining, scarf, cuffs and the strip on the door | Found in one second, on every street. `docs/research/characters.md` |
+| Dec 21, 7:30 PM | **Every building is one big everyday object that does what its lesson does** | It's the idea that makes the teapot house so good, and it teaches. `docs/OBJECTS.md` |
+| Dec 21, 6:15 PM | Characters are modelled, then inked (way C). The ones drawn like animation are let go | Mo, message 11 |
+| Dec 21, 5:20 PM | The teapot style is right for this game: chunky, a bit crooked, materials you can tell apart, big things built and small things painted | It reads at 58 dots a metre, and painted detail costs no triangles |
+| Dec 21, 5:10 PM | Lamplight that shows where to stand keeps a **hard, brushed edge** | You have to see where to jump. Mo asked to keep that edge |
+| Dec 21, 5:00 PM | What gets remembered are **skills, not houses**, and a beacon is lit two or more nights later | Thirteen research reports. `docs/LEARNING.md` |
+| Dec 21, 5:00 PM | No language model writes, hints or judges in the game | It would have to be right every time, and it isn't. `docs/LEARNING.md` |
+| Dec 21, 4:30 PM | Builds: the owner has **wishes, never an exact text** to match | An exact text is a test, a wish is a job |
+| Dec 21, 2:30 PM | One HTML file that opens with a double click, offline, on any laptop | The other laptop isn't a Mac, and nobody should have to install anything |
+| Dec 21, 2:10 PM | The game is **UNLIT**: light is solid, code turns it on | The only look off the table is Relay's, and the idea has to teach by itself. `docs/DESIGN.md` |
