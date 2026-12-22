@@ -22,7 +22,7 @@ import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
-import { linesOf, Scene, Stopped, type Host } from './scene'
+import { linesOf, Scene, Stopped, TURNS, type Host } from './scene'
 import { toMoments } from './script'
 import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
@@ -36,11 +36,16 @@ const finished = (code: string): boolean => {
   const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
+/** Is everything closed again that this line opens? */
+const closed = (line: string): boolean => {
+  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
+  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
+}
 const oneLine = (code: string): boolean => !code.includes('\n')
-/** A program without its blanks at the ends of lines and its empty lines at the bottom: what Python reads. */
-const real = (code: string): string => code.replace(/[ \t]+$/gm, '').trimEnd()
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
-const about = (spec: Spec): number => /\blast one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
+const about = (spec: Spec): number => /\bthat last one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
+/** So long one of n nights is there to be read, in ms. Few of them get more than a second each, and many together never take much longer than those. */
+const each = (n: number): number => Math.max(450, Math.min(1300, 8000 / n))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -149,8 +154,8 @@ export class Floor extends Desk {
     await s.arrive()
     const well = await playOpener(s, o)
     if (o.kind !== 'toy' && !s.album && forks(e.code)) await this.dark(e.code)
-    // The other games have said why themselves, and waited for you there.
-    if (spec.tell[1]) s.glim(spec.tell[1])
+    // The other games have said why themselves, and waited for you there. It talks from beside the code, where the question hung too: below the sign its words would hang on the letters they are about.
+    if (spec.tell[1]) { await s.back(); s.glim(spec.tell[1]) }
     if (spec.tell[1] || !('why' in o)) await s.stay()
     host.board.solid(false)
     host.board.want(null) // and with it goes what was said
@@ -234,14 +239,10 @@ export class Floor extends Desk {
       await s.until(new Promise<void>(done => (this.go = done)))
       this.go = null
       if (await this.judge()) return
-      this.talked = real(e.code)
       this.prompts()
       e.focus()
     }
   }
-
-  /** The program Glim's last words are about. null: they aren't about any. */
-  private talked: string | null = null
 
   /** More than one line to write, and what Enter does then. Said once, in the moment it helps: when the first line stands there finished, and when all of them do. */
   private many = false
@@ -251,12 +252,32 @@ export class Floor extends Desk {
     const { s } = this, { stage, host } = s, lines = code.trimEnd().split('\n').length
     clearTimeout(this.soon)
     if (this.hint) { this.hint = false; stage.glim.hide() }
+    const out = this.outer(code)
+    if (out !== null && !stage.glim.up) {
+      this.soon = window.setTimeout(() => {
+        if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.('edge')) return
+        this.hint = true
+        s.glim(`\`Backspace\` takes this line ${out ? 'one step back out' : 'back to the edge'}.`)
+      }, 1100)
+      return
+    }
     if (!this.many || !finished(code)) return
+    // whoever has fewer lines than it takes is only thinking, and hears it much later
+    const all = lines >= Math.min(...s.spec.answers.map(a => a.trimEnd().split('\n').length))
     this.soon = window.setTimeout(() => {
       if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.(lines > 1 ? 'light' : 'enter')) return
       this.hint = true
       s.glim(lines > 1 ? `Is it all there? Then hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : '`Enter` makes a new line.')
-    }, lines > 1 ? 1700 : 600)
+    }, lines === 1 ? 600 : all ? 1700 : 14000)
+  }
+
+  /** An empty line stands further in than the next one in the answer: how far in that one belongs. Null when there is nothing to say about it. */
+  private outer(code: string): number | null {
+    const { spec, stage } = this.s; if (spec.lang !== 'python' || spec.holes) return null
+    const rows = code.split('\n'), k = code.slice(0, stage.editor.view.state.selection.main.head).split('\n').length - 1, here = rows[k] ?? '', above = rows[k - 1] ?? ''
+    if (here.trim() || here.length < 4 || !above.trim() || /:\s*$/.test(above)) return null
+    const to = spec.answers[0]!.split('\n').filter(l => l.trim())[rows.slice(0, k).filter(l => l.trim()).length]?.search(/\S/) ?? here.length
+    return to < here.length ? to : null
   }
 
   /** What the corner says Enter does: true while it goes to another gap. */
@@ -267,24 +288,23 @@ export class Floor extends Desk {
     const { stage, spec, host } = s
     clearInterval(this.flip)
     host.keep(spec.id, code)
-    const same = real(code) === this.talked // only a blank more: it's still the program Glim talked about, and everything stays as it is
-    if (!same) this.clean()
+    this.clean()
     this.corner()
     this.enters(code)
     stage.regrow()
-    if (same) { if (stage.glim.up) s.glimAgain(); return }
-    // There's another program to read now, so what was said about the old one goes, and the flame burns orange again.
-    if (this.talked !== null) {
-      this.talked = null
-      this.said = null
-      stage.glim.hide()
-      stage.flame.mood = 'calm'
-      this.prompts()
-    } else if (stage.glim.up) s.glimAgain()
+    // What Glim said about the last run stays up while you act on it. Only when it was about a line that couldn't work, and that line is another one now, it's no longer true: then it goes.
+    if (stage.glim.up) s.glimAgain()
+    clearTimeout(this.eased)
+    const { fault } = this, line = fault && stage.editor.lineText(fault.line)
+    if (fault && stage.glim.up && line !== fault.text && closed(line!)) this.eased = window.setTimeout(() => {
+      if (s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
+      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+    }, 900)
     if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
     this.moments = []
+    this.said = null
     host.board.got(null)
     if (this.folder) s.album?.draw(this.folder, true)
     this.shutters()
@@ -292,10 +312,14 @@ export class Floor extends Desk {
     s.lanterns(Math.min(s.night, 1, spec.task.checks.length - 1))
   }
 
+  /** the line that couldn't work in the last run, as it was then */
+  private fault: { line: number; text: string } | null = null
+  private eased = 0
+
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
-    this.s.lanterns(i)
-    if (this.last) this.show(this.last, i)
+    const { s } = this, turns = s.lanterns(i, !this.last).length ? TURNS : 0
+    if (this.last) s.host.board.got(this.shapeAt(this.last, i), s.goal(i) ?? undefined, turns)
   }
   protected count(): number {
     return this.s.spec.task.checks.length
@@ -414,7 +438,7 @@ export class Floor extends Desk {
         return false
       }
       // The nights before the one worth watching go by quickly.
-      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
+      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
       perf.load(moments, new Set(stage.wire.names))
       const first = this.tries === 1
@@ -422,7 +446,7 @@ export class Floor extends Desk {
       s.here()
       await this.answer(report, f)
       // Git runs once for all of its windows, so the ones that are right light up after it.
-      if (!ok && s.album) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
+      if (!ok && s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(420, each(n)))
       if (!ok) {
         await s.rest(260)
         if (!report.rule) stage.nights.put(f, 'fail')
@@ -432,7 +456,11 @@ export class Floor extends Desk {
         stage.slipAway(false)
         return false
       }
-      for (let i = 0; i < n; i++) await this.pass(report, i, n > 1 ? 190 : 80)
+      // The one that has just been played first, it hangs there already. The house is going to say the last one.
+      const last = about(spec)
+      await this.pass(report, f, 0)
+      for (let i = 0; i < n; i++) if (i !== f && i !== last) await this.pass(report, i, each(n))
+      if (last !== f) await this.pass(report, last, each(n))
       await this.light(report)
       return true
     } finally {
@@ -484,8 +512,7 @@ export class Floor extends Desk {
   /** Every night came out right: the answer turns solid. */
   private async light(report: RunReport): Promise<void> {
     const { stage, spec, host } = this.s, night = about(spec)
-    this.s.lanterns(night)
-    this.show(report, night)
+    if (this.s.night !== night) await this.bring(report, night, 1300)
     if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
     host.board.solid(true)
     host.sound('lit')
@@ -519,16 +546,26 @@ export class Floor extends Desk {
     stage.nights.el.classList.toggle('goals', git)
   }
 
-  /** A night that comes out right: its answer flashes by and its window lights. */
+  /** A night that comes out right, in about so many milliseconds: everything it changes, then its board lights up. 0: it hangs there already. */
   private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
-    this.s.lanterns(i)
-    this.show(report, i)
+    if (ms) await this.bring(report, i, ms)
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
     stage.nights.put(i, 'pass')
     host.sound('pass', i)
     if (spec.queue) await this.serve(report, i, true)
-    await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? ms * 2.4 : ms, false)
+    await this.s.rest(this.fast ? 40 : spec.queue || spec.ride ? 460 : 170)
+  }
+
+  /** One thing after the other, as in the program: the lanterns with the values turn round, Glim reads what's new, and the sign says what comes of it. When there's no time for all of that he stays where he is, and the sign still comes last. */
+  private async bring(report: RunReport, i: number, ms: number): Promise<void> {
+    const { s } = this, { board } = s.host, fresh = s.lanterns(i, false), shape = this.shapeAt(report, i), goal = s.goal(i)
+    const show = (after = 0): void => { if (!goal) board.want(null); board.got(shape, goal ?? undefined, after) }
+    if (this.fast || !fresh.length || ms < 800) { show(this.fast || !fresh.length ? 0 : TURNS * 0.7); return this.s.rest(this.fast ? 30 : fresh.length ? ms - 170 : 90) }
+    s.stage.flame.speed = Math.max(1.25, 1600 / ms)
+    await s.rest(60)
+    await s.until(s.perf.again(fresh, shape?.rows.flatMap((r, row) => r.map((_, col) => ({ row, col }))) ?? [], show))
+    if (!this.fast) s.stage.flame.speed = 1
   }
 
   /** The next one in the queue gets what the program said, and has something to say when it's wrong. */
@@ -571,6 +608,8 @@ export class Floor extends Desk {
       const row = diff.findIndex(r => r.some(x => x !== 'same'))
       if (row >= 0) host.board.moth({ row, col: diff[row]!.findIndex(x => x !== 'same') })
     }
-    await this.sit(said, report.error ?? (night === null ? undefined : report.checks[night]?.error))
+    const error = report.error ?? (night === null ? undefined : report.checks[night]?.error)
+    this.fault = said.line && !said.file ? { line: said.line, text: s.stage.editor.lineText(said.line) } : null
+    await this.sit(said, error)
   }
 }

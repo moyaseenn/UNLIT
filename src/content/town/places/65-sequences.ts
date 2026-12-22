@@ -141,7 +141,7 @@ export const place: Place = {
       ],
       answers: ['left = len(shirts) - lost\nprint(left)\nprint("N" in shirts[0:left])', 'still = shirts[0:len(shirts) - lost]\nprint(len(still))\nprint("N" in still)'],
       wrong: [
-        { code: 'print(len(shirts) - lost)\nprint("N" in shirts)', slip: 'looks for it in the whole row, the ones in the harbor too' },
+        { code: 'print(len(shirts) - lost)\nprint("N" in shirts)', slip: 'looks for it in the whole row, the ones in the water too' },
         { code: 'print(len(shirts) - lost)\nprint("N" in shirts[0:-lost])', slip: 'cuts at 0 on a calm night, and then nothing is left' },
         { code: 'print(len(shirts))\nprint("N" in shirts[0:3])', slip: 'forgets that the wind took any' },
         { code: 'left = len(shirts) - lost\nprint(left)\nprint("N" in shirts[0:left - 1])', slip: 'stops one early, and I already stop before the number' },
