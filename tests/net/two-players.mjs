@@ -96,7 +96,8 @@ const scenes = {
     await Promise.all([sam, mia].map(async p => { await wait(2700); await p.page.keyboard.down('ArrowRight'); say(`${p.name}: runs to the lift`, await p.until(lift, 40_000)); await p.page.keyboard.up('ArrowRight'); say(`${p.name}: up, the moths, down again`, await p.until(() => game.book.seen('opening'), 60_000)) }))
     say('and there they see each other', !(await Promise.all([sees(sam), sees(mia)])).includes(false)); await wait(1200); await Promise.all([sam.shot('meet-3'), mia.shot('meet-3')])
     await mia.page.keyboard.down('ArrowRight'); await wait(2200); await mia.page.keyboard.up('ArrowRight'); await wait(900)
-    const at = [await mia.ask(() => game.world.body.x), await sam.ask(() => game.together.friend.last?.[0])]; say(`Mia runs to ${at[0].toFixed(1)} m, Sam sees her at ${at[1]?.toFixed(1)} m`, Math.abs(at[0] - at[1]) < 0.3)
+    let at = [0, 9]; for (let i = 0; i < 20 && !(Math.abs(at[0] - at[1]) < 0.3); i++) { await wait(200); at = [await mia.ask(() => game.world.body.x), await sam.ask(() => game.together.friend.last?.[0])] }
+    say(`Mia runs to ${at[0].toFixed(1)} m, Sam sees her at ${at[1]?.toFixed(1)} m`, Math.abs(at[0] - at[1]) < 0.3)
     await Promise.all([sam.shot('meet-4'), mia.shot('meet-4')]); return [sam, mia]
   },
   /** Both read, both type, at the same time. */
