@@ -20,6 +20,7 @@ import { toMoments } from './script'
 import type { Spec } from './spec'
 import type { Prompt, Stage } from './stage'
 import { misplaced, together } from './turn'
+import { Roads, unwalked } from './untaken'
 
 const specFor = (b: BuildPlan): Spec => ({
   id: b.id,
@@ -64,6 +65,8 @@ export class Site extends Desk {
   private wish = 0
   private hints = 0
   private history: string[] = []
+  /** the lines nobody came to on the night that broke it: they're dark until somebody writes again */
+  private roads: Roads
   /** the night the last run was about, when that wasn't tonight */
   private shown: Night | null = null
 
@@ -74,6 +77,7 @@ export class Site extends Desk {
   ) {
     super()
     this.s = new Scene(stage, host, specFor(b))
+    this.roads = new Roads(stage.editor)
     this.now = Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.tonight]))
     const at = host.draft(`${b.id}/at`) ?? '0'
     this.over = at === 'all'
@@ -114,6 +118,7 @@ export class Site extends Desk {
       if (e instanceof Left) return 'left'
       throw e
     } finally {
+      this.roads.stop()
       removeEventListener('keydown', key, true)
       removeEventListener('resize', refit)
       stage.wire.el.removeEventListener('pointerdown', this.press)
@@ -339,6 +344,7 @@ export class Site extends Desk {
     const { host, stage } = this.s
     host.keep(this.b.id, code)
     this.clean()
+    this.roads.to([])
     stage.pin() // a note stays while somebody writes with it, and makes room for every new line
     if (this.blank && code.trim()) { this.blank = false; stage.glim.hide() } else if (stage.glim.up) this.s.glimAgain()
     if (!this.moments.length && !this.said) return
@@ -375,6 +381,7 @@ export class Site extends Desk {
     stage.owner.hide()
     stage.scrap(null)
     this.clean()
+    this.roads.to([])
     host.said?.([])
     this.pick(0)
     try {
@@ -406,7 +413,7 @@ export class Site extends Desk {
         const ran = await s.run(bad.night, this.now), cause = this.cause(w.wish, bad, ran) // (looked for while the night plays, so nobody waits for it)
         if (bad.night.values && !this.same(bad.night, again)) await this.watch(bad.night, ran, 2600, 0.75)
         this.said = await s.until(cause)
-        if (this.said.line) await this.sit(this.said)
+        if (this.said.line) { this.roads.to(unwalked(stage.editor.code, ran.trace)); await this.sit(this.said) }
         else {
           host.sound('moth')
           stage.flame.mood = 'wide'
@@ -481,7 +488,7 @@ export class Site extends Desk {
     const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
     this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history, given: Object.keys(night.values ?? {}) })
     const it = cause && (await s.until(cause))
-    if (it?.line) this.said = { ...it, say: together(this.said.say, it.say) }
+    if (it?.line) { this.said = { ...it, say: together(this.said.say, it.say) }; this.roads.to(unwalked(code, ran.trace)) }
     this.history.push(code)
     host.sound('fail')
     await this.sit(this.said, ran.error)
