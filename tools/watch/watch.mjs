@@ -27,7 +27,7 @@ rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: t
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 })
 page.on('pageerror', e => console.log('error in the page:', e.message))
-await page.goto(`${base}?film${at ? '&at=' + at : ''}`)
+await page.goto(`${base}?film${at ? '&at=' + at : '&go'}`)
 await page.waitForFunction(() => window.tick, null, { timeout: 90000 })
 for (const f of ['eyes.js', 'hands.js']) await page.addScriptTag({ content: readFileSync(here + f, 'utf8') })
 await page.evaluate(async road => { window.watcher = await window.eyes(); window.player = window.hands(road) }, road)
