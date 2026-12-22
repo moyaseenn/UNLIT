@@ -53,6 +53,8 @@ export class Guide {
   /** seconds since the match, and since they last began to wave */
   private t = 0; private waved = 0
   private said = false
+  /** how long it's been calm since a call of theirs that nobody could read */
+  private lost = 0
   /** the nearest we have been, how long ago that was, and whether they have called again since */
   private best = 0; private from = 0; private idle = 0; private twice = false
   /** the farthest we have been since we last came closer, and whether we know by now which key brings us there */
@@ -140,8 +142,11 @@ export class Guide {
 
     // somebody else is talking to us, or we stand at a door already: then nobody shouts from over there, and no second key hangs over us
     const on = w.island.lots[w.island.strip.lotAt(b.x).i]!, door = !!g.hints.box(on.kind === 'site' ? `spot ${on.id}` : 'door')?.width, other = !!this.talk.on && this.talk.on !== who
-    if ((door || (b.on && b.y > this.heard + 0.9)) && this.loud && this.talk.on === who) this.talk.hide()
-    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; if (call.say) this.shout(who, call.say) }
+    if (b.on && b.y > this.heard + 0.9 && this.loud && this.talk.on === who) this.talk.hide()
+    if (!this.said && this.t > SHOUT && !other && !door) { this.said = true; this.lost = 0; if (call.say) this.shout(who, call.say) }
+    // their paper was gone before anybody could read it (the picture ran away under it): as soon as it's calm they call once more
+    this.lost = this.said && !this.twice && call.say && !this.talk.on && !inside && !door && b.on && b.y < this.heard + 0.9 && !this.talk.told(call.say) ? this.lost + dt : 0
+    if (this.lost > 1.2) { this.lost = 0; this.shout(who, call.say) }
     // coming closer, or not?
     if (far < this.best - 0.25) { this.best = far; this.idle = 0; if (this.from - far > 4) { this.from = far; this.twice = false } } else this.idle += dt
     if (this.idle > LOST && !this.twice && !inside && !door && !other && this.t > LIFT + WAVES * 0.7) {
@@ -150,7 +155,8 @@ export class Guide {
     if (far > this.back) this.back = far; else if (this.back - far > 1.5) { this.knows = true; this.asks = false; this.back = far }
     this.rest = b.on && Math.abs(b.vx) < 0.3 ? this.rest + dt : 0; if (this.rest > RESTS && !this.asks) { this.asks = true; this.rested = b.x; this.knows = false; this.back = far } else if (this.asks && Math.abs(b.x - this.rested) > 3) this.asks = false
     const wave = this.t - this.waved, still = Math.abs(b.x - this.stood.x) < 0.6 && Math.abs(b.y - this.stood.y) < 1
-    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16)) ? { s: who.along, y: who.at.y } : null
+    // as long as their paper hangs there they stay in the picture, or the camera would leave them in the middle of a sentence
+    w.also = (side > 4 || Math.abs(high) > 6) && side < 40 && !door && (wave < 6 || this.idle < 1.5 || (still && wave < 16) || (side < 16 && this.talk.on === who)) ? { s: who.along, y: who.at.y } : null
     // they wait on a floor of the house we stand in front of: the keys say how to get up there, however near it is already. Anywhere else it's only which way
     const up = this.goal.y - w.lot(this.i).y > 1 && w.island.strip.lotAt(b.x).i === this.i
     if (door) g.hints.hide('way'); else if (up) { if (this.ahead || this.t > KEY) this.keys(); else g.hints.hide('way') } else if (!this.knows && !inside && (this.asks || (call.key ? this.t > KEY : this.idle > STILL && wave < 14))) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')

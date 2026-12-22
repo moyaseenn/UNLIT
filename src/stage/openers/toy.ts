@@ -10,6 +10,13 @@ import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { Roads, unwalked } from '../untaken'
 
+/** What still hangs there in white looks like it was said already. So after a moment of rest Glim says how far it got. */
+const REST = 1300
+const gotTo = (out: string, goal: string): string => {
+  const rows = out.split('\n'), want = goal.split('\n'), last = rows.at(-1) ?? ''
+  return out && rows.length < want.length && rows.every((r, i) => r === want[i]) ? `I only got to \`${last}\`. \`${want[rows.length]}\` is not lit yet.` : ''
+}
+
 export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promise<boolean> {
   const { stage, spec, host } = s
   const e = stage.editor, roads = new Roads(e)
@@ -24,6 +31,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   let told = false
   let done: () => void = () => undefined
   const won = new Promise<void>(r => (done = r))
+  let still = 0
 
   const mark = (): void => {
     const all = rollers(o.code, at, over ? -1 : on), d = all[on]
@@ -51,11 +59,13 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     host.board.got(out ? shapeOf(out, true) : null, s.album || told ? undefined : shapeOf(o.goal, true)); told = true
     if (run.error) s.glim('I cannot read that. Turn it on.')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
+    else if (turns && !s.album && !run.error) { const far = gotTo(out, o.goal.trimEnd()); clearTimeout(still); if (far) still = window.setTimeout(() => { if (mine === asked && !over && !s.signal.aborted) s.glim(far) }, REST) }
   }
   const turn = (d: number): void => {
     const next = Math.max(0, Math.min(dials[on]!.options.length - 1, at[on]! + d))
     if (next === at[on]) return
     at[on] = next
+    clearTimeout(still)
     host.sound('dial', next)
     if (++turns === 1) s.glim(o.ask)
     void show()
@@ -114,6 +124,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     stage.prompt([])
     await s.rest(700)
   } finally {
+    clearTimeout(still)
     removeEventListener('keydown', key, true)
     stage.code.removeEventListener('pointerdown', press, true)
     stage.code.removeEventListener('wheel', wheel)

@@ -61,7 +61,6 @@ export class Stage {
   readonly fold = new Fold()
   readonly owner: Say
   readonly glim: Say
-  readonly aside: Say
   readonly code = document.createElement('div')
   private slip = document.createElement('div')
   private slipWords = document.createElement('div')
@@ -99,13 +98,12 @@ export class Stage {
     this.editor = new Editor(this.code, opts)
     this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
-    // under a whole program it stays down on the beam as long as its words hang there
-    this.flame.follow(this.editor, n => (this.big && this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
+    // as long as its words hang there it stays where it is: at the line it talks about, and under a whole program down on the beam
+    this.flame.follow(this.editor, n => (this.glim.up ? { x: this.flame.x, y: this.flame.y } : this.home(n)))
     this.mothEl.className = 'on-line'
     this.el.append(this.mothEl)
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
-    this.aside = new Say(this.el)
     this.el.append(this.keys.el)
     this.keys.onBoard = () => { this.corner(); if (this.scrapEl) this.pin() } // with the hands off the code there are more keys, and a note makes room for them
     this.fit()
@@ -390,8 +388,8 @@ export class Stage {
     } else {
       put(Math.min(text.x1 - text.x0, u * 46), false, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
-      const r = el.getBoundingClientRect(), rows = Math.max(this.need.lines, this.editor.code.split('\n').length), end = text.x0 + (FACE.left + this.need.cols * LETTER) * this.plan.code
-      if (r.top < text.y0 + rows * this.plan.row && r.left < end) {
+      const r = el.getBoundingClientRect(), b = this.board(), end = b.x + b.left + this.need.cols * b.letter // (a few lines stand in the middle of their sign, and not at its upper edge)
+      if (r.top < b.y + b.top + b.rows * b.row && r.left < end) {
         const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = Math.min(text.x1 - text.x0, u * 46)
         const free = (size: number, bottom: number): boolean => { put(wide, false, { left: front.x0, bottom }, size); const x0 = el.offsetLeft, y0 = el.offsetTop, x1 = x0 + el.offsetWidth, y1 = y0 + el.offsetHeight; return !all.some(f => f.x0 < x1 + u * 0.6 && f.x1 > x0 - u * 0.6 && f.y0 < y1 + u * 0.6 && f.y1 > y0 - u * 0.6) }
         if (![1, 0.92, 0.85, 0.78].some(size => { for (let y = u * 1.5; y < h * 0.4; y += u * 0.5) if (free(size, y)) return true; return false })) free(1, h - this.keysAt().y0 + u)
@@ -469,7 +467,6 @@ export class Stage {
   close(): void {
     this.owner.hide()
     this.glim.hide()
-    this.aside.hide()
     this.scrap(null)
     this.moth(null)
     this.order(null)

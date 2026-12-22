@@ -25,7 +25,7 @@ export const CALLS: Record<string, Shout> = {
   '65-conditions': { say: 'Clunk. Over here. Bring your lamp. Clunk.' },
   '65-sequences': { say: 'Over here. Come in under the shirts.' },
   '65-loops': { say: 'What? Did you call me? Come over here.', again: 'I heard you. Over here.' },
-  '65-functions': { say: 'Over here. She is in a mood.' },
+  '65-functions': { say: 'Over here. My machine is in a mood.' },
   '65-types': { say: 'You there. Lamplighter, it says. Over here.' },
   '65-arithmetic': { say: 'Come closer. I cannot measure you from here.' },
   '65-history': { say: 'Hold still, lamp. No, come here first.' },
