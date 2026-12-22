@@ -5,15 +5,17 @@
  *   node tests/audio/measure.ts effects [island ...]        every effect against how loud it is meant to be. ONLY=key,step: just those
  *   node tests/audio/measure.ts scenes [seconds] [filter]   every scene on every island at three lights
  *   node tests/audio/measure.ts stay [minutes]              what it costs, and what a long night leaves in memory
+ *   node tests/audio/measure.ts log <heard.json>            what the real game asked for while somebody played (tools/watch/ears.js), played again: how loud each part of it was
  *
  * Recordings land in .cache/sound, each with a picture of itself: its outline
  * above, and below that its pitches from left to right.
  */
 import { execFile } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import type { EffectName, EffectOptions, MusicOptions, Scene } from '../../src/audio'
+import type { Cue } from './bench.ts'
 import { Ear, health, type Wave } from './ear.ts'
 import { islands } from './places.ts'
 import { cache, load, loudness, open, wav } from './rig.ts'
@@ -46,6 +48,23 @@ const effects: Record<EffectName, readonly [goal: number, ...ways: EffectOptions
  * without a step. Cut off sooner, the room of one sound looks like a hard edge on the next.
  */
 const long: Partial<Record<EffectName, number>> = { thread: 5, wing: 7, lamp: 4.5, note: 4.5, beacon: 9, roar: 8, bell: 10, tram: 9, lift: 7, ferry: 9, win: 7, lose: 8, gold: 6, floor: 6, eye: 5, beam: 6, purr: 6, cry: 5, kindle: 4.5, home: 4.5, flit: 4.5, alight: 4.5 }
+
+/** Plays a night again that somebody really played, whole, and once more with only the music and only the effects, and says how loud it was between one change of the music and the next. */
+async function measureLog(from: string): Promise<void> {
+  const { cues: raw } = JSON.parse(readFileSync(from, 'utf8')) as { cues: Cue[] }, start = raw[0]!.at - 0.3
+  const cues = raw.map(c => ({ ...c, at: c.at - start })) as Cue[], seconds = Math.ceil(cues[cues.length - 1]!.at + 4), name = basename(from).replace(/-heard\.json$/, '')
+  const rig = await open(), files: Record<string, string> = {}
+  for (const only of ['all', 'music', 'effects'] as const) { await rig.record(`log/${name}-${only}.wav`, only === 'all' ? cues : [{ at: 0, only }, ...cues], seconds, 3); files[only] = join(cache, `log/${name}-${only}.wav`) }
+  await rig.close()
+  const waves = Object.fromEntries(Object.entries(files).map(([k, f]) => [k, load(f)])), all = await loudness(files.all!)
+  console.log(`${seconds} s, ${all.whole.toFixed(1)} LUFS, loudest 400 ms ${all.moment.toFixed(1)}, true peak ${all.peak.toFixed(1)} dB, soft to loud ${all.range.toFixed(1)}\n\nfrom     to       music asked for          all     music   effects   (LUFS)`)
+  const turns = cues.filter(c => 'music' in c && c.music).map(c => ({ at: c.at, what: `${(c as { music: string }).music} ${JSON.stringify((c as { options?: object }).options ?? {}).replace(/["{}]/g, '')}` })).filter((q, i, l) => !l[i + 1] || l[i + 1]!.at - q.at > 1)
+  turns.forEach((q, i) => {
+    const a = q.at, b = turns[i + 1]?.at ?? seconds, part = (k: string): string => { const w = waves[k]!, cut = (x: Float32Array): Float32Array => x.subarray(Math.round(a * w.rate), Math.round(b * w.rate)); return new Ear([cut(w.left), cut(w.right)], w.rate).whole().toFixed(1).padStart(8) }
+    console.log(`${a.toFixed(1).padStart(6)} ${b.toFixed(1).padStart(8)}  ${q.what.slice(0, 30).padEnd(32)}${part('all')}${part('music')}${part('effects')}`)
+  })
+  await draw(files.all!, seconds)
+}
 
 /** An outline and a spectrogram in one picture. */
 async function draw(file: string, seconds: number): Promise<void> {
@@ -147,6 +166,7 @@ async function measureStay(minutes: number): Promise<void> {
 }
 
 if (task === 'effects') await measureEffects(rest.length ? islands.filter(i => rest.includes(i)) : islands)
+else if (task === 'log') await measureLog(rest[0]!)
 else if (task === 'scenes') await measureScenes(Number(rest[0] ?? 60), new RegExp(rest[1] ?? ''))
 else if (task === 'stay') await measureStay(Number(rest[0] ?? 10))
 else throw new Error(`there is no "${task}", only effects, scenes and stay`)

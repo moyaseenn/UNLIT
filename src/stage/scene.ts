@@ -21,7 +21,7 @@ import type { Spec } from './spec'
 import type { Stage } from './stage'
 import { loose } from './tongue'
 
-export type StageSound = 'pass' | 'fail' | 'lit' | 'dial' | 'open' | 'moth' | 'right' | 'wrong' | 'paper' | 'ticket'
+export type StageSound = 'run' | 'pass' | 'fail' | 'lit' | 'dial' | 'open' | 'moth' | 'right' | 'wrong' | 'paper' | 'ticket'
 
 /** What the world lends to a floor. */
 export interface Host {

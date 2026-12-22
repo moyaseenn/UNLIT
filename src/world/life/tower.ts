@@ -1,5 +1,6 @@
 // The animals that live on the Radio Tower: the gull on the headphones, who can't stand being shouted at, and the cat on her shelf, who sleeps through nearly everything.
 import { Group, Vector3, type PerspectiveCamera } from 'three'
+import { noise } from '../../audio/noise'
 import type { Ink } from '../../render/ink'
 import { Body } from '../../render/paint/body'
 import { sleeping } from './cat/acts'
@@ -25,7 +26,7 @@ export interface TowerNow { dt: number; /** how high the light has climbed up th
 export class TowerAnimals {
   readonly mesh = new Group()
   private gull: Body; private place: Bone; private bar: Perch; private middle: Vector3
-  private cat: Body; private shelf: Bone; private lair: Vector3; private noises: number[] = []; private near = false
+  private cat: Body; private shelf: Bone; private lair: Vector3; private noises: number[] = []; private near = false; private purrs = 0; private open = false
   private clock = 40; private awake = -1; private level = -1; private words: [number, number][] = []
   /** house: from the house's own metres into the world */
   constructor(ink: Ink, house: Bone, private zone: number) {
@@ -41,9 +42,10 @@ export class TowerAnimals {
   update(o: TowerNow): void {
     this.clock += Math.min(o.dt, 0.1); const lit = o.top > this.bar.top(0) + bandAt(GULL_X, 1); this.awake = !lit ? -1 : this.level < 0 ? 99 : Math.max(0, this.awake) + o.dt
     if (this.level >= 0 && o.level > this.level) this.shout(); this.level = o.level; if (o.who.distanceTo(this.middle) < 2.6) this.shout()
-    const a = act(this.clock, this.awake, this.words, this.bar); this.gull.pick(0, a.eye); this.gull.pick(1, a.open ? 0 : -1)
+    const a = act(this.clock, this.awake, this.words, this.bar); this.gull.pick(0, a.eye); this.gull.pick(1, a.open ? 0 : -1); if (a.open && !this.open) noise('flap', { at: this.middle, size: 0.4 }); this.open = a.open
     this.gull.pose(bonesOf(a.pose, this.bar).map(b => chain(this.place, b))); this.gull.light({ at: this.middle, time: this.clock, zone: this.zone, camera: o.camera })
     const near = o.who.distanceTo(this.lair) < 1.5; if (near && !this.near) this.noise(); this.near = near // she hears you come once, not all the time
+    this.purrs -= o.dt; if (o.level > 0 && this.purrs <= 0 && o.who.distanceTo(this.lair) < 2.6) { noise('purr', { at: this.lair }); this.purrs = 5.8 }
     const c = sleeping(this.clock, this.noises); this.cat.pick(0, c.face); this.cat.pose(c.bones.map(b => chain(this.shelf, b))); this.cat.light({ at: this.lair, time: this.clock, zone: this.zone, camera: o.camera })
   }
   dispose(): void { this.gull.dispose(); this.cat.dispose(); this.mesh.removeFromParent() }

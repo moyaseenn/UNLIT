@@ -23,7 +23,7 @@ const FAR = 15
 const GONE = 48
 const CARRIES: ReadonlySet<EffectName> = new Set<EffectName>(['ferry', 'bell', 'beacon', 'floor', 'wing', 'roar', 'lamp'])
 
-let mouth: ((name: EffectName, options: EffectOptions) => void) | null = null
+let mouth: ((name: EffectName, options: Noise) => void) | null = null
 let ear: Ear | null = null
 
 /** The sound itself plugs in here (audio/index.ts). */
@@ -31,22 +31,13 @@ export function connect(play: typeof mouth): void { mouth = play }
 /** The game says from where we listen, once. */
 export function listen(from: Ear | null): void { ear = from }
 
-/** Where a place is for our ears: left or right, near or far, or null when it is too far away to be heard. */
-export function placed(at: Spot, carries = false): Pick<EffectOptions, 'pan' | 'far' | 'gain'> | null {
-  if (!ear) return {}
-  const [x, y, z] = 'x' in at ? [at.x, at.y, at.z] : at
-  const { side, metres } = ear(x, y, z)
-  if (!Number.isFinite(metres) || (metres > GONE && !carries)) return null
-  const less = Math.max(0, 20 * Math.log10(Math.max(NEAR, metres) / NEAR)), far = Math.min(1, less / FAR)
-  return { pan: Math.max(-0.85, Math.min(0.85, side * 0.7)), far, gain: 10 ** ((far * FAR - less) / 20) }
-}
+export function noise(name: EffectName, options: Noise = {}): void { mouth?.(name, options) }
 
-export function noise(name: EffectName, options: Noise = {}): void {
-  if (!mouth) return
-  try {
-    const { at, ...rest } = options
-    if (!at) return mouth(name, rest)
-    const here = placed(at, CARRIES.has(name)); if (!here) return
-    mouth(name, { ...here, ...rest, gain: (here.gain ?? 1) * (rest.gain ?? 1) })
-  } catch (e) { console.error('noise:', e) }
+/** What a place does to a sound: left or right, near or far. Null when it is too far away to be heard. */
+export function placed(name: EffectName, { at, ...o }: Noise): EffectOptions | null {
+  if (!at || !ear) return o
+  const [x, y, z] = 'x' in at ? [at.x, at.y, at.z] : at, { side, metres } = ear(x, y, z)
+  if (!Number.isFinite(metres) || (metres > GONE && !CARRIES.has(name))) return null
+  const less = Math.max(0, 20 * Math.log10(Math.max(NEAR, metres) / NEAR)), far = Math.min(1, less / FAR)
+  return { pan: Math.max(-0.85, Math.min(0.85, side * 0.7)), far, ...o, gain: 10 ** ((far * FAR - less) / 20) * (o.gain ?? 1) }
 }

@@ -4,6 +4,7 @@
  * they look first, fly when you get close, each with its own courage, make a round in front of the houses, never through one, and come back to their spot.
  */
 import { Group, Vector3, type BufferGeometry, type PerspectiveCamera } from 'three'
+import { noise } from '../audio/noise'
 import type { Ink } from '../render/ink'
 import { Body } from '../render/paint/body'
 import { chain, clamp, grow, mix, shift, soft, turn, type Bone, type V3 } from './life/flesh'
@@ -39,7 +40,7 @@ class Gull {
   readonly body: Body
   private state: 'sit' | 'fear' | 'off' | 'air' | 'down' = 'sit'
   private t = 0; private clock: number; private flight: Flight | null = null; private gone = 0
-  private phase = 0; private amp = 0; private bank = 0; private heading = 0; private brake = 0
+  private phase = 0; private heard = 0; private amp = 0; private bank = 0; private heading = 0; private brake = 0
   /** where he stands on his ledge right now, metres from his home, and which way he faces, degrees from along the street */
   private spot = 0; private faces: number; private from = 0; private fromFaces = 0; private walks = 0; private steps = 0; private stroll = 0
   private seen = -9; private look = 0
@@ -91,7 +92,7 @@ class Gull {
       // crouch, push, wings
       const c = soft(0, CROUCH, this.t) * soft(CROUCH + PUSH, CROUCH, this.t), p = soft(CROUCH, CROUCH + PUSH, this.t), open = clamp((this.t - 0.08) / 0.15), w = { ...beat(0, 1.2), open }
       pose = { ...REST, facing: mix(this.faces, this.turnTo, soft(0, 0.2, this.t)), feet: this.planted(), high: -0.2 * c + 0.12 * p, along: 0.1 * p, lean: 3 + 6 * c + 24 * p, head: [0.02 + 0.08 * p, -0.08 * c, 0], look: [0, -2, 0], wings: [w, w], neck: p }; world = this.ground(this.spot, base); eye = EYE.wide
-      if (this.t >= CROUCH + PUSH) { this.flight = this.plan(); this.state = 'air'; this.t = 0; this.gone0 = 0; this.phase = 0.02; this.amp = 1.3; this.bank = 0; this.brake = 0; this.heading = this.yawAt(0.3); this.faces = this.turnTo }
+      if (this.t >= CROUCH + PUSH) { this.flight = this.plan(); this.state = 'air'; this.t = 0; this.gone0 = 0; this.phase = 0.02; this.heard = -1; if (dice(this.seed + this.gone, 9) < 0.5) noise('cry', { at: this.at }); this.amp = 1.3; this.bank = 0; this.brake = 0; this.heading = this.yawAt(0.3); this.faces = this.turnTo }
     } else if (this.state === 'air') {
       const f = this.flight!, fast = this.on(this.gone0, P); this.gone0 = Math.min(f.all, this.gone0 + Math.max(0.3, fast) * dt); this.on(this.gone0, P); this.on(this.gone0 + 0.6, A); const climb = (A.y - P.y) / 0.6, left = f.all - this.gone0
       // which way he looks follows the path; he leans into the turn a moment before the path bends
@@ -99,7 +100,8 @@ class Gull {
       // he beats his wings when he has to climb or is slow, three to five beats at a time, and glides whenever he can
       const must = climb > 0.06 || fast < 5.4 || this.t < 2.2, rest = !must && (climb < -0.05 || dice(moment(this.t, 2.6, 30 + this.seed).n, 31 + this.seed) < 0.55), hard = this.t < 1.2 ? 1.3 : 1, level = this.phase % 1 > 0.2 && this.phase % 1 < 0.36
       this.brake += ((left < 3.4 ? soft(4.6, 2, fast) : 0) - this.brake) * Math.min(1, dt * 9); if (!rest) this.amp = Math.min(this.amp + dt * 5, hard); else if (this.amp > 0 && (level || this.amp < 0.95)) this.amp = Math.max(0, this.amp - dt * 4)
-      this.phase += dt * (this.t < 1.2 ? 3.3 : this.brake > 0.3 ? 3.1 : 2.75); const p = this.phase, up = clamp((Math.atan(climb) * 180) / Math.PI, -30, 40) * 0.7 + 5 * soft(6, 4, fast) + this.brake * 52
+      this.phase += dt * (this.t < 1.2 ? 3.3 : this.brake > 0.3 ? 3.1 : 2.75); const down = Math.floor(this.phase - 0.1); if (down !== this.heard) { this.heard = down; if (this.amp > 0.3) noise('flap', { at: this.at, force: this.amp * 0.65, size: 0.4 }) } // the way down begins at 0 and is fastest at .27
+      const p = this.phase, up = clamp((Math.atan(climb) * 180) / Math.PI, -30, 40) * 0.7 + 5 * soft(6, 4, fast) + this.brake * 52
       const air = flying({ phase: p, amp: this.amp, up, bank: -this.bank, brake: this.brake }), k = soft(0, 0.3, this.t); pose = k < 1 ? { ...air, lean: mix(27, air.lean, k), legs: [mix(-0.1, air.legs[0], k), mix(-0.42, air.legs[1], k)], toes: mix(-60, air.toes, k) } : air
       world = chain(shift([P.x, P.y - 0.05 * this.amp * Math.cos(p * 2 * Math.PI) * SIZE, P.z]), turn('y', (this.heading * 180) / Math.PI), grow(SIZE)); this.at.copy(P)
       if (this.gone0 >= f.all - 0.005) { this.state = 'down'; this.t = 0; this.spot = 0; this.from = 0; this.faces = Math.abs(near0(this.heading - (base * Math.PI) / 180)) < Math.PI / 2 ? 0 : 180; this.seen = -9 }

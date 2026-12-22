@@ -118,7 +118,10 @@ const awake = (): boolean => !!ctx && !asleep.paused && !asleep.hidden && (ctx.s
 const onStage = {
   pass: n => ['shutter', { n }],
   fail: () => ['shutter', { yes: false }],
-  lit: () => ['floor', {}],
+  /** the program runs */
+  run: () => ['run', {}],
+  /** the answer turns solid. The house itself lights up a moment later, and that is the big one */
+  lit: () => ['solid', { n: 4 }],
   dial: n => ['dial', { n }],
   open: () => ['hang', {}],
   moth: () => ['hatch', {}],
@@ -129,6 +132,12 @@ const onStage = {
 } satisfies Record<string, (n?: number) => [EffectName, EffectOptions]>
 
 export type StageSound = keyof typeof onStage
+/** One thing that was asked for. */
+export type Cue =
+  | { play: EffectName; options: EffectOptions }
+  | { music: Scene; options: MusicOptions }
+  | { flow: FlowName; options: FlowOptions }
+  | { weather: readonly [wind: number, sea?: number] }
 
 export const sound = {
   /**
@@ -174,6 +183,7 @@ export const sound = {
       // What is left out may also be spelled out as undefined.
       const said = Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined))
       asked = { scene, options: { ...asked?.options, round: undefined, ...said } }
+      sound.tap?.({ music: scene, options })
       if (ctx) engine?.music(scene, options, ctx.currentTime)
     })
   },
@@ -181,22 +191,24 @@ export const sound = {
   /** Something happened. See `EffectOptions` for what each one listens to. `at`: where, for whoever has a place in the world. */
   play(name: EffectName, options: Noise = {}): void {
     safely(() => {
-      if (!awake()) return
-      const { at, ...o } = options, here = at && placed(at)
-      if (here === null) return
-      engine?.play(name, here ? { ...here, ...o, gain: (here.gain ?? 1) * (o.gain ?? 1) } : o, ctx!.currentTime)
+      const here = placed(name, options); if (!here) return
+      sound.tap?.({ play: name, options: here })
+      if (awake()) engine?.play(name, here, ctx!.currentTime)
     })
   },
 
   /** Something goes on. Say in every picture how fast; it ends by itself when you stop. */
   flow(name: FlowName, options: FlowOptions): void {
-    safely(() => { if (awake()) engine?.flow(name, options, ctx!.currentTime) })
+    safely(() => { sound.tap?.({ flow: name, options }); if (awake()) engine?.flow(name, options, ctx!.currentTime) })
   },
 
   /** The wind and the water as they look right now, as often as you like. See `Air.feel`. */
   weather(wind: number, sea?: number): void {
-    safely(() => { if (awake()) engine?.feel(wind, sea, ctx!.currentTime) })
+    safely(() => { sound.tap?.({ weather: [wind, sea] }); if (awake()) engine?.feel(wind, sea, ctx!.currentTime) })
   },
+
+  /** Whoever wants to know everything that is asked for, also where there is no sound card: the tools that check the timing and film with sound. */
+  tap: null as ((cue: Cue) => void) | null,
 
   /** From where we listen to things that have a place. */
   listen(ear: Ear | null): void {
