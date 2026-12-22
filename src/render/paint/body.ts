@@ -41,11 +41,11 @@ void main() {
     reach: how far the lamp of the black can still sink before no light gets here (less than 0: none does). shut: 1 in a closed crease. rest: its place in the resting body. R: how round it is here, in metres. dots: how many of the screen a metre has. less: how much less black it wants. seed: the number of its thing */
 const SKIN = 'struct Skin { vec3 N, key, toUs, rest; vec2 paper; float reach, shut, R, dots, less, seed; int way; };\n'
 /** How the black is drawn if a body doesn't bring its own code. Any measure will do, only the place where it turns 0 counts: more than 0 is black. The angles are people C's (characters-ink.md, step 5).
-    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 9: never black (hands) */
+    aInk 0: one calm sweep, and in one place the brush lifts off in seven strokes of which no two are alike (round bodies). 1: calm (heads, hats). 2: calm and a little less (wings, small things). 3: a limb, its border swings in one long S. 4: cloth, a longer S and its real folds. 8: it shines by itself (the glass of a lantern). 9: never black (hands) */
 export const BLACK = /* glsl */ `
 float stroke(float along, float s, float at, float wide, float far) { float k = 1. - s / far; return k <= 0. ? k * .1 : wide * pow(k, .75) - abs(along - at - .10 * s * s / far); }
 float blackAt(Skin k) {
-  if (k.way == 9) return -1.;
+  if (k.way > 7) return -1.;
   vec3 F = normalize(k.toUs - k.key * dot(k.toUs, k.key)); float rho = acos(clamp(-dot(k.N, k.key), -1., 1.)), phi = atan(dot(k.N, cross(k.key, F)), dot(k.N, F)), y = k.rest.y + k.seed * .13; // rho: how far from the darkest point, phi: round it, 0 is the side that faces us
   float skin = (-k.reach - .22 - k.less) * 1.2; // what the skin itself knows: here no light can get to
   float edge = k.way == 1 ? 1.12 : k.way == 2 ? 1.08 : k.way == 3 ? 1.32 + .34 * sin(y * 17.) : k.way == 4 ? 1.32 + .34 * sin(y * 7.5 - 2.05) + .08 * sin(y * 19.) : 1.24 + .05 * sin(phi * 2. + .7), d = edge - k.less - rho;
@@ -86,6 +86,7 @@ void main() {
   float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
   o.L = uWarm * mix(mix(vec3(.10, .07, .07), vec3(.56, .52, .50), s1), vec3(.98), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
   o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, soft(N) * 1.25, o.held);
+  if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
 
   // ---- the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
