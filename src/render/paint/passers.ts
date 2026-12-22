@@ -77,12 +77,12 @@ export class Passers {
     const all: Pair[] = []
     for (const who of this.here) {
       const mine: Pair[] = [], y = who.feet.y, s = who.s; let sum = 0.12
-      const light = (l: Vector4, i: number): void => {
+      const light = (l: Vector4, i: number, end = 1): void => {
         const d = Math.hypot(l.x - who.feet.x, l.y - y, l.z - who.feet.z), w = l.w * l.w, e = 1 - (d * d) / (w * 3.6); if (e <= 0 || l.y < y + 0.4) return
-        const hand = i === LAMPS, g = Math.max(0, 1 - d / l.w), f = hand ? (1.16 * g * g * (3 - 2 * g)) / (1 + d * d * 0.16) : (e * e) / (1 + (d * d) / (w * 0.145)) * (0.82 * (l.y - y) / d + 0.18)
+        const hand = i === LAMPS, g = Math.max(0, 1 - d / l.w), f = hand ? (1.16 * g * g * (3 - 2 * g)) / (1 + d * d * 0.16) : end * (e * e) / (1 + (d * d) / (w * 0.145)) * (0.82 * (l.y - y) / d + 0.18)
         sum += f; const own = hand && who.own; mine.push({ who, lamp: i, at: own ? own.at : who.at, r: own ? own.r : who.r, weight: f, strong: 1, most: own ? own.strong ?? 1 : 1 })
       }
-      for (let i = 0; i < n; i++) if (s >= only[i]!.x && s <= only[i]!.y) light(lamps[i]!, i)
+      for (let i = 0; i < n; i++) { const t = Math.min(1, Math.min(s - only[i]!.x, only[i]!.y - s) / 1.9); if (t > 0) light(lamps[i]!, i, t * t * (3 - 2 * t)) } // the same soft end as in light.ts
       if (lantern.w > 0.02) light(lantern, LAMPS)
       mine.sort((a, b) => b.weight - a.weight); const third = mine[who.own ? 3 : 2]?.weight ?? 0
       mine.length = Math.min(mine.length, who.own ? 3 : 2)
