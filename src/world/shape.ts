@@ -177,7 +177,7 @@ const middle = (s: { x0: number; x1: number }): number => (s.x0 + s.x1) / 2
  * Rows are one-way ledges you can jump up through, so only two things matter:
  * no step up is higher than a jump, and every gap can be crossed.
  */
-function stand(shape: Shape, board: Board, at: number): Block[] {
+export function stand(shape: Shape, board: Board, at: number): Block[] {
   const rise = board.to.y - board.from.y
   const width = board.x1 - board.x0
   const blocks: Block[] = []
@@ -266,6 +266,9 @@ export function climbable(blocks: readonly Block[], board: Board): boolean {
   }
   return false
 }
+
+/** Any word will do, and nobody has said one yet: as many empty places as it has letters so far. */
+export const places = (word: string): Shape => ({ kind: 'text', rows: [[...(word || ' ')].map(c => ({ text: word && c === ' ' ? ' ' : '' }))] })
 
 /** How big a letter of the code font is written on a block, and how wide one is then. */
 export const sizeOn = (b: Block): number => Math.min((b.h * 0.94) / 0.95, ((b.w - 2 * Math.min(0.035, b.w * 0.04)) * 0.94) / (Math.max(1, [...b.cell.text].length) * 0.62))

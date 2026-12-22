@@ -333,10 +333,16 @@ export class World {
     if (!all[n]) { all[n] = new Answer(this, i, n, this.sheet, this.ink.glyphs); this.scene.add(all[n]!.group) }
     return all[n]!
   }
-  /** The sign with the code on it, while somebody works on a program (null otherwise), and where it hangs. */
+  /** The sign with the code on it, while somebody works on a program (null otherwise), where it hangs, and the answer that hangs small under it. */
   sign: Sign | null = null
   easel: Easel | null = null
-  hang(face: Face | null): Sign | null { this.sign?.dispose(); return (this.sign = face && this.paint ? new Sign(this, face) : null) }
+  private says: Answer | null = null
+  hang(face: Face | null, answer: Answer | null = null): Sign | null {
+    this.sign?.dispose(); this.sign = face && this.paint ? new Sign(this, face) : null
+    if (!this.sign) answer = null
+    if (this.says !== answer) this.says?.hang(null)
+    this.says = answer; return this.sign
+  }
   /** How far out the front of a building comes at this spot, in metres from its wall, or null when there is nothing to hold on to (or something sticks out too far). */
   wall(i: number, x: number, y: number): number | null {
     const l = this.lot(i), p = this.places[i], at = this.out(l, x, y, 3), to = this.out(l, x, y, 2)
@@ -409,15 +415,19 @@ export class World {
     const l = this.lot(i), v = lens.view
     out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
   }
-  private hoist = { now: 1, to: 1 }
+  /** 0: the sign hangs there. 1: it's just above the close picture. From there it goes on up until no picture shows it any more */
+  private hoist = { now: GONE, to: 1 }
   /** Bring the sign down in front of the camera, or haul it up again. */
   haul(up: boolean): void { this.hoist.to = up ? 1 : 0 }
   private rigging(dt: number): void {
-    const h = this.hoist, way = h.to - h.now, s = this.shot
-    h.now += Math.sign(way) * Math.min(Math.abs(way), dt / (h.to ? 0.55 : 0.7))
-    if (s.k === 'stage' && s.view !== 'house') { const l = this.lot(s.lot), e = easelOf(this.lensOf(s), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
+    const h = this.hoist, s = this.shot
+    h.now = h.to ? Math.min(GONE, h.now + dt / 0.55) : Math.max(0, Math.min(1, h.now) - dt / 0.7)
+    if (s.k === 'stage') { const l = this.lot(s.lot), e = easelOf(this.lensOf({ ...s, view: undefined }), this.frame); this.easel = { at: this.out(l, ...e.at), yaw: yawAt(l.s) + e.turn, m: e.m, up: 1 } }
     if (this.easel) this.easel.up = h.to ? h.now * h.now : 1 - ease(1 - h.now)
-    if (s.k !== 'stage' && h.now >= 1) this.easel = null
+    if (s.k !== 'stage' && h.now >= GONE) this.easel = null
+    if (!this.sign) return
+    this.sign.group.visible = !!this.easel && h.now < GONE
+    if (this.easel) { this.sign.place(this.easel, dt); this.says?.hang(this.sign.peg) }
   }
   /** The point so many metres in front of the camera that lies under this spot of the page. */
   before(x: number, y: number, metres: number): V3 {
@@ -638,6 +648,6 @@ export class World {
 }
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
-const RAY = new Raycaster()
+const RAY = new Raycaster(), GONE = 2.4
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
 const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3(), SHOWN = new Vector3(), FLAME = new Vector3(), GLOW = new Vector3()

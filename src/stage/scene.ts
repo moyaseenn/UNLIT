@@ -8,7 +8,7 @@ import type { Broken, Night, Ran, Test } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
-import { shapeOf, type Shape } from '../world/shape'
+import { places, shapeOf, type Shape } from '../world/shape'
 import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
@@ -345,6 +345,7 @@ export class Scene {
 
   /** What the building should show on a night. */
   goal(i: number): Shape | null {
+    if (this.spec.any) return places(this.stage.editor.filled[0] ?? '') // any word will do: an empty lantern for every letter that is written
     const c = this.spec.task.checks[i]
     return !c || c.want === undefined ? null : shapeOf(c.want, this.printed)
   }
@@ -353,7 +354,7 @@ export class Scene {
   lanterns(i: number): void {
     this.night = i
     this.hang(this.spec.task.checks[i])
-    this.host.board.want(this.spec.any ? shapeOf('     ', true) : this.goal(i))
+    this.host.board.want(this.goal(i))
     this.stage.nights.now(i)
   }
 

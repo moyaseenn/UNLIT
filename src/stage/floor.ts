@@ -203,6 +203,7 @@ export class Floor extends Desk {
     stage.regrow()
     // What Glim said about the last run stays up while you act on it.
     if (stage.glim.up) s.glimAgain()
+    if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
     this.moments = []
