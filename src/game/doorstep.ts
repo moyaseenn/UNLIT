@@ -107,10 +107,11 @@ export class Doorstep {
       // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); await Promise.race([g.wait(1.9), run])
+      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(1.9), run])
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
     if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    await g.postcards.send(plan.id, !away())
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
     await g.until(() => Math.abs(b.x - l.s) > 24 || !o || !w.folk.includes(o)); off()
