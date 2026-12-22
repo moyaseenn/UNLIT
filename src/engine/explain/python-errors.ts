@@ -325,6 +325,7 @@ const ROWS: Row[] = [
     return name ? { say: `${k.L} has nothing on the right of \`=\`, so there is no value to save as \`${name}\`.`, more: 'A text that starts empty is `""`, a number that starts from nothing is `0`, and an empty list is `[]`.', fix: 'coins = 0' } : undefined
   }],
   [/^SyntaxError$/, /invalid syntax/, 'bare-word', k => bareWords(k)],
+  [/^SyntaxError$/, /invalid syntax/, 'empty-jar', k => besides(k)],
   [/^SyntaxError$/, /invalid syntax/, 'crossed-sign', k => {
     const row = noText(k.row), sign = /=>|=<|=!|<>|!==|===/.exec(row)?.[0]
     if (sign) return { say: `${k.L} has \`${sign}\` in it. The sign I know is \`${SIGN[sign]}\`.`, more: ['In signs like `>=`, `<=` and `!=` the `=` stands last.', 'The `=` stands last.'] }
@@ -559,7 +560,11 @@ const ROWS: Row[] = [
 ]
 
 /** Two values in one pair of brackets, and no mark between them. */
-const touching = (k: Look, code: string): Told => ({ say: [`On line ${k.line} two things stand side by side with nothing between them, \`${short(code, 30)}\`.`, `On line ${k.line} two things stand side by side with nothing between them.`], more: 'Things in brackets need a `,` between them. To join two texts, use `+`.', fix: 'print("Tea for", guest)' })
+const touching = (k: Look, code: string): Told => {
+  // where the way asks something, a comma would only hide what is missing
+  const right = noText(k.answer), asks = /[<>]|[=!]=/.test(right) && !right.includes(',')
+  return { say: [`On line ${k.line} two things stand side by side with nothing between them, \`${short(code, 30)}\`.`, `On line ${k.line} two things stand side by side with nothing between them.`], ...(asks ? { more: ['A sign that asks goes in between, like `<` or `==`.', 'A sign that asks goes in between, like `<`.', 'A sign goes in between that says what to do with the two.'], fix: 'print(n < 5)' } : { more: 'Things in brackets need a `,` between them. To join two texts, use `+`.', fix: 'print("Tea for", guest)' }) }
+}
 
 /** `print(Good evening)`, `boat = SOUP BOAT`: a whole sentence without quotes. */
 function bareWords(k: Look): Told | undefined {
@@ -629,6 +634,14 @@ function sideways(k: Look): Told | undefined {
   const [, name, value] = /^\s*=?\s*([A-Za-z_]\w*)\s+(["'].*["']|-?\d+(?:\.\d+)?)\s*$/.exec(k.row) ?? []
   if (!name || WORD.test(name) || BUILTIN.test(name) || !/(?<![=!<>])=(?!=)/.test(k.answer)) return undefined
   return { span: undefined, say: `On line ${k.line} \`${name}\` and ${tick(short(value!, 20))} have no \`=\` between them.`, more: 'The `=` puts what is on its right under the name on its left.', fix: name === 'pet' ? 'cat = "Milo"' : 'pet = "Milo"' }
+}
+
+/** `pile = crates 2`: two values side by side, and nobody says what to do with them. */
+function besides(k: Look): Told | undefined {
+  const right = /^\s*(?:[A-Za-z_][\w.]*\s*=(?!=)|return\b)\s*(.+)$/.exec(noText(k.row))?.[1]
+  const [, a = '', b = ''] = /(?:^|[\s(+\-*/%])([A-Za-z_]\w*|\d+(?:\.\d+)?)\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)(?=\s*(?:$|[)+\-*/%]))/.exec(right ?? '') ?? []
+  if (!a || [a, b].some(w => WORD.test(w) || w === 'x' || w in SPOKEN)) return undefined
+  return { say: `On line ${k.line} \`${a}\` and \`${b}\` stand side by side, and nothing says what to do with them.`, more: ['A sign goes in between. `*` is for times, `+` for more and `-` for less.', 'A sign goes in between. `*` is for times and `-` is for less.', 'A sign goes in between. `+` is for more and `-` for less.', 'Something has to stand in between that says what happens with the two.'] }
 }
 
 /** The loop around a line that was at work when the program was stopped: the closest one that can go on for ever. */

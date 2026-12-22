@@ -271,7 +271,10 @@ const inBrackets: Rule = k => {
 const marks: Rule = k => {
   const i = firstRow(k), flat = (s: string) => s.replace(/[^\p{L}\d\n]+/gu, '')
   if (!texts(k) || k.g.length !== k.w.length || i < 0 || flat(k.got) !== flat(k.want) || !flat(k.got)) return undefined
-  const p = part(k.g[i]!, k.w[i]!)
+  const p = part(k.g[i]!, k.w[i]!), said = (s: string) => s.replace(/"/g, '')
+  // The quotes that everybody can see are the ones people forget: "LAST CALL" and LAST CALL look the same when somebody says it.
+  if (k.g[i] === said(k.w[i]!)) return finding(k, 'half-quote', [`${k.came(i)} ${printed(k.g[i]!)}. On the sign those words have quote marks round them.`], 'The outer quotes stay down here. For the sign, `\\"` goes in front of the words and behind them.', { row: i, col: p.col, ...(k.c.lang === 'python' && { fix: 'print("\\"HI\\"")' }) })
+  if (k.w[i] === said(k.g[i]!)) return finding(k, 'half-quote', [`${k.came(i)} ${printed(k.g[i]!)}. The sign has no quote marks on it.`], ['One pair of quotes round the words is enough. Those stay down here.'], { row: i, col: p.col })
   // A minus or a point inside a number is more than a mark.
   if (/\d$/.test(p.before) && /^\d/.test(p.after) && /[.]/.test(p.got + p.want)) return undefined
   const g = k.g[i]!, w = k.w[i]!, from = g.indexOf(w), ends = [g.slice(0, from), g.slice(from + w.length)].map(t => t.trim())
