@@ -3,7 +3,7 @@
 import { type Mark } from './flesh'
 
 /** the ways a part of an animal can be black */
-export const INK = { body: 0, head: 1, wing: 2, small: 3, never: 9 }
+export const INK = { body: 0, head: 1, wing: 2, small: 3, /** it shines by itself */ shines: 8, never: 9, /** never black, and the light ends softly on it */ face: 10 }
 /** how fat the line round a thing is, as the pen counts it (WEIGHT in render/paint/ink.ts): full against the sky, thin where a thing lies on the body it belongs to */
 export const LINE: Record<'none' | 'hair' | 'thin' | 'soft' | 'full' | 'fat', Mark['line']> = { none: 0, hair: 1, thin: 2, soft: 3, full: 4, fat: 5 }
 
@@ -12,7 +12,7 @@ export const BLACK = /* glsl */ `
 /** One stroke of a brush that lifts off: where it sits along the edge, how wide it starts, how far it reaches. All of it as angles on the round body. */
 float stroke(float along, float s, float at, float wide, float far) { float k = 1. - s / far, off = abs(along - at - .10 * s * s / far); return k <= 0. ? far - s - off : wide * pow(k, .75) - off; }
 float blackAt(Skin k) {
-  if (k.way == 9) return -1.;
+  if (k.way > 7) return -1.;
   vec3 F = normalize(k.toUs - k.key * dot(k.toUs, k.key)); float rho = acos(clamp(-dot(k.N, k.key), -1., 1.)), phi = atan(dot(k.N, cross(k.key, F)), dot(k.N, F));
   if (k.way == 1) return 1.02 - k.less - rho + .05 * sin(phi * 2.); // a head: calm
   if (k.way > 1) return 1.08 - k.less - rho;                          // wings, legs, beak: calm

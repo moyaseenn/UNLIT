@@ -48,7 +48,7 @@ function wrap(from: V2, l: V3, middle: V2, far: number, way: number): V3 {
 
 /** The skin at rest, hung on bones `first` to `first + HAND - 1`. Gives back where every bone sits (Body needs it for its light). thing: with a half it grows out of the sleeve */
 export function hand(f: Flesh, h: Hand, first: number, thing: number, paper: HandPaper, fine = 8): V3[] {
-  const home = homeOf(h), size = h.size ?? 1, joints: V3[] = Array.from({ length: HAND }, () => [0, 0, 0]), mark = (b: number, round: number): Mark => ({ bone: first + b, thing, line: LINE.soft, round: round * size, ink: INK.never })
+  const home = homeOf(h), size = h.size ?? 1, joints: V3[] = Array.from({ length: HAND }, () => [0, 0, 0]), mark = (b: number, round: number): Mark => ({ bone: first + b, thing, line: LINE.soft, round: round * size, ink: INK.face })
   /** how the hand faces as one round shape. The palm and the roots of the fingers are lit like this, so a finger grows out without a step */
   const whole = (p: V3): V3 => unit([p[0] / 0.042 ** 2, (p[1] - 0.028) / 0.075 ** 2, p[2] / 0.0185 ** 2])
   /** flat: how much a ring is lit like the whole hand, the rest like the tube it is */
