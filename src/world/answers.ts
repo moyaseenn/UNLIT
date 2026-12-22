@@ -12,7 +12,7 @@ import { Lanterns, type Box } from './lanterns'
 import { boardOf, type Climb } from './lot'
 import type { V3 } from './pen'
 import { bridge, DEEP, hoist, ladder, OUT, poles, rack, rimOf, strings, type Look, type Row, type Wall } from './rack'
-import { hung, layout, places, stand, type Block, type Shape } from './shape'
+import { broken, hung, layout, places, type Block, type Cell, type Shape } from './shape'
 import { yawAt, type Lot } from './strip'
 import type { World } from './world'
 
@@ -87,6 +87,9 @@ export class Answer implements StageBoard {
     this.follow()
   }
   private follow(): void { const g = this.small?.group, p = this.peg; if (g && p) { g.position.set(...p.at); g.rotation.set(0, p.yaw, 0); g.scale.setScalar(this.scale); g.translateZ(-OUT * this.scale); g.updateMatrixWorld(true) } }
+  private free = false
+  /** Any word will do here, so its places are there before anybody has opened the program. */
+  invite(): void { if (!this.free) { this.free = true; this.draw() } }
   private flown = false
   /** It was right: now the house says it, in this many seconds from the first letter to the last. */
   fly(seconds = SPREAD): void { this.flown = true; this.since = 0; this.draw(seconds) }
@@ -94,14 +97,16 @@ export class Answer implements StageBoard {
   // ---- where things are
   private place(s: Shape): Block[] {
     const B = boardOf(this.climb, this.flip); if (!this.any) return layout(s, B)
-    // under the plank that is always there, whatever the word is
-    return stand(s, { ...B, x0: B.x0 + 0.36, x1: B.x1 - 0.36 }, 0.5).map(b => ({ ...b, h: Math.min(b.h, 1.22), y: this.rod + Math.min(b.h, 1.22) / 2 }))
+    // under the plank that is always there, as big as it goes: a long sentence gets two or three lines
+    const { lines, w, h } = broken(s.rows, B.x1 - B.x0 - 0.74, n => Math.min(1.22, (UNDER / n) * 0.92)), high = Math.min(UNDER, lines.length * h * 1.09)
+    return lines.flatMap((line, k) => Array.from({ length: line.to - line.from }, (_, c): Block => ({
+      row: line.row, col: line.from + c, cell: s.rows[line.row]![line.from + c]!, x: (B.x0 + B.x1 - (line.to - line.from) * w) / 2 + c * w, y: this.top - 0.24 - (UNDER - high) / 2 - k * h * 1.09, w, h,
+    })))
   }
   /** Any word will do: there are only places for letters. */
-  private get any(): boolean { const g = this.goal; return g?.kind === 'text' && g.rows.some(r => r.some(c => c.text === '')) }
-  /** how high that plank lies, and the rod under it */
+  private get any(): boolean { const g = this.goal; return this.free || (g?.kind === 'text' && g.rows.some(r => r.some(c => c.text === ''))) }
+  /** how high that plank lies */
   private get top(): number { const B = boardOf(this.climb, this.flip); return (B.from.y + B.to.y) / 2 }
-  private get rod(): number { return this.top - 0.9 }
   /** What was said has lanterns of its own, as many as it needs: any word would do, or it is longer than there is wall beside the goal. */
   private get own(): boolean {
     const g = this.goal, t = this.told; if (!g || !t) return false
@@ -162,13 +167,16 @@ export class Answer implements StageBoard {
   /** Which lanterns that makes, and what can be read on them. right: how a letter looks that is right. */
   private boxes(all: Block[], right: Look, goal: Look = 'blank'): Box[] {
     const text = (this.told ?? this.goal)?.kind === 'text', many = all.filter(b => b.cell.text !== ' ').length > MANY, out: Box[] = []; let last: { col: number; box: Box } | null = null
+    const fits = (c: Cell, g?: Cell): boolean => this.any || !this.goal || (!!g && g.text === c.text && !g.off === !c.off && g.tag === c.tag)
+    // Beside something wrong the rest of the goal says nothing, or the two would be read as one word.
+    const rest: Look = !this.lit && this.told?.rows.some((r, i) => r.some((c, k) => !fits(c, this.goal?.rows[i]?.[k]))) ? 'blank' : goal
     for (const b of all) {
       if (b.cell.text === ' ') continue
-      const g = this.goal?.rows[b.row]?.[b.col], said = this.told?.rows[b.row]?.[b.col] === b.cell, same = this.any || !this.goal || (!!g && g.text === b.cell.text && !g.off === !b.cell.off && g.tag === b.cell.tag)
-      const look: Look = right === 'blank' ? 'blank' : b.cell.off || !(said || this.lit) ? goal : this.lit || same ? right : 'wrong'
+      const said = this.told?.rows[b.row]?.[b.col] === b.cell
+      const look: Look = right === 'blank' ? 'blank' : b.cell.off ? goal : !(said || this.lit) ? rest : this.lit || fits(b.cell, this.goal?.rows[b.row]?.[b.col]) ? right : 'wrong'
       const gap = Math.min(0.03, b.w * 0.05), w = b.w - 2 * gap, rim = rimOf(w, b.h), cols = Math.max(1, [...b.cell.text].length), size = Math.min((b.h - 2 * rim) * (b.cell.tag ? 0.78 : 0.99), (w - 2 * rim - 0.02) / (cols * 0.6))
       const words = look === 'blank' && !b.ride ? [] : [{ text: b.cell.text, x: 0, y: -size * 0.35 + (b.cell.tag ? b.h * 0.1 : 0), size }, ...(b.cell.tag ? [{ text: b.cell.tag, x: 0, y: -b.h / 2 + rim + b.h * 0.04, size: size * 0.42 }] : [])]
-      if (many && last && last.box.row === b.row && (!text || last.col === b.col - 1) && last.box.look === look) { // one long lantern for the whole word
+      if (many && last && last.box.row === b.row && Math.abs(last.box.y - b.y + b.h / 2) < 0.01 && (!text || last.col === b.col - 1) && last.box.look === look) { // one long lantern for the whole word
         const o = last.box, x0 = o.x - o.w / 2, x1 = b.x + b.w - gap, x = (x0 + x1) / 2; for (const q of o.words) q.x += o.x - x; for (const q of words) o.words.push({ ...q, x: b.x + b.w / 2 - x }); o.x = x; o.w = x1 - x0; last.col = b.col; continue
       }
       const box: Box = { row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w, h: b.h, look, words, fixed: !!b.ride }; out.push(box); last = { col: b.col, box }
@@ -198,7 +206,7 @@ export class Answer implements StageBoard {
   private hold(all: Block[]): void {
     const foot = this.climb === 0 || this.climb === 3 ? boardOf(this.climb, this.flip).from.y : null, wall: Wall = (x, y) => this.w.wall(this.i, x, y), rides = all.filter(b => b.ride), tall = all.filter(b => b.cell.lift !== undefined), rows = rowsOf(all.filter(b => !b.ride && b.cell.lift === undefined))
     const row = (b: Block): Row => ({ x0: b.x, x1: b.x + b.w, y: b.y, h: b.h })
-    if (this.any) { const B = boardOf(this.climb, this.flip); this.big.hold('any', put => bridge(put, B.x0, B.x1, this.top, this.rod, foot ?? B.from.y)); return }
+    if (this.any) { const B = boardOf(this.climb, this.flip), rods = rows.map(r => r.y - r.h / 2); this.big.hold('any' + rods.map(y => y.toFixed(2)).join(), put => bridge(put, B.x0, B.x1, this.top, rods, foot ?? B.from.y)); return }
     this.big.hold(all.length ? JSON.stringify([rows, rides.map(b => [row(b), b.ride]), tall.map(row)]) : '', put => {
       if (rows.length) rack(put, rows, foot, wall)
       rides.forEach((b, i) => hoist(put, 'h' + i, row(b), b.ride!.y, foot, wall))
@@ -223,9 +231,11 @@ export class Answer implements StageBoard {
 const P = new Vector3()
 /** The small ones: how far the first row hangs below the beam, and how high a letter's lantern is when it is 1 wide. */
 const HOOK = 0.34, TALL = 1.3
-/** The rows a rod has to go through. */
+/** the room for letters between the plank and the ground, where any word will do */
+const UNDER = 1.36
+/** The lines a rod has to go through. (A long row can have two or three.) */
 function rowsOf(all: Block[]): Row[] {
-  const rows = new Map<number, Row>()
-  for (const b of all) { const r = rows.get(b.row); if (r) { r.x0 = Math.min(r.x0, b.x); r.x1 = Math.max(r.x1, b.x + b.w); r.h = Math.max(r.h, b.h) } else rows.set(b.row, { x0: b.x, x1: b.x + b.w, y: b.y, h: b.h }) }
+  const rows = new Map<string, Row>()
+  for (const b of all) { if (b.cell.text === ' ') continue; const key = `${b.row},${b.y.toFixed(3)}`, r = rows.get(key); if (r) { r.x0 = Math.min(r.x0, b.x); r.x1 = Math.max(r.x1, b.x + b.w); r.h = Math.max(r.h, b.h) } else rows.set(key, { x0: b.x, x1: b.x + b.w, y: b.y, h: b.h }) }
   return [...rows.values()]
 }

@@ -179,6 +179,7 @@ export class Game {
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
   private hang(i: number): void {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
+    places.get(id)?.floors.forEach((f, n) => { if (typeof f.task === 'object' && f.task.any) w.answer(i, n as Climb).invite() })
     for (let n = 0; n < level; n++) {
       if (this.writing?.i === i && this.writing.climb === n) continue
       const wall = w.answer(i, n as Climb), a = said[n]; if (a && !(wall.lit && wall.shown)) wall.keep(a); steps(wall, String(n + 1))
