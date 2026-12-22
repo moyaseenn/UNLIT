@@ -104,7 +104,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     if (up || stage.glim.up) voice.hide() // one after the other: whoever talks now has the paper, and it doesn't come back afterwards
     if (up) owner.pose = 'talk'; else if (owner.pose === 'talk') owner.pose = 'idle'
   })
-  const hold = (e: MouseEvent): void => { if ((e.target as Element).closest?.('.cm-editor, input, textarea')) return; e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus() }
+  const hold = (e: MouseEvent): void => { if ((e.target as Element).closest?.('.cm-editor, input, textarea')) return; e.preventDefault(); if (!/\b(fixed|resting)\b/.test(stage.code.className) && !stage.editor.view.hasFocus) stage.editor.focus() }
   const hurry = (e: KeyboardEvent): void => { if (e.key === ' ' && stage.code.classList.contains('fixed')) quick = true }
   addEventListener('mousedown', hold, true); addEventListener('keydown', hurry, true)
   let how: 'done' | 'left' = 'left'
