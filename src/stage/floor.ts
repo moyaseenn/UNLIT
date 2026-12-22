@@ -150,6 +150,7 @@ export class Floor extends Desk {
     stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
     if (o.kind === 'toy') e.holes(rollers(o.code, starts(o.code))) // its dials come down with the sign
+    stage.regrow() // the board was measured with the program of the floor before still on it: with more lines than here, Glim and his line hung one line too high
     stage.code.classList.add('fixed')
     await s.lower()
     await this.unfold(spec.folder)
