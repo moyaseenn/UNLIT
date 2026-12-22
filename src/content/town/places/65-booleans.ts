@@ -30,7 +30,7 @@ export const place: Place = {
         wrong: [
           { code: 'print(weight < 20)\nprint(age > 10)', slip: 'forgets the ones exactly on the line, and there he stands' },
           { code: 'print(weight =< 20)\nprint(age => 10)', slip: 'has the `=` in front, and I only know it at the end' },
-          { code: 'print(weight >= 20)\nprint(age <= 10)', slip: 'has both signs the wrong way round, so he only takes anvils' },
+          { code: 'print(weight >= 20)\nprint(age <= 10)', slip: 'has both marks the wrong way round, so he only takes anvils' },
         ],
         fills: [
           [['<', ''], 'says no to exactly 20, and exactly 20 is allowed'],
@@ -43,8 +43,8 @@ export const place: Place = {
           [['', '=='], 'only likes somebody who is exactly 10'],
           [['=<', ''], 'has the `=` in front, and I only know it at the end'],
           [['', '=>'], 'has the `=` in front, and I only know it at the end'],
-          [['≤', ''], 'has the sign from school. Mine are two, first `<` and then `=`'],
-          [['', '≥'], 'has the sign from school. Mine are two, first `>` and then `=`'],
+          [['≤', ''], 'has the mark from school. Mine are two, first `<` and then `=`'],
+          [['', '≥'], 'has the mark from school. Mine are two, first `>` and then `=`'],
           [['=', ''], 'has only a `=`, and that one never asks anything'],
           [['', '='], 'has only a `=`, and that one never asks anything'],
         ],
@@ -65,7 +65,7 @@ export const place: Place = {
       tell: ['`<` asks: is the left one smaller? I say `True` or `False`.', '`<=` means less, or the same. `>=` means more, or the same.'],
       scrap: {
         code: 'stairs = 5\nprint(stairs <= 5)\nprint(stairs >= 6)',
-        notes: ['Think of the man with exactly twenty. He is allowed.', 'The open side of the sign looks at the bigger one. The `=` lets the edge in.', 'print(weight <___ 20)\nprint(age >___ 10)'],
+        notes: ['Think of the man with exactly twenty. He is allowed.', 'The open side of `<` looks at the bigger one. The `=` lets the edge in.', 'print(weight <___ 20)\nprint(age >___ 10)'],
       },
       deep: 'A question like `weight <= 20` has only two answers, `True` or `False`. They are values, so they can go on the sign. `<` means smaller than and `>` means bigger than. With a `=` behind it the number on the line itself counts too. Most mistakes happen exactly on that line.',
       done: 'True. He may go. He cried a little.',
@@ -84,7 +84,7 @@ export const place: Place = {
         answers: ['print(flag == "red" or flag == "blue")', 'red = flag == "red"\nblue = flag == "blue"\nprint(red or blue)'],
         wrong: [
           { code: 'print(flag == "red" or "blue")', slip: 'asks only half a question, so the sign says blue' },
-          { code: 'print(flag = "red" or flag = "blue")', slip: 'uses one equals sign, and that one hangs things up' },
+          { code: 'print(flag = "red" or flag = "blue")', slip: 'has only one `=` each time, and that one hangs things up' },
           { code: 'print(flag == "red" and flag == "blue")', slip: 'wants both at once, and no flag can do that' },
           { code: 'print(flag == red or flag == blue)', slip: 'leaves the quotes off, so I look for a lantern called red' },
         ],
@@ -143,7 +143,7 @@ export const place: Place = {
       tell: ['`or` is happy with one yes. `and` wants two.', 'Between two edges I need `and`. Outside of them, `or`.'],
       scrap: {
         code: 'age = 8\nprint(age >= 6 and age <= 12)\nprint(age < 6 or age > 12)',
-        notes: ['It has to be past one edge and not yet at the other. Both.', 'The second line is the first one turned round. Every sign turns, and the little word too.', 'print(hour >= ___ and hour < ___)\nprint(hour < ___ or hour >= ___)'],
+        notes: ['It has to be past one edge and not yet at the other. Both.', 'The second line is the first one turned round. Every mark turns, and the little word too.', 'print(hour >= ___ and hour < ___)\nprint(hour < ___ or hour >= ___)'],
       },
       deep: 'Between two edges both things have to be true at once, so `and`. Outside one of them is enough, so `or`. No hour is before nine and after twelve together. Look at the edges too. At 9 he is awake, and at 12 he is gone. So one edge gets the `=`, and the other does not.',
       done: 'True. I am awake. I knew it.',

@@ -1,6 +1,6 @@
 /**
- * A question of Glim's that you answer by typing. A slip of paper lies under the
- * code, you write on it and press Enter. Who has the right thing in mind is right,
+ * A question of Glim's that you answer by typing. A slip of paper hangs on the
+ * question, you write on it and press Enter. Who has the right thing in mind is right,
  * and the paper shows beside it how it is really written, with a word about that
  * the first time. If it was something else, the paper says what it really is, Glim
  * says why wherever one can see how somebody gets there, and the program shows it.
@@ -42,10 +42,10 @@ export interface Paper {
 
 export function paper(s: Scene, question: string, rows = 1): Paper {
   const { stage } = s, size = ticketSize(stage) * 1.12
-  const at = s.asks(question, size * (0.9 + 1.3 * rows), size * 7)
+  s.glim(question)
   const el = document.createElement('div')
   el.className = rows > 1 ? 'answer rows' : 'answer'
-  el.style.cssText = `left:${at.x}px;top:${at.y}px;font-size:${size}px`
+  el.style.fontSize = `${size}px`
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   const box = document.createElement('textarea')
   box.rows = rows
@@ -71,6 +71,7 @@ export function paper(s: Scene, question: string, rows = 1): Paper {
   const fit = (): void => { caret(); box.style.width = `${Math.max(5, long() + 1)}ch`; cut() }
   box.addEventListener('input', fit)
   fit()
+  stage.glim.holds(el)
   el.animate([{ transform: 'translateY(14px) rotate(3deg)', opacity: 0 }, { transform: 'rotate(-1deg)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' })
   box.focus()
   return {

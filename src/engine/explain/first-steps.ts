@@ -20,12 +20,9 @@ export const andAdds: Rule = k => {
   if (k.c.lang !== 'python') return undefined
   for (const [i, row] of rows(k).entries()) {
     const [, a, word, b] = /(?:^|\(|=|\b(?:and|or|if|elif|while|return))\s*([A-Za-z_]\w*)\s+(and|or)\s+([A-Za-z_]\w*)\s*(?:<=|>=|<|>|==|!=)/.exec(noText(row)) ?? []
-    const value = (name?: string): string | undefined => k.given.find(g => g.name === name)?.text, one = value(a), two = value(b)
-    if (!a || !b || !one || !two || !isNumber(one) || !isNumber(two)) continue
-    const sum = new RegExp(`\\b(?:${a}\\s*\\+\\s*${b}|${b}\\s*\\+\\s*${a})\\b`).test(k.c.answer ?? '')
-    return sum
-      ? finding(k, 'crossed-sign', `\`${word}\` never adds. Line ${i + 1} only asks about \`${b}\`, and that is \`${two}\` tonight.`, ['Two numbers together need a `+` between them.', 'The two belong together with a `+` between them.'], { line: i + 1, fix: 'print(tea + milk < 9)' })
-      : finding(k, 'wrong-hinge', `Line ${i + 1} only asks about \`${b}\`. \`${a}\` stands there alone, and a number alone counts as a yes.`, [`Each side of \`${word}\` is a whole question, with a sign in it.`], { line: i + 1, fix: word === 'and' ? 'n > 2 and n < 9' : 'n < 2 or n > 9' })
+    const value = (name?: string): string | undefined => k.given.find(g => g.name === name)?.text, two = value(b)
+    if (!a || !b || !two || !isNumber(value(a) ?? '') || !isNumber(two) || !new RegExp(`\\b(?:${a}\\s*\\+\\s*${b}|${b}\\s*\\+\\s*${a})\\b`).test(k.c.answer ?? '')) continue
+    return finding(k, 'crossed-sign', `\`${word}\` never adds. Line ${i + 1} only asks about \`${b}\`, and that is \`${two}\` tonight.`, ['Two numbers together need a `+` between them.', 'The two belong together with a `+` between them.'], { line: i + 1, fix: 'print(tea + milk < 9)' })
   }
   return undefined
 }
@@ -46,17 +43,6 @@ export const within: Rule = k => {
   return undefined
 }
 
-/** `print(left)` where the sign says `now 13`: the word in front is missing. */
-export const half: Rule = k => {
-  const i = signs(k) ? firstRow(k) : -1, got = k.g[i]?.trim(), want = k.w[i]
-  if (!got || !want || !want.endsWith(` ${got}`)) return undefined
-  const word = want.slice(0, -got.length).trim(), at = k.line(i)
-  // `print("YOURS")` where it should be `NOT YOURS`: that is another answer, and no word is missing.
-  if (!at || /["']/.test(rows(k)[at - 1] ?? '')) return undefined
-  if (!/^\p{L}[\p{L} ]*:?$/u.test(word) || k.g.some((g, j) => j < i && g !== k.w[j])) return undefined
-  return finding(k, 'folded-line', `${k.came(i)} ${printed(got)}. The sign has ${tick(word)} in front of it, on the same line.`, ['The word goes in front in its quotes, with a comma behind it.', 'The word goes in front, in its quotes.'], { row: i, fix: 'print("tea", 5)' })
-}
-
 /** `print(passenger, "SAILS ON", boat)` where every one of them has a line of its own. */
 export const separate: Rule = k => {
   if (!signs(k) || k.g.length !== 1 || k.w.length < 2 || k.g[0] !== k.w.join(' ')) return undefined
@@ -64,7 +50,7 @@ export const separate: Rule = k => {
 }
 
 /** Every night is the same, because no line asks for anything that changes. */
-export const unused: Rule = k => {
+export const nothingUsed: Rule = k => {
   if (!signs(k) || !k.given.length || !k.got) return undefined
   const code = rows(k).map(noText), names = k.given.map(g => g.name), left = names.filter(n => !code.some(r => uses(r.replace(new RegExp(`^\\s*${n}\\s*=(?!=)`), ''), n)))
   const all = k.c.report.checks.filter(n => !n.error)

@@ -15,6 +15,7 @@ import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { Sign, type Easel, type Face } from './sign'
 import { haloMesh, Mover, smokeMesh } from './extras'
+import { Title } from './title'
 import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
@@ -37,6 +38,7 @@ import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
+import { Follow, Glide, view, type Spot, type View } from './follow'
 import { easel as easelOf, shotOf, spots, type Frame, type Lens, type ShotKind } from './shot'
 import { sites } from './sites'
 import type { Thing } from './sites/site'
@@ -52,8 +54,9 @@ const REACH = 0.66
 
 export interface Pose { eye: Vector3; look: Vector3; fov: number }
 const pose = (): Pose => ({ eye: new Vector3(), look: new Vector3(), fov: 35 })
-const copy = (a: Pose, b: Pose): void => { a.eye.copy(b.eye); a.look.copy(b.look); a.fov = b.fov }
 const ease = (t: number): number => t * t * (3 - 2 * t)
+/** what the camera did in one picture: its view, where the street's camera was, and how long the picture took */
+interface Seen { now: View; spot: Spot; dt: number }
 const BOARD = new Vector3(), POST = new Vector3()
 /** How far a lamp reaches while it comes on. A real one glows first and then gets bright, all within a quarter of a second, and how bright it is goes with the square of how far it reaches */
 const comesOn = (t: number): number => Math.sqrt(ease(Math.min(1, t)))
@@ -227,7 +230,7 @@ export class World {
   }
 
   constructor(canvas: HTMLCanvasElement) {
-    const ink = (this.ink = new Ink(canvas))
+    const ink = (this.ink = new Ink(canvas)), less = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'); if (less) { this.follow.calm = less.matches; less.addEventListener('change', () => { this.follow.calm = less.matches }) }
     this.solid = ink.worldMaterial(); this.solid.side = FrontSide
     this.sheet = ink.worldMaterial(); this.sheet.side = DoubleSide
     this.scene.add(this.town)
@@ -282,6 +285,7 @@ export class World {
     this.boats?.gone(); this.boats = new Boats(this)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
+    this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this)
     this.ink.freshShadows()
   }
   /** Where the moon hangs for somebody looking from a pose, so far away from them. */
@@ -366,6 +370,10 @@ export class World {
   }
   /** The sign with the code on it, while somebody works on a program (null otherwise), where it hangs, and the answer that hangs small under it. */
   sign: Sign | null = null
+  /** The name of the game on its towers behind the first houses of the quay (title.ts). It hangs so high that its roads of light on the water lie under every picture. */
+  title: Title | null = null
+  /** Papers on a rope in front of us, while there are any (hung.ts): our flame stands in front of them then. */
+  hung: { readonly board: Vector3; readonly open: boolean } | null = null
   easel: Easel | null = null
   private says: Answer | null = null
   hang(face: Face | null, answer: Answer | null = null): Sign | null {
@@ -407,17 +415,22 @@ export class World {
 
   // ---------------------------------------------------------------- camera
   shot: Shot = { k: 'walk' }
-  private from = pose(); private goal = pose(); readonly now = pose()
+  readonly now = pose()
+  /** the camera in the street, and what's still left of the view before (follow.ts) */
+  readonly follow = new Follow(s => this.island.strip.smoothY(s)); private glide = new Glide()
+  private goal = view(); private stood = view(); private stoodFor: Shot | null = null; private cut = true
+  private trail: Seen[] = Array.from({ length: 3 }, () => ({ now: view(), spot: { s: 0, lift: 0, back: 0, near: 0 }, dt: 0 })); private rest: [View, View, View] = [view(), view(), view()]
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0, near: 0 }
   /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
-  also: { s: number; y: number } | null = null
+  get also(): { s: number; y: number } | null { return this.follow.also }
+  set also(who: { s: number; y: number } | null) { this.follow.also = who }
   /** Somebody is wanted on another floor of their house. true: they are on their way (game/doorstep.ts) */
   climbs: ((i: number, climb: Climb) => boolean) | null = null
   /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
-  closer = 0
+  get closer(): number { return this.follow.closer }
+  set closer(k: number) { this.follow.closer = k }
   /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
   readonly led = new Set<Folk>()
   /** a hoist one of them stands on, so that it carries them */
@@ -426,47 +439,42 @@ export class World {
   guest: { x: number; y: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
-  go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
+  go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = this.walk.near = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.follow.put(this.body); for (const q of this.trail) this.follow.at(1, q.spot); this.since = 99; this.cut = true }
 
+  /** The camera's goal is somewhere else from now on. It goes on as fast as it was, and what's missing runs out in so many seconds. */
+  private onward(seconds: number): void {
+    this.cut = seconds < 0.02; this.stoodFor = null
+    this.trail.forEach((q, k) => { const g = this.seen(this.shot, q.spot, this.rest[k]!); for (let i = 0; i < 7; i++) g[i] = q.now[i]! - g[i]! })
+    this.glide.start(this.rest, [this.trail[0]!.dt, this.trail[1]!.dt], seconds)
+  }
+  private step = (dt: number): void => this.follow.tick(dt, this.body, this.ground)
   private aim(dt: number): void {
-    const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
-    // look ahead, and only follow upwards when the feet have really arrived somewhere higher
-    w.lead += (this.body.face * 2.6 - w.lead) * Math.min(1, dt * 1.5)
-    if (this.body.on || this.body.rope || this.body.line) w.anchor = h; else if (h < w.anchor || h > w.anchor + 3.4) w.anchor += (h - w.anchor) * Math.min(1, dt * 6)
-    const to = Math.max(0, w.anchor - 0.6) * 0.96 + (h - w.anchor) * 0.22, k = 6.5
-    w.liftV += ((to - w.lift) * k * k - 2 * k * w.liftV) * dt; w.lift += w.liftV * dt
-    const o = this.also, far = o ? o.s - b.x : 0, high = o ? o.y - g - w.anchor : 0, soft = Math.min(1, dt * 2.4)
-    // both of them in one picture: from under the lower one's feet to over the key that hangs above the upper one's head
-    const lo = Math.min(w.anchor, w.anchor + high) - 1.4, hi = Math.max(w.anchor, w.anchor + high) + 3.3, apart = Math.max(0, Math.min(1, (Math.abs(high) - 2.5) / 3))
-    w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
-    w.down += (apart * ((lo + hi) / 2 - this.rig.aim - w.lift) - w.down) * soft
-    w.back += (apart * Math.max(0, (hi - lo) / 0.62 - this.rig.dist) - w.back) * soft
-    w.near += ((o ? 0 : this.closer) - w.near) * Math.min(1, dt * 1.9)
-    w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
-    const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back, 1 - 0.34 * w.near)
-    else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
-    else copy(p, this.shot.pose)
+    const f = this.follow; f.dist = this.rig.dist; f.aim = this.rig.aim; f.aspect = this.camera.aspect
+    if (this.shot.k !== 'walk' && this.stoodFor === this.shot) { // a program's picture can get another size while we look at it. Then the camera goes there, it isn't just there
+      const g = this.seen(this.shot, this.trail[0]!.spot, this.goal); let off = 0; for (let i = 0; i < 7; i++) off = Math.max(off, Math.abs(g[i]! - this.stood[i]!)); if (off > 0.01) this.onward(Math.max(0.6, this.length - this.since))
+    }
+    const q = dt > 0 ? this.trail.pop()! : this.trail[0]!; if (dt > 0) { this.trail.unshift(q); q.dt = dt }
+    const g = this.seen(this.shot, f.at(this.body.between, q.spot), this.goal), v = q.now
+    this.stood.set(g); this.stoodFor = this.shot; v.set(g); if (!this.cut) this.glide.add(dt, v)
+    if (this.cut) { this.cut = false; for (const o of this.trail) if (o !== q) { o.now.set(v); Object.assign(o.spot, q.spot); o.dt = dt } }
     this.since += dt
-    const t = ease(Math.min(1, this.since / this.length))
-    this.now.eye.lerpVectors(this.from.eye, p.eye, t); this.now.look.lerpVectors(this.from.look, p.look, t); this.now.fov = this.from.fov + (p.fov - this.from.fov) * t
-    if (this.since >= this.length) copy(this.now, p)
-    const c = this.camera
-    c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
+    const n = this.now, c = this.camera; n.eye.set(v[0]!, v[1]!, v[2]!); n.look.set(v[3]!, v[4]!, v[5]!); n.fov = v[6]!
+    c.fov = n.fov; c.position.copy(n.eye); c.up.set(0, 1, 0); c.lookAt(n.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
+  }
+  /** One view as numbers. In the street it depends on where the street's camera is. */
+  private seen(shot: Shot, q: Spot, out: View): View {
+    if (shot.k === 'walk') {
+      const st = this.island.strip, a = st.angleAt(q.s), R = st.radiusAt(q.s), y = st.smoothY(q.s) + q.lift, r = this.rig, near = 1 - 0.34 * q.near, far = R + st.side * (r.dist * near + q.back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+      out[0] = far * Math.cos(a); out[1] = y + r.up * near; out[2] = far * Math.sin(a); out[3] = R * Math.cos(a); out[4] = y + r.aim * near; out[5] = R * Math.sin(a); out[6] = 35
+    } else if (shot.k === 'stage') { const l = this.lot(shot.lot), v = this.lensOf(shot).view; out.set(this.out(l, ...v.eye), 0); out.set(this.out(l, ...v.look), 3); out[6] = v.fov }
+    else { const { eye: e, look: k, fov } = shot.pose; out[0] = e.x; out[1] = e.y; out[2] = e.z; out[3] = k.x; out[4] = k.y; out[5] = k.z; out[6] = fov }
+    return out
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose, back = 0, near = 1): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist * near + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
-    out.eye.set((R + k * far) * Math.cos(a), y + r.up * near, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim * near, R * Math.sin(a)); out.fov = 35
-  }
   /** One of the two pictures of a program, as the numbers of the page want it. */
   private lensOf(s: Shot & { k: 'stage' }): Lens { return s.lens ? s.lens(this.frame) : shotOf(s.view ?? 'close', s.climb, this.island.lots[s.lot]!.flip, this.frame) }
-  private stage(i: number, lens: Lens, out: Pose): void {
-    const l = this.lot(i), v = lens.view
-    out.eye.set(...this.out(l, ...v.eye)); out.look.set(...this.out(l, ...v.look)); out.fov = v.fov
-  }
   /** 0: the sign hangs there. 1: it's just above the close picture. From there it goes on up until no picture shows it any more */
   private hoist = { now: GONE, to: 1 }
   /** The sign or the camera is on its way. */
@@ -518,17 +526,17 @@ export class World {
     for (const q of this.walls) if (this.level(q.lot) > 0 && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
-    this.motions = body.move(dt, keys, this.ground)
+    this.motions = body.move(dt, keys, this.ground, this.step)
     const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
     const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
-    this.lane += (lane - this.lane) * Math.min(1, dt * 9)
+    this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4 }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
@@ -537,7 +545,7 @@ export class World {
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
-    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel ? BOARD.set(...this.easel.at) : this.hung?.open ? this.hung.board : null, post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
     this.boats?.update(dt)
     this.lights(dt)
@@ -570,7 +578,7 @@ export class World {
     if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.shared.uSoft!.value = this.glim.soft; (ink.shared.uBurns!.value as Vector2).x = this.glim.burns; (ink.shared.uFlame!.value as Vector3).copy(this.glim.pool); (ink.shared.uBoard!.value as Vector4).copy(this.glim.back); (ink.shared.uBlind!.value as Vector4).copy(this.glim.blind); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
     const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(this.glim.glow).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(this.glim.glow); /* always behind her and her lantern, or it would lie over them like fog */ for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
-    ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.walk.s, this.clock)
+    ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.trail[0]!.spot.s, this.clock)
     return this.motions
   }
 
@@ -612,6 +620,7 @@ export class World {
       for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
     }
     for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
+    for (const l of this.title?.shining(dt, this.camera, LEVELS[ink.level]!.lamps) ?? []) { add(l.p, l.r, 99); all[all.length - 1]!.d = -99 }
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
@@ -621,7 +630,8 @@ export class World {
   /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
   private mirror(): void {
     const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
-    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) all.push({ p: l.p, w: (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2) })
+    const see = (p: V3, r: number): void => { all.push({ p, w: (r * r) / Math.max(1, (p[0] - eye.x) ** 2 + (p[1] - eye.y) ** 2 + (p[2] - eye.z) ** 2) }) }
+    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) see(l.p, l.r)
     all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
     to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
   }
@@ -657,10 +667,10 @@ export class World {
     const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
     const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
   }
-  /** Where the small moths gather: at the flame. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
+  /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else P1.copy(this.glim.moths)
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
     return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   private readonly swarm = new Vector3()
@@ -715,6 +725,12 @@ export class World {
       for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
+}
+/** Somebody asked their computer for less motion: one picture goes softly over into the next, and the camera is there at once. */
+function fade(from: HTMLCanvasElement): void {
+  const c = document.createElement('canvas'), at = from.getBoundingClientRect(); c.width = from.width; c.height = from.height; c.getContext('2d')!.drawImage(from, 0, 0)
+  Object.assign(c.style, { position: 'fixed', left: `${at.left}px`, top: `${at.top}px`, width: `${at.width}px`, height: `${at.height}px`, pointerEvents: 'none' }); from.after(c)
+  c.animate({ opacity: [1, 0] }, { duration: 420, easing: 'ease-in-out', fill: 'forwards' }).finished.finally(() => c.remove())
 }
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25

@@ -156,7 +156,7 @@ export const place: Place = {
       ask: 'Now a party of yours. How many sweets is that?',
       job: 'First a note for people: `#` and the number of sweets you expect. Then hang up `guests` and `each`, any numbers you like, and show how many sweets that makes.',
       opener: { kind: 'leap', code: '# cups = 9\ncups = 4\n# cups = cups + 1\nprint("cups", cups)', planks: ['cups 4', 'cups 5', 'cups 9'], right: 0, why: 'After a `#` I stop reading. That line is only for people.', but: ['The line with `+ 1` starts with `#`. So I never do it.', 'The 9 stands behind a `#`. I never read it.'] },
-      tell: ['There is a new sign, `#`. I read it differently.', 'Such a line is a note for people. I skip it.'],
+      tell: ['Here is a new mark, `#`. I read it differently.', 'Such a line is a note for people. I skip it.'],
       scrap: {
         code: '# 30, I hope\nboats = 5\nseats = 6\nprint("seats", boats * seats)',
         notes: ['Decide who is coming before you write anything. Then count.', 'The note comes first, so you cannot peek. After it the two names, then the sum.', '# ___\nguests = ___\neach = ___\nprint("sweets", ___)'],

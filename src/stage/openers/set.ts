@@ -51,7 +51,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       stage.flame.mood = ok ? 'proud' : 'flat'
       if (ok || ++misses >= 2) break
       const first = off(said)[0] ?? 0, there = first === 1 ? 'Line 1 is right.' : first ? `The first ${first} lines are right.` : ''
-      s.glim(o.hint?.[first] ?? (there ? `${there} Read the order once more for line ${first + 1}.` : 'Read the order once more. Then look at the lanterns.'), [note.room()])
+      s.glim(o.hint?.[first] ?? (there ? `${there} Read the paper once more for line ${first + 1}.` : 'Read the paper once more. Then look at the lanterns.'), [note.room()])
       box.readOnly = false
       box.focus()
     }

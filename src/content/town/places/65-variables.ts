@@ -44,7 +44,7 @@ export const place: Place = {
         answers: ['pile = crates * 2\nhook = pile - 3', 'pile = crates + crates\nhook = pile - 3'],
         wrong: [
           { code: 'pile = crates + 2\nhook = pile - 3', slip: 'adds 2 once, however many crates there are' },
-          { code: 'pile = crates x 2\nhook = pile - 3', slip: 'writes the times sign from school, and I only know the star' },
+          { code: 'pile = crates x 2\nhook = pile - 3', slip: 'writes times with an x, like in school, and I only know the star' },
           { code: 'pile = crates * 2\nhook = pile + 3', slip: 'starts above the water, so you hang in the air over the pile' },
           { code: 'pile = crates * 3\nhook = pile - 2', slip: 'has the 2 and the 3 the wrong way round' },
         ],

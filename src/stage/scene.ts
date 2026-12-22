@@ -13,8 +13,8 @@ import { Album } from './album'
 import { plain } from './alike'
 import type { Board } from './board'
 import type { Rect } from './plan'
-import type { Spot } from './room'
-import type { Mouth } from './say'
+import type { Keep, Spot } from './room'
+import { speaking, type Mouth } from './say'
 import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
 import { Left } from './pick'
@@ -200,10 +200,10 @@ export class Scene {
    * loses a sentence they are still reading, and an Enter that comes late can't land on the next screen.
    * letters: it's the last thing before writing, so whoever starts to write has gone on, and no letter gets lost.
    */
-  stay(label = 'Go on', letters = false): Promise<void> {
+  async stay(label = 'Go on', letters = false): Promise<void> {
     this.since = performance.now()
     this.letters = letters
-    return this.until(
+    await this.until(
       new Promise<void>(done => {
         this.onward = () => {
           this.onward = null
@@ -213,6 +213,13 @@ export class Scene {
         this.stage.prompt([{ key: 'Enter', label, run: () => this.onward?.() }])
       }),
     )
+    if (!letters) await this.quiet()
+  }
+  /** What was said rolls up where it is. Only then the next thing moves, so nothing slides over words, and one thing happens after the other. */
+  async quiet(): Promise<void> {
+    const { glim, owner } = this.stage
+    glim.hide(); owner.hide()
+    for (let i = 0; i < 30 && speaking(); i++) await this.rest(16, false)
   }
   letters = false
   /** Is Enter asked for, and nothing else? */
@@ -270,16 +277,29 @@ export class Scene {
   }
 
   /** What words never lie on (the sign, its letters, the order, faces, lamps, the keys), and what they'd better not. */
-  private free(): { keep: Rect[]; spare: { box: Rect; price: number }[] } {
-    const { stage, host } = this, p = stage.plan, who = host.people?.(), keep = [...stage.taken(), ...(host.lamps?.() ?? []), ...(host.others?.() ?? [])]
+  private free(): { keep: Keep[]; spare: { box: Rect; price: number }[] } {
+    const { stage, host } = this, p = stage.plan, who = host.people?.(), keep: Keep[] = [...stage.taken(), ...(host.lamps?.() ?? []), ...(host.others?.() ?? [])]
     if (stage.whole) {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
-    } else if (this.hangs) keep.push(p.sign, p.says)
-    const answer = host.answer?.()
+    } else if (this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small())
+    const answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)
-    return { keep, spare: [...(who?.bodies ?? []).map(box => ({ box, price: 420 })), ...(host.names?.() ?? []).map(box => ({ box, price: 260 }))] }
+    keep.push(...(host.names?.() ?? []))
+    // her lantern swings over her head when she turns, and as long as no sign hangs there she turns to whoever talks
+    const swings: { box: Rect; price: number }[] = []
+    if (who && !this.hangs) { const { you, lamp } = who, x = (you.x0 + you.x1) / 2, y = (you.y0 + you.y1) / 2, r = Math.hypot((lamp.x0 + lamp.x1) / 2 - x, (lamp.y0 + lamp.y1) / 2 - y) + (lamp.x1 - lamp.x0) / 2; swings.push({ box: { x0: x - r, y0: y - r, x1: x + r, y1: y }, price: 500 }) }
+    return { keep, spare: [...swings, ...(who?.bodies ?? []).map(box => ({ box, price: 420 }))] }
+  }
+  /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
+  private small(): Rect[] {
+    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : this.goal(this.night)?.rows ?? []
+    return rows.flatMap((row, r) => {
+      const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
+      const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
+      return [{ x0: a.x - half(from), y0: a.y - h * 0.75, x1: b.x + half(to), y1: a.y + h * 0.75 }]
+    })
   }
   /** the whole picture, but for a bit of its edge */
   private get all(): Rect { const { w, h, u } = this.stage.plan; return { x0: u * 1.4, y0: u * 1.4, x1: w - u * 1.4, y1: h - u * 1.4 } }
