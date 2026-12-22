@@ -75,11 +75,12 @@ function wake(context: AudioContext): void {
   context.resume().catch(() => undefined)
 }
 
-function start(): void {
+/** early: before anybody has pressed anything. If the browser says no then, that means nothing yet. */
+function start(early = false): void {
   try {
     ctx = open()
   } catch {
-    mute = true
+    mute = !early
     return
   }
   const { currentTime } = ctx
@@ -150,6 +151,17 @@ export const sound = {
       if (mute) return
       if (!ctx) start()
       if (ctx && !asleep.paused && !asleep.hidden && ctx.state !== 'running') wake(ctx)
+    })
+  },
+
+  /**
+   * Opens the sound without a sound. That can take a quarter of a second, longer on
+   * a busy computer, and everything stands still for it. So it happens while the game
+   * is still dark, and not with the first key.
+   */
+  prepare(): void {
+    safely(() => {
+      if (!mute && !ctx) start(true)
     })
   },
 
