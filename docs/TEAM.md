@@ -794,3 +794,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 1:03 PM **words** careful: My line from 12:22 was wrong: the question on the stairs of the Radio Tower did hang far from the flame in the real game too, mo has the picture. The bubbles kept a place free for the light at the edge of the sign, where nothing hangs. Repaired and in since 1:00 PM
 - 1:03 PM **Real game** done: IN street: Glim only goes to the corner under the nights when his words fit there, in a very low window he stays beside his line
 - 1:05 PM **Real game** done: IN page: The GitHub page: the sentence in our own letters, brighter boards, a table that fits on a phone (docs only)
+- 1:05 PM **Real game** done: IN first: The board of the first climb stays while she walks and says a whole jump from the start, so nobody runs past the word, and the key at a floor shows on both sides of whoever waits there
