@@ -145,16 +145,24 @@ class Place {
   }
 }
 
-/** A platform that takes you up while you stand on it, waits, and comes down for the next one. */
+/** When nothing holds the platform any more, it comes down slower than a stone, because its rope still has to turn two wheels, and then its jaws bite: 1 g at the most, as in a real lift (docs/research/real/first-minutes.md). First it only slips a little and catches once more, so one sees what's coming. Metres per second, every second, and metres and seconds of the slip */
+const DROP = 7, BITE = 9.8, SLIP = { deep: 0.14, holds: 0.5 }
+/** A platform that takes you up while you stand on it, waits, and comes down for the next one. It's light that holds it: when that goes out up there, it falls, and whoever stands on it falls with it. */
 export class Lift {
   readonly ledge: Ledge
   readonly group = new Group()
   y: number
   v = 0
+  /** it has let go: how long it has been hanging in its last catch, and where that was */
+  private slips: { from: number; still: number } | null = null
+  /** 0 to 1: how much whoever stands on it bends their knees. A little while it falls, deep when it brakes */
+  brace = 0
   /** somebody else decides: 'up', 'down', or nobody */
   order: 'up' | 'down' | 'stay' | null = null
   private wait = 0
+  private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
+    this.i = home.i
     this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
     drawn(w, this.group, home.i, home.mat(), p => way.draw(p))
     this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
@@ -162,14 +170,29 @@ export class Lift {
   }
   /** 0 at the bottom, 1 at the top */
   get high(): number { return (this.y - this.way.lo) / (this.way.hi - this.way.lo) }
+  private shone = false
+  /** it's on its way down with nobody holding it */
+  get falls(): boolean { return !!this.slips }
+  private fall(dt: number, s: { from: number; still: number }): void {
+    const { lo } = this.way, left = this.y - lo, v = -this.v
+    if (this.y > s.from - SLIP.deep) { this.v -= DROP * dt; this.y = Math.max(s.from - SLIP.deep, this.y + this.v * dt); if (this.y > s.from - SLIP.deep) return; this.v = 0 }
+    if ((s.still += dt) < SLIP.holds) { this.brace = 0.4; return }
+    const bites = left < (v * v) / (2 * BITE); this.brace = bites ? 0.9 : 0.45
+    this.v = -(bites ? Math.sqrt(2 * BITE * left) : v + DROP * dt); this.y = Math.max(lo, this.y + this.v * dt)
+    if (this.y < lo + 0.004) { this.y = lo; this.v = this.brace = 0; this.slips = null }
+  }
   update(dt: number, on: Ledge | null, base: number): void {
-    const { lo, hi } = this.way, here = on === this.ledge
+    const { lo, hi } = this.way, here = on === this.ledge, light = this.w.level(this.i) > 0
+    if (this.shone && !light && this.y > lo + 0.5) { this.slips = { from: this.y, still: 0 }; this.v = 0 }
+    this.shone = light
+    // down on the ground it carries everybody, like the street, and while it falls it takes along whoever stands on it
+    this.ledge.lit = light || !!this.slips || this.y < lo + 0.01
+    if (this.slips) { this.fall(dt, this.slips); this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return }
     this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
-    const go = !this.ledge.lit ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
+    const go = !light ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
     const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
     this.v += Math.max(-5 * dt, Math.min(5 * dt, want - this.v)); this.y = Math.max(lo, Math.min(hi, this.y + this.v * dt))
     this.ledge.y = base + this.y; this.group.position.y = base + this.y
-    void this.w
   }
 }
 
@@ -544,7 +567,8 @@ export class World {
     this.ground.max = strip.max - 0.4
     for (const q of this.walls) if ((q.shut ? q.shut() : this.level(q.lot) > 0) && body.x < q.s + 0.1) this.ground.max = Math.min(this.ground.max, q.s)
     this.scared = false
-    for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
+    let ride: Lift | null = null
+    for (const p of this.places) if (p?.lift) { p.lift.update(dt, body.on, this.lot(p.i).y); if (body.on === p.lift.ledge) ride = p.lift }
     this.motions = body.move(dt, keys, this.ground, this.step)
     const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
     for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
@@ -557,7 +581,7 @@ export class World {
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
     this.kidMat.uniforms.uDynZone!.value = i
-    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
+    k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), brace: ride?.brace, yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)

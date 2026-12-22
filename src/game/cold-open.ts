@@ -1,7 +1,7 @@
 /**
  * The first minutes. A lit town, a run, somebody who knows you, a ride up and
  * the last lamp (lift.ts). Then the moths come, everything that ran on words goes
- * out, and you fall through what held you a second ago. That is the rule of the game, learned
+ * out, and the lift that stood on light a second ago falls with you. That is the rule of the game, learned
  * by losing it. The first word you write is the first thing that holds again.
  */
 import { Vector3 } from 'three'
@@ -43,9 +43,9 @@ export async function coldOpen(g: Game): Promise<void> {
   await moths(g, end)
 
   // dark. Wind, and one lamp
-  await g.until(() => !!body.on?.stone)
+  await g.until(() => !!body.on)
   g.input.let(); g.push = {}
-  sound.play('land', { ground: 'stone', force: 1 })
+  sound.play('land', { ground: 'plank', force: 1 })
   // on the other side of the dark somebody else has a lamp too
   await g.wait(0.35)
   g.guide.start(tower, { say: 'You there, with the lamp. Over here. Over.', again: 'This way. Come to my light. Over.', key: true })
@@ -94,9 +94,11 @@ async function moths(g: Game, end: number): Promise<void> {
   await g.wait(1.15)
   // and then the last one, the one that holds you up
   w.snuff(end, 0.32); gone(0); sign?.lantern(false); sound.play('fade'); await g.wait(0.16); g.last.douse()
-  await g.until(() => w.level(end) === 0); g.last.held = false; void gateOpens(g)
-  lift.order = 'down'
-  w.go({ k: 'walk' }, 1.15); void g.glide(0.9, u => (w.moon.size = 1.55 - 0.55 * u * u * (3 - 2 * u))) // she falls for a second, and the picture comes down with her
+  await g.until(() => w.level(end) === 0); g.last.held = false; lift.order = null
+  // it was light that held the lift: it slips, the picture comes to her, and then it falls with her on it (world.ts, Lift)
+  sound.play('creak'); w.go({ k: 'walk' }, 1.15); void g.glide(0.9, u => (w.moon.size = 1.55 - 0.55 * u * u * (3 - 2 * u)))
+  await g.until(() => lift.brace > 0.8 || lift.high < 0.01); void gateOpens(g)
+  await g.until(() => !lift.falls)
   g.push = null
 }
 
