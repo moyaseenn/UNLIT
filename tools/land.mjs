@@ -11,7 +11,7 @@ import { join } from 'node:path'
 const real = join(homedir(), 'Developer/unlit'), check = join(homedir(), 'Developer/unlit-try/live/check'), line = join(real, '.cache/queue')
 const me = ['-c', 'user.name=moyaseenn', '-c', 'user.email=233395818+moyaseenn@users.noreply.github.com']
 const run = (cmd, args, cwd = real, ms = 240000) => { try { return { ok: true, out: execFileSync(cmd, args, { cwd, encoding: 'utf8', timeout: ms, stdio: ['ignore', 'pipe', 'pipe'] }) } } catch (e) { return { ok: false, out: `${e.stdout ?? ''}${e.stderr ?? ''}` || String(e.message) } } }
-const start = (cmd, args, cwd, ms = 400000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
+const start = (cmd, args, cwd, ms = 900000) => new Promise(r => execFile(cmd, args, { cwd, encoding: 'utf8', timeout: ms, maxBuffer: 1 << 26 }, (e, out, err) => r({ ok: !e, out: `${out ?? ''}${err ?? ''}` })))
 const git = (cwd, ...a) => { const r = run('git', [...me, ...a], cwd); if (!r.ok) throw new Error(`git ${a[0]}: ${r.out.slice(0, 600)}`); return r.out.trim() }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const clock = () => new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })

@@ -5,13 +5,13 @@
 .hud { position: fixed; inset: 0; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; color: #fdf0d2; user-select: none; -webkit-user-select: none; font-size: clamp(15px, 2.35vh, 30px); --ink: #120a2a; --paper: #fdf0d2; }
 /* a key to press and what it does, on a painted board (ui/small.css, game/hint.ts). near: it goes along over her head and hangs on two ropes from over the picture */
 .hint { left: 0; top: 0; transform-origin: 50% 100%; font-size: 1.05em; will-change: transform; }
-.hint.board { position: absolute; } /* (a board lies in the text otherwise, and stands behind the one before it) */
+.hint.board { position: absolute; box-sizing: border-box; max-width: calc(100vw - 2 * var(--edge)); flex-wrap: wrap; justify-content: center; row-gap: .3em; text-align: center; } /* (without absolute a board lies in the text, and stands behind the one before it) */
 .hint.on.can { pointer-events: auto; cursor: pointer; }
 .hint.big { font-size: 1.42em; }
 .hint.near { transform-origin: 50% calc(-1 * var(--long, 30em)); }
 .hint.near::after { left: var(--from, 13%); width: var(--wide, 74%); top: auto; bottom: 78%; height: var(--long, 30em); margin: 0; background: url(./small/rope.webp) 0 100% / .3em auto repeat-y, url(./small/rope.webp) 100% 100% / .3em auto repeat-y; }
 .hint span { display: inline-flex; align-items: center; gap: .3em; }
-.hint b { font-weight: inherit; margin-left: .12em; }
+.hint b { font-weight: inherit; margin-left: .12em; white-space: normal; text-wrap: balance; }
 .hint.on.big .cap:not(.down) { animation: tap 1.5s ease-in-out infinite; }
 @keyframes tap { 0%, 60%, 88%, 100% { transform: none; clip-path: inset(-1em -1em 0); } 70%, 76% { transform: translateY(.2em); clip-path: inset(-1em -1em .2em); } }
 @media (prefers-reduced-motion: reduce) { .hint.on.big .cap { animation: none; } }
@@ -80,12 +80,12 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 .flag b { position: relative; display: block; padding: .14em .6em .2em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
 
 /* one line of news on a paper that comes down on two cords: who came, what they lit */
-.news { position: absolute; left: 50%; top: 5.4vh; transform: translate(-50%, -15vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
+.news { position: absolute; left: 50%; top: max(var(--edge), 5.4vh); transform: translate(-50%, -15vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.news b { position: relative; display: block; padding: .72em 1.1em .5em; line-height: 1.15; font-weight: inherit; width: max-content; max-width: min(34em, 92vw); white-space: normal; text-wrap: balance; }
+.news b { position: relative; display: block; padding: .72em 1.1em .5em; line-height: 1.15; font-weight: inherit; width: max-content; max-width: min(34em, 100vw - 2 * var(--edge) - 2.2em); white-space: normal; text-wrap: balance; }
 .news.on { opacity: 1; transform: translate(-50%, 0); }
 /* the words for the other player, as long as they aren't here */
-.words-slip { position: absolute; right: 2.4vw; top: 3.6vh; padding: .98em 1.5em .8em; color: #1a1034; rotate: 1.2deg; transform: translateY(calc(-115% - 3.6vh)); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
+.words-slip { position: absolute; right: max(var(--edge) + 6px, 2.4vw); top: max(var(--edge) + 6px, 3.6vh); padding: .98em 1.5em .8em; color: #1a1034; rotate: 1.2deg; transform: translateY(calc(-115% - 3.6vh)); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
 .words-slip.on { transform: none; }
 /* its svg is the sheet and its two ropes (stage/paper.ts) */
 .words-slip svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
