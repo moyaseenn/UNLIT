@@ -21,7 +21,7 @@ import { readingTime } from './say'
 import { linesOf, Scene, Stopped, type Host } from './scene'
 import { toMoments } from './script'
 import { short } from './shown'
-import type { Spec } from './spec'
+import { refill, type Spec } from './spec'
 import type { Prompt, Stage } from './stage'
 
 export type { Host, StageSound } from './scene'
@@ -122,7 +122,9 @@ export class Floor extends Desk {
     host.board.got(null)
     host.board.moth(null)
     stage.expect(spec.starter, spec.answers[0] ?? '')
-    e.write(host.draft(spec.id) ?? spec.starter, spec.holes)
+    const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
+    if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
+    else e.write(spec.starter, spec.holes)
     e.setup({
       fixed: false,
       enterRuns: oneLine(spec.starter) && spec.answers.every(oneLine),
