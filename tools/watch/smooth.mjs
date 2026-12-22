@@ -33,7 +33,7 @@ const SCENES = {
   jump: { says: 'tap, hold, then two jumps while running', at: 'plain', seconds: 6, do: [...hold(UP, 0.4, 0.46), ...hold(UP, 1.6, 2.1), ...hold(RIGHT, 3, 5), ...hold(UP, 3.4, 3.8), ...hold(UP, 4.4, 4.8)] },
   fall: { says: 'run off a roof', at: 'roof', seconds: 4, do: hold(RIGHT, 0.4, 1.6) },
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
-  climb: { says: 'up a lit house, letter by letter', at: 'climb', seconds: 9, bot: 'climb', do: [] },
+  climb: { says: 'up a lit house, one jump after the other', at: 'climb', seconds: 6, bot: 'climb', do: [] },
   door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 0.9), [1.6, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
 }
 
@@ -93,15 +93,30 @@ function eyes() {
   // somebody who climbs: the next thing above that a jump reaches, under it, up
   const fire = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }))
   S.fire = fire; const has = new Set(), want = (code, yes) => { if (yes === has.has(code)) return; yes ? has.add(code) : has.delete(code); fire(yes ? 'keydown' : 'keyup', code) }
-  let jumpFor = 0, still = 0
+  // from here to the highest thing there is, in the smallest jumps: the first thing on that way
+  const gapOf = (a, c) => Math.max(0, c.x0 - a.x1, a.x0 - c.x1)
+  const way = (on, all) => {
+    const cost = new Map([[on, 0]]), back = new Map(), open = new Set([on]), done = new Set()
+    while (open.size) {
+      const a = [...open].sort((p, q) => cost.get(p) - cost.get(q))[0]; open.delete(a); done.add(a)
+      for (const c of all) { const up = c.y - a.y, gap = gapOf(a, c); if (done.has(c) || c === a || up > 2.7 || up < -2 || gap > 2.4 || (Math.abs(up) < 0.4 && gap < 0.3 && !c.stone)) continue; const k = cost.get(a) + 1 + Math.max(0, up) ** 3 + gap * gap; if (k < (cost.get(c) ?? 1e9)) { cost.set(c, k); back.set(c, a); open.add(c) } }
+    }
+    let to = [...cost.keys()].sort((p, q) => q.y - p.y)[0]; if (!to || to.y < on.y + 0.5) return null
+    while (back.get(to) !== on) to = back.get(to); return to
+  }
+  let next = null, held = 0, stood = 0; const never = new Set(), into = (x, a, c) => Math.max(Math.min(a, c), Math.min(Math.max(a, c), x))
   S.bots = { climb: dt => {
-    const b = w.body, y = b.y, up = w.ground.ledges(b.x, 6).filter(l => (l.lit || l.stone) && l.y > y + 0.4 && l.y < y + 2.2).sort((a, c) => a.y - c.y || Math.abs((a.x0 + a.x1) / 2 - b.x) - Math.abs((c.x0 + c.x1) / 2 - b.x))[0]
-    jumpFor -= dt; still = b.on ? still + dt : 0
-    if (!up) { want('ArrowLeft', false); want('ArrowRight', false); want('Space', false); return }
-    const to = Math.max(up.x0 + 0.3, Math.min(up.x1 - 0.3, b.x)), gap = to - b.x
-    want('ArrowRight', gap > 0.15); want('ArrowLeft', gap < -0.15)
-    if (b.on && Math.abs(gap) < 1.2 && still > 0.12) jumpFor = 0.3
-    want('Space', jumpFor > 0)
+    const b = w.body, on = b.on; held -= dt; let go = 0
+    if (on) {
+      stood += dt
+      if (next?.from !== on) { const to = way(on, w.ground.ledges(b.x, 6).filter(l => (l.lit || l.stone) && !l.bounce && !never.has(l))); next = { from: on, to, gap: to ? gapOf(on, to) : 0 }; stood = 0 }
+      const { to, from, gap } = next; if (!to) { S.bots.none(); return }
+      if (stood > 2.5) { never.add(to); next = null; return }
+      // jump from right under it, or from the edge that's nearest to it
+      const off = (gap > 0 ? (to.x0 > from.x1 ? from.x1 - 0.15 : from.x0 + 0.15) : into(b.x, Math.max(to.x0, from.x0) + 0.3, Math.min(to.x1, from.x1) - 0.3)) - b.x
+      if (Math.abs(off) < 0.3 && stood > 0.15) { held = 0.35; go = gap > 0 ? Math.sign(to.x0 - from.x1) : 0 } else if (Math.abs(off) > 0.12) go = Math.sign(off)
+    } else if (next?.to) { const off = into(b.x, next.to.x0 + 0.35, next.to.x1 - 0.35) - b.x; if (Math.abs(off) > 0.12) go = Math.sign(off) }
+    want('ArrowRight', go > 0); want('ArrowLeft', go < 0); want('Space', held > 0)
   }, none: () => { for (const c of [...has]) want(c, false) } }
   return { home: w.island.lots[S.home].id, level: w.ink.level }
 }

@@ -10,7 +10,7 @@ import type { Body, Ground } from '../move/body'
 /** metres she's shown ahead of where she is, the way she's going */
 const AHEAD = 2
 /** and that only turns once she has gone this far the other way. A few steps back and forth never move it */
-const TURN = 1.2
+const TURN = 1.6
 /** How quick each part is. A part is 4 / w seconds late. */
 const LEAD = 4.5, ALONG = 12, UP = 10, WIDE = 6, NEAR = 5
 /** Along the street we make up for this much of being late. All of it, and the world would start as hard as she does. */
@@ -55,10 +55,13 @@ export class Follow {
   private way = 1; private far = 0
   /** how high above the street's even climb the last floor under her was */
   private floor = 0
+  private next = 0; private wait = 0
   private was = spot(); private is = spot()
 
-  /** @param base how high the street climbs evenly, for every metre of it @param dist how far away the camera stands @param aim how high above her floor it looks */
-  constructor(private base: (s: number) => number, private dist: number, private aim: number) {}
+  /** how far away the camera stands, and how high above her floor it looks */
+  dist = 21; aim = 4.5
+  /** @param base how high the street climbs evenly, for every metre of it */
+  constructor(private base: (s: number) => number) {}
 
   /** Stands at once where it wants to be when she stands here. */
   put(b: Body): void {
@@ -93,13 +96,11 @@ export class Follow {
   /** How high above the street the floor under her will be when the camera gets there. */
   private soon(b: Body, ground: Ground, base: number): number {
     const late = 4 / UP
-    if (b.on) { this.floor = b.y - base; return this.floor + b.carried * late } // on a lift it goes along
-    if (b.rope || b.line) { this.floor = b.y - base; return this.floor + b.vy * late * PART }
+    if (b.on || b.rope || b.line) { this.floor = b.y - base; this.wait = 0; return this.floor + (b.on ? b.carried : b.vy * PART) * late } // on a lift it goes along
     // Falling is plain arithmetic, so we know where she'll be: on the next floor, or still in the air. In a long fall both cancel out and she stays where she was in the picture.
-    const q = b.soon(late, ground), h = q.y - this.base(q.x)
-    if (q.on) return h
-    if (q.vy < 0 && h < this.floor) return h
-    return Math.max(this.floor, h - OVER)
+    if (this.wait-- > 0) return this.next // every fourth step is often enough
+    const q = b.soon(late, ground), h = q.y - this.base(q.x); this.wait = 3
+    return (this.next = q.on || (q.vy < 0 && h < this.floor) ? h : Math.max(this.floor, h - OVER))
   }
 
   private note(x: number, h: number): void {
