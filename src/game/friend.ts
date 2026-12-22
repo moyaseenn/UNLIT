@@ -58,12 +58,16 @@ export class Friend {
   /** nothing comes from their laptop any more: they stand where they stood and their flame burns low, until they're back or really gone */
   low = false
   private dim = 0
+  /** how many seconds they have waited for their paint so far */
+  private waits = 0
   /** where they are, as we draw them: along the street, and how high */
   at: { x: number; y: number } | null = null
   /** where their laptop says they are, and what holds them */
   get spot(): Spot | null { return this.last }
   /** how fast they walk */
   get pace(): number { return Math.abs(this.vx) }
+  /** they stand outside our picture while we write, and look out of it */
+  private away = false
   /** 0 to 1: the floor falls away under them or brakes, so they stand with bent knees */
   brace = 0
 
@@ -97,11 +101,12 @@ export class Friend {
   /** now: our clock. raise: they hold their lantern up, because they are writing. room: what they have to leave free. lift: our own platform, when they are on theirs: then they are as high over ours as they are over theirs */
   update(dt: number, now: number, raise: boolean, room: Room | null, lift: Ledge | null): void {
     if (!this.here) return
-    const at = this.glide.at(now) as [...spot: Spot, deep?: number] | null
+    // right after they've come their paint is still on its way. Nobody is seen all in one red, and nobody waits longer than three seconds for it either
+    const at = this.kid.there || (this.waits += dt) > 3 ? this.glide.at(now) as [...spot: Spot, deep?: number] | null : null
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
     const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
-    const [x, y, face, by, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, u = Math.min(1, dt * 14), held = by < 0.5
+    const [x, y, face, by, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, fresh = far || !this.last, u = Math.min(1, dt * 14), held = by < 0.5
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((y - (floor ?? 0) - was[1] + (before ?? 0)) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = [x, y, face, by]
@@ -112,9 +117,11 @@ export class Friend {
     this.walks += ((dt > 0 && !far ? (s - from) / dt : 0) - this.walks) * u; if (Math.abs(this.walks) < 0.05) this.walks = 0
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
     const up = rides ? lift.y + over : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
-    this.at = { x, y: up }
+    this.at = { x: s, y: up }
     // As deep as on their own laptop, or whoever jumps past a shelf over there is cut in two by it here. A file that doesn't say it is guessed at by what holds them
-    if (deep !== undefined) this.lane = Math.max(0.5, Math.min(2.2, deep)); else if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
+    // (In a place of their own it's the depth of that one that counts, so nobody stands behind a board there or in front of nothing)
+    const own = Math.abs(s - x) > 0.1 && held ? (this.w['between'](s, up) || up - ground < 0.4 ? 0.9 : 1.6) : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
+    if (own !== undefined) this.lane += fresh ? step : step * Math.min(1, dt * (Math.abs(step) > 0.3 ? 9 : 25)); else if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
     // half a step back for somebody who goes by in front of wood would be a step into it
     // (whoever has gone past us for a place of their own walks and stands behind the owner)
     const me = this.w.body, touch = up - ground < 0.4 || this.lane > 1.3 ? Math.max(part((1.2 - Math.abs(s - me.x)) / 0.5) * part((1.6 - Math.abs(up - me.y)) / 0.4), part((Math.abs(s - x) - 0.1) / 0.3)) : 0
@@ -124,7 +131,9 @@ export class Friend {
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity
     const zone = strip.lotAt(s).i, cam = this.w.camera
-    k.update(dt, this.w.clock, { v: this.walks, vy: rides && held ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: Math.abs(this.walks) > 0.6 && Math.abs(this.walks - this.vx) > 0.5 ? (this.walks > 0 ? 1 : -1) : face > 0 !== place.turn ? 1 : -1, raise: raise ? 1 : 0, brace: this.brace, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
+    // While we write, their place may lie outside our picture. Half of their lantern would hang at its edge the whole time, so out there they turn it the other way
+    const edge = room ? A.set(g.position.x, up + 1, g.position.z).project(cam).x : 0; if (this.walks || edge > -0.95) this.away = false; else if (edge < -1.02) this.away = true
+    k.update(dt, this.w.clock, { v: this.walks, vy: rides && held ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: Math.abs(this.walks) > 0.6 && Math.abs(this.walks - this.vx) > 0.5 ? (this.walks > 0 ? 1 : -1) : !this.away && face > 0 !== place.turn ? 1 : -1, raise: raise ? 1 : 0, brace: this.brace, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
     this.boots.tick(k.stands, g.position, s, up, Math.abs(this.walks), held)
     this.dim += ((this.low ? 1 : 0) - this.dim) * Math.min(1, dt * 2.6); this.fire.low = this.dim
     this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.walks / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
@@ -147,12 +156,15 @@ export class Friend {
     const now = this.s ?? x, floor = by < 0.5 || !b.on ? y : b.y, ledges = lift ? [lift] : this.w.ground.ledges(x, 6), who = w.places[w.island.strip.lotAt(x).i]?.owner
     const owner: Taken[] = who && who.mesh.visible && Math.abs(who.at.y - y) < 1 && Math.abs(who.along - x) < 6 ? [{ from: who.along - 0.78, to: who.along + 0.78, who: [who.along] }] : []
     // Our lantern hangs a meter in front of us, so on that side it takes 1.65 m. Where the floor is too short for that, a pair of shoulders has to do
-    const me = (front: number): Taken => (room ? { from: room.from - 0.9, to: room.to + 0.9, who: [room.from, room.to] } : { from: b.x - (b.face < 0 ? front : 0.85), to: b.x + (b.face > 0 ? front : 0.85), who: [b.x] })
+    const lamp = w.kid.upright ? 0 : w.kid.aside ? -b.face : b.face, me = (front: number, back = 0.85): Taken => (room ? { from: room.from - 0.9, to: room.to + 0.9, who: [room.from, room.to] } : { from: b.x - (lamp < 0 ? front : back), to: b.x + (lamp > 0 ? front : back), who: [b.x] })
     // the very same spot: both laptops have to agree who goes which way
     const at = Math.abs(now - b.x) < 0.05 ? now + 0.05 * this.side : now, roomy = [...owner, me(1.65)], close = [...owner, me(0.85)]
     if (!roomy.some(t => x > t.from && x < t.to) && Math.abs(x + (face > 0 ? 1 : -1) - b.x) > 0.45) return here
-    const go = (taken: Taken[], past: boolean): Spare | null => spare(x, floor, at, face > 0 ? 1 : -1, ledges, taken, past)
-    return go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? here
+    // the boards of an answer that hang in front of this floor: behind one nobody sees them, and in front of it they'd stand on its words
+    const boards: Taken[] = ledges.filter(l => l !== lift && !l.stone && topAt(l, x) > floor + 0.2 && topAt(l, x) < floor + 2.1).map(l => ({ from: l.x0 - 0.35, to: l.x1 + 0.35, who: [] }))
+    const go = (taken: Taken[], past: boolean, edge?: number): Spare | null => spare(x, floor, at, face > 0 ? 1 : -1, ledges, [...taken, ...boards], past, edge)
+    // on something as small as the board of a hoist they stand shoulder to shoulder
+    return go(roomy, false) ?? (room || lift ? go(roomy, true) : null) ?? go(close, !!room) ?? go([...owner, me(0.6, 0.6)], true, 0.12) ?? here
   }
 }
 const A = new Vector3(), B = new Vector3()

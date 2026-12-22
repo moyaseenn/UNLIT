@@ -22,6 +22,12 @@ export const tripOf = (said: Explanation | null): Place | null => (said?.line &&
 /** A note of N.'s that Glim can read out as help. One about whoever wrote it ("My hat is still down there.") only makes sense on N.'s own paper. */
 export const readOut = (note?: string): string | undefined => (note && !/\b(I|me|my|mine|Glim)\b/i.test(note) ? note : undefined)
 
+/** Is everything closed again that this line opens? */
+export const closed = (line: string): boolean => {
+  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
+  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
+}
+
 export abstract class Desk {
   protected abstract s: Scene
   protected tries = 0

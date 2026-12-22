@@ -89,8 +89,10 @@ export function way(ledges: readonly Ledge[], from: { x: number; y: number; on?:
   }
 }
 
+/** a run-up shorter than this is over in a third of a second */
+const SOON = 2
 /** The keys for this hop, from where she stands right now. Nothing to press on a hoist that brings her up: it goes by itself, and it comes down by itself. */
-export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' | '←' | '↓' | 'space')[] {
+export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' | '←' | '⇢' | '⇠' | '↓' | 'space')[] {
   if (!h || (h.on && b.y < h.from.y - 0.3 && h.to.y > b.y - 0.4)) return []
   const left = h.from.x - b.x, by = h.to.x - h.from.x, up = h.to.y - h.from.y, side = (d: number): '→' | '←' => (d > 0 ? '→' : '←')
   if (away(h) && Math.abs(left) < 1.6) return []
@@ -106,6 +108,8 @@ export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' |
   const over = Math.min(0.3, (h.b.x1 - h.b.x0) / 2), to = Math.max(h.b.x0 + over, Math.min(h.b.x1 - over, b.x)) - b.x
   if (Math.abs(to) < 0.1 && up > 0.3) return ['space']
   if (Math.abs(to) < farthest(Math.max(-6, up)) * 0.6 || Math.abs(left) < 0.35) return [side(to || by), 'space']
+  // The end of what she stands on is only a step or two away, and behind it there's nothing. Whoever reads "walk" there has run off it before the next key is up, so the board says both from the start: to the edge, and jump
+  if (gap > 0.5 && left * by > 0 && Math.abs(left) < SOON && Math.abs(to) < farthest(Math.max(-6, up)) * 0.92) return [left > 0 ? '⇢' : '⇠', 'space']
   return [side(left)]
 }
 

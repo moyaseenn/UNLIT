@@ -32,7 +32,7 @@ export const place: Place = {
           { code: 'print("nets out tonight")\nprint(boats + nets)', slip: 'adds the nets to the boats, but every boat takes that many' },
         ],
       },
-      ask: 'The harbour sign stops halfway. Find me the hole. Six, seven.',
+      ask: 'The harbor sign stops halfway. Find me the hole. Six, seven.',
       job: 'The sign shows `nets out tonight`. Under it goes `boats` times `nets`, because every boat takes that many. Mend the one line that stops it, and leave the rest alone.',
       given: { boats: 'boats going out', nets: 'nets on each boat' },
       opener: {

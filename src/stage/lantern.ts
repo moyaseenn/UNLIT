@@ -244,11 +244,12 @@ function rail(items: { v: Val; key?: string }[], more: number, o: { count: boole
 function rows(v: Val): Drawn {
   const lines = (v.xs ?? []).slice(0, 6).map(r => (r.xs ?? [r]).slice(0, 9))
   const rest = (v.n ?? v.xs?.length ?? 0) - lines.length
-  const cw = Math.max(18, ...lines.flat().map(x => say(x, 7).length * 9 * ADV + 9))
-  const cols = Math.max(1, ...lines.map(l => l.length))
+  // a board of squares has squares of one size. Rows of two or three things (a song and its seconds) have room for whole words, and every column is as wide as it needs
+  const cols = Math.max(1, ...lines.map(l => l.length)), most = cols < 4 ? 14 : 7, needs = (x?: Val): number => (x ? say(x, most).length * 9 * ADV + 9 : 0), one = Math.max(18, ...lines.flat().map(needs))
+  const wide = Array.from({ length: cols }, (_, c) => (cols < 4 ? Math.max(18, ...lines.map(l => needs(l[c]))) : one)), from = (c: number): number => 20 + wide.slice(0, c).reduce((n, q) => n + q + 2, 0)
   const h = 18
   const y = DROP + 5
-  const w = Math.max(44, cols * (cw + 2) + 26), bottom = y + 6 + lines.length * (h + 4)
+  const w = Math.max(44, from(cols) + 6), bottom = y + 6 + lines.length * (h + 4)
   let svg = string(w * 0.2, 0, y) + string(w * 0.8, 0, y) + foot(w, y, bottom + (rest > 0 ? 9 : 0), 4.4)
   const cells: Drawn['cells'] = []
   part('bar', 4, y - 3.8, w - 8, 7.6, '#d98a4b'); part('foot', 9, y + 6, 9, bottom - y - 9)
@@ -258,8 +259,8 @@ function rows(v: Val): Drawn {
     const top = y + 6 + r * (h + 4)
     svg += `<path d="M6 ${f(top + h / 2)}h${f(w - 12)}" stroke="#f6e7c6" stroke-width="1.2"/>${text(String(r), 13.5, top + h / 2, 7.8, '#1a0f30', 720)}`
     line.forEach((x, c) => {
-      const left = 20 + c * (cw + 2)
-      svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, 7), left + cw / 2, top + h / 2, 9, darkText(x))
+      const left = from(c), cw = wide[c]!
+      svg += body(left, top, cw, h, tintOf(x), 0, 1.7) + text(say(x, most), left + cw / 2, top + h / 2, 9, darkText(x))
     })
     cells.push({ x: w / 2, y: top + h / 2 })
   })
@@ -318,7 +319,8 @@ export function lantern(names: readonly string[], v: Val, o: { given?: boolean; 
   parts = []
   const d = draw(v), mine = parts; parts = []
   const tags = names.map((n, i) => ({ n, tilt: (n.length + i) % 2 ? 1.6 : -1.8 }))
-  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, note = o.note ? noteOf(o.note.replaceAll('`', ''), small, Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9, 56)) : undefined
+  const small = o.small ?? 9, name = (n: string, size = 11.5): number => n.length * size * ADV + 13, text = o.note?.replaceAll('`', ''), least = Math.max(name(names[0]!, named(small)) - 13, names.length > 1 ? 0 : d.w * 0.9)
+  let note = text ? noteOf(text, small, Math.max(least, 56)) : undefined; if (note && note.rows.length > 3) note = noteOf(text!, small, Math.max(least, 78)) // (rather a wider paper than four short lines)
   const wide = tags.map((t, i) => (i || !note ? name(t.n) : Math.max(name(t.n, named(small)), note.wide + 15)))
   const total = wide.reduce((a, b) => a + b, 0) + 4 * Math.max(0, tags.length - 1)
   const w = Math.max(d.w, total)

@@ -52,7 +52,7 @@ function said(code: string): { wide: number; high: number } {
   return { wide: Math.max(1, ...prints), high: Math.max(1, prints.length) * ROW }
 }
 
-/** False when it went badly enough that a hint should come without being asked for. */
+/** False when somebody guessed wrong. No note comes for that: N. only helps when somebody asks, and nobody has tried anything yet. */
 export async function play(s: Scene, o: Opener): Promise<boolean> {
   switch (o.kind) {
     case 'carry':

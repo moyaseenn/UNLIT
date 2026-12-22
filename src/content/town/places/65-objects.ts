@@ -9,7 +9,7 @@ export const place: Place = {
   gift: 'rope',
   owner: { name: 'Mirek', look: { build: 'small', head: 'hat', extra: 'bag' }, habit: 'lets a puppet do the talking' },
   idea: 'Make things that remember their own values',
-  pays: { code: 'class Look:\n    def __init__(self, colour):\n        self.colour = colour\nglow = Look("violet").colour', says: 'One look, with its own colour. Make as many as you like.' },
+  pays: { code: 'class Look:\n    def __init__(self, colour):\n        self.colour = colour\nglow = Look("violet").colour', says: 'One look, with its own color. Make as many as you like.' },
   arrive: 'Mirek is shy. I am Bibi, the puppet. I do the talking.',
   lit: 'Thank you. That was me, Mirek. Not the puppet.',
   floors: [
@@ -193,7 +193,7 @@ export const place: Place = {
     },
     ask: 'Open the doors. One seat each, and nobody on my lap.',
     job: 'Write `Room`. Its `free` counts the empty chairs, at first all the `seats`. `admit(k)` lets in as many of `k` people as fit and returns that number. After all the `groups`, the sign shows `free`.',
-    given: { seats: 'chairs in the theatre', groups: 'how many people come in each group' },
+    given: { seats: 'chairs in the theater', groups: 'how many people come in each group' },
     done: 'All full. And somebody at the keyhole. Leave him there.',
   },
   returns: [

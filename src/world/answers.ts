@@ -60,7 +60,7 @@ export class Answer implements StageBoard {
 
   /** everything the program is going to say: its longest line, how many lines, and all its letters. The small boards are made for that, so none of them changes its size or its kind while it runs */
   private coming = { cols: 0, lines: 0, letters: 0 }
-  room(cols: number, lines: number, letters: number): void { this.coming = { cols, lines: Math.min(lines, 16), letters } }
+  room(cols: number, lines: number, letters: number): void { this.coming = { cols, lines: Math.min(lines, 64), letters } }
 
   // ---- what the stage asks for
   want(s: Shape | null, after = 0): void {
@@ -70,14 +70,16 @@ export class Answer implements StageBoard {
     this.draw()
   }
   /** what it's going to say in so many seconds */
-  private later: { goal?: Shape | null; told?: Shape | null; in: number } | null = null
-  private now(): void { const l = this.later; if (!l) return; if (l.goal !== undefined) this.want(l.goal); this.later = null; if (l.told !== undefined) this.got(l.told) }
-  /** This is what came out. goal: and this is what should come out, if nobody has said that before */
-  got(s: Shape | null, goal?: Shape, after = 0): void {
-    if (after > 0) { this.later = { goal, told: s, in: after }; return }
+  private later: { goal?: Shape | null; told?: Shape | null; halted?: boolean; in: number } | null = null
+  /** The program stopped in the middle. What it had said till then stays, and the boards for the rest are empty: the wanted words there would look as if they had come out. */
+  private halted = false
+  private now(): void { const l = this.later; if (!l) return; if (l.goal !== undefined) this.want(l.goal); this.later = null; if (l.told !== undefined) this.got(l.told, undefined, 0, l.halted) }
+  /** This is what came out. goal: and this is what should come out, if nobody has said that before. halted: and then the program stopped */
+  got(s: Shape | null, goal?: Shape, after = 0, halted = false): void {
+    if (after > 0) { this.later = { goal, told: s, halted, in: after }; return }
     if (goal) { this.goal = goal; this.later = null; this.lit = this.quiet = false } else if (s) this.now(); else if (this.later) delete this.later.told
     const empty = s?.kind === 'text' ? s.rows.findIndex((r, n) => !r.length && n >= (this.told?.rows.length ?? 0)) : -1
-    this.told = s; this.draw(); if (empty >= 0) this.small?.roll?.nudge(empty) // an empty line was said: nothing hangs on it, but it moves
+    this.told = s; this.halted = halted; this.draw(); if (empty >= 0) this.small?.roll?.nudge(empty) // an empty line was said: nothing hangs on it, but it moves
   }
   solid(on: boolean): void { this.now(); if (on && !this.told) this.told = this.goal; if (on && !this.lit) this.since = 0; this.lit = on; if (!on) this.quiet = false; this.draw() }
   /** what stands there now */
@@ -95,7 +97,7 @@ export class Answer implements StageBoard {
   /** how far down the small boards reach, and what holds them, in pixels of the page */
   get low(): number | null {
     const all = [...this.places.values()], f = this.first; if (!this.small || !this.peg || !(all.length || f)) return null
-    return this.w.project(this.world(0, Math.min(...all.map(b => b.y - b.h), f ? f.y(this.rows - 1) - 0.2 : 0), FRONT)).y
+    return this.w.project(this.world(0, Math.min(...all.map(b => b.y - b.h), f ? f.low - 0.2 : 0), FRONT)).y
   }
   at(x: number, y: number): At | null {
     let best: At | null = null, far = 1e9
@@ -181,13 +183,11 @@ export class Answer implements StageBoard {
     const all = this.blocks().map(b => this.placeOf(b)), b = all.find(b => b.row === row && b.col === col)
     if (b) return [b.x + b.w / 2, b.y - b.h / 2]
     const last = all.filter(b => b.row === row).pop(), B = boardOf(this.climb, this.flip)
-    if (this.small && this.first && !last) return [this.first.x + col + 0.5, this.first.y(row)] // where a letter would hang, in an empty line too
+    if (this.small && this.first && !last) return [this.first.x(row) + col + 0.5, this.first.y(row)] // where a letter would hang, in an empty line too
     if (last) return [this.small ? last.x + last.w * (1.5 + col - last.col) : Math.min(B.x1, last.x + last.w * (1.5 + col - last.col)), last.y - last.h / 2]
     return this.small ? [0, -0.8] : [(B.x0 + B.x1) / 2, (B.from.y + B.to.y) / 2]
   }
   private point(row: number, col: number, z: number): V3 { return this.world(...this.middle(row, col), FRONT + z) }
-  /** how many lines hang there */
-  private rows = 0
   /** On the lower beam, right over one of the small boards. null while none hang there (in a guessing round they come with the first right answer): nobody runs to a place that doesn't exist. */
   over(row: number, col: number): { x: number; y: number } | null {
     if (!this.small || !this.peg || !this.places.size || !(this.scale > 0)) return null
@@ -226,7 +226,7 @@ export class Answer implements StageBoard {
     const text = (this.told ?? this.goal)?.kind === 'text', many = this.many(all) || (goal === 'want' && this.coming.letters > MANY), out: Box[] = []; let last: { col: number; box: Box } | null = null
     const fits = (c: Cell, g?: Cell): boolean => this.any || !this.goal || (!!g && g.text === c.text && !g.off === !c.off && g.tag === c.tag)
     // Beside something wrong the rest of the goal says nothing, or the two would be read as one word.
-    const rest: Look = !this.lit && this.told?.rows.some((r, i) => r.some((c, k) => !fits(c, this.goal?.rows[i]?.[k]))) ? 'blank' : goal
+    const rest: Look = !this.lit && (this.halted || this.told?.rows.some((r, i) => r.some((c, k) => !fits(c, this.goal?.rows[i]?.[k])))) ? 'blank' : goal
     for (const b of all) {
       const said = this.told?.rows[b.row]?.[b.col] === b.cell
       // Under the sign a space is a board with nothing on it, or the rod in the gap would look like a dash.
@@ -251,15 +251,17 @@ export class Answer implements StageBoard {
       const wrong = !!said && !!goal && !this.any && !this.lit && said.rows.some((r, n) => r.some((c, k) => goal.rows[n]?.[k]?.text !== c.text))
       const lines = Array.from({ length: Math.max(said?.rows.length ?? 0, goal?.rows.length ?? 0) }, (_, n): Cell[] => { const s = said?.rows[n] ?? [], g = wrong ? [] : goal?.rows[n] ?? []; return Array.from({ length: Math.max(s.length, g.length) }, (_, c) => s[c] ?? g[c]!) })
       // The ropes stay where they are, whatever is said on this floor. Only something longer than anybody thought of moves them. Too many lines take the room down to the keys, as big as the others: that's when somebody has to read them.
-      const cols = Math.max(1, this.coming.cols, ...lines.map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
-      const s = (this.scale = Math.min(p.letter, p.wide / (room + 0.7), p.deep / (HOOK + Math.max(lines.length, this.coming.lines) * ROW))), x0 = -p.wide / 2 / s + 0.35, rod = (n: number): number => (n < 0 ? 0 : -HOOK - n * ROW - TALL / 2)
-      const x1 = x0 + room
+      const cols = Math.max(1, this.coming.cols, ...lines.map(l => l.length), ...(goal?.rows ?? []).map(l => l.length)), room = cols <= p.most ? p.most : [13, 19, 28, 40, 60].find(n => n >= cols) ?? cols
+      // If they'd get too small to read, they go on beside it, on a second ladder, as in a long list on paper.
+      const rows = Math.max(lines.length, this.coming.lines), fits = (k: number): number => Math.min(p.letter, p.wide / (k * (room + BESIDE)), p.deep / (HOOK + Math.ceil(rows / k) * ROW))
+      const beside = [1, 2, 3, 4].find(k => fits(k) > p.letter * 0.7) ?? [1, 2, 3, 4].reduce((a, k) => (fits(k) > fits(a) * 1.1 ? k : a)), per = Math.ceil(rows / beside), s = (this.scale = fits(beside))
+      const x0 = (n: number): number => -p.wide / 2 / s + BESIDE / 2 + Math.floor(n / per) * (room + BESIDE), rod = (n: number): number => -HOOK - (n % per) * ROW - TALL / 2, from = (n: number): number => (n % per ? rod(n - 1) : 0)
       lines.forEach((cells, row) => {
-        let x = x0; const digit = (c: number): boolean => /^\d$/.test(cells[c]?.text ?? '')
+        let x = x0(row); const digit = (c: number): boolean => /^\d$/.test(cells[c]?.text ?? '')
         cells.forEach((cell, col) => { const w = digit(col) && (digit(col - 1) || digit(col + 1)) ? CLOSE : 1; small.push({ row, col, cell, x, y: rod(row) + TALL / 2, w, h: TALL }); x += w })
       })
-      this.first = { x: x0, y: rod }; this.rows = lines.length
-      roll.hang(lines.map((_, n) => rod(n - 1)), 'text', JSON.stringify([x0, x1, s]), (put, n) => rung(put, x0 - 0.12, x1 + 0.12, rod(n - 1), rod(n), s), this.steady)
+      this.first = { x: x0, y: rod, low: rod(Math.min(lines.length, per) - 1) }
+      roll.hang(lines.map((_, n) => from(n)), 'text', JSON.stringify([x0(0), room, s, per]), (put, n) => rung(put, x0(n) - 0.12, x0(n) + room + 0.12, from(n), rod(n), s), this.steady)
     } else {
       const list = all.filter(b => b.row >= 0), h = hung(list), s = (this.scale = Math.min(p.wide / (h.wide + 0.3), p.high / (h.high + HOOK), p.letter / h.letter)), tall = list.some(b => b.cell.lift !== undefined)
       for (const b of list) { const q = h.at.get(b)!; small.push({ ...b, x: q.x - h.wide / 2, y: -HOOK - q.y, ride: undefined }) }
@@ -270,8 +272,8 @@ export class Answer implements StageBoard {
     this.places = new Map(small.map(b => [`${b.row},${b.col}`, b]))
     this.small!.show(this.boxes(small, 'burns', 'want'), 0, 0.5); this.follow()
   }
-  /** where the letters of a text hang there: the first one of each line, and how high the rod of line n is */
-  private first: { x: number; y: (n: number) => number } | null = null
+  /** where the letters of a text hang there: the first one of line n, how high its rod is, and the lowest of them */
+  private first: { x: (n: number) => number; y: (n: number) => number; low: number } | null = null
   /** What holds the big ones: it is there before anybody has said a word. */
   private hold(all: Block[]): void {
     const foot = this.climb === 0 || this.climb === 3 ? boardOf(this.climb, this.flip).from.y : null, wall: Wall = (x, y) => this.w.wall(this.i, x, y), rides = all.filter(b => b.ride), tall = all.filter(b => b.cell.lift !== undefined), air = this.many(all) ? AIR * all[0]!.w : 0
@@ -302,6 +304,8 @@ export class Answer implements StageBoard {
 const P = new Vector3()
 /** The small ones: how far the first row hangs below the beam, when a letter is 1 wide. */
 const HOOK = 0.34
+/** From one ladder to the next, when there are too many lines for one: so many letters. */
+const BESIDE = 0.7
 /** how wide a digit is there that has another one beside it */
 const CLOSE = 0.78
 const digit = (b?: Block): boolean => !!b && /^\d$/.test(b.cell.text)
