@@ -56,7 +56,7 @@ float blackAt(Skin k) {
 const FRAG = (black: string) => /* glsl */ `${HEAD}
 in vec3 vW, vN, vPlain, vRest, vLamp, vKey; in vec4 vOpen; in vec2 vPaper; in float vDeep, vLine, vRound; flat in float vThing, vWay, vShade; flat in vec2 vPaint;
 uniform mat4 viewMatrix; uniform vec3 cameraPosition, uStand, uToUs, uWarm, uInks[2]; uniform vec4 uFrom[2], uTo[2]; uniform float uPick[2]; uniform sampler2D tSheet, tPaints, tStrips; uniform sampler2DArray tPaint;
-uniform int uShow; uniform float uLit, uFill, uNumber, uDial, uGround, uTanY, uResY, uGlow;
+uniform int uShow; uniform float uLit, uFill, uNumber, uDial, uGround, uTanY, uResY, uGlow, uDusk;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}float shadow(vec3 S) { return vShade; } // a body has asked at its corners already
 ${FINISH}
@@ -85,7 +85,7 @@ void main() {
   float wob = (noise(vRest.xy * .55 + vRest.z * .3) - .5) * .06 + (tone - .5) * .22, d1 = dot(open, lamp) - vOpen.w + wob, s1 = cut(d1 - .10), s2 = cut(d1 - .64 + vOpen.w * .5), sky = .5 + .5 * N.y;
   float moon = cut(dot(M, uMoonDir) + wob - .30) * .78 + .10; Light o; o.lit = uLit; o.dir = lamp; o.amt = min(uWarm.x * .5, 1.) * vShade;
   o.L = uWarm * mix(mix(vec3(.10, .07, .07), vec3(.56, .52, .50), s1), vec3(.98), s2 * s1) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)); // a body in the shadow of a roof gets darker as a whole, but we never lose sight of it
-  o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, soft(N) * 1.25, o.held);
+  o.held = max(uLit, sat(uWarm.x * 1.6)); o.base = mix(vec3(.026, .036, .172) * (.55 + .45 * sky) + vec3(.082, .124, .400) * moon, uDusk > .5 ? soft(N) * 1.25 * min(1., .10 + 1.1 * o.amt) + vec3(.056, .068, .140) * (.55 + .45 * sky) + vec3(.030, .044, .110) * max(dot(N, V), 0.) : soft(N) * 1.25, o.held);
   vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
 
   // ---- the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
@@ -160,10 +160,13 @@ export class Body {
     // the same sum as in light.ts: the town's one light from its side, and the lamps nearby, all of them together. Our own lantern counts fully in the dark, and only a little in a lit street
     const T = s.uTown!.value as number, key = s.uKey!.value as Vector3, near: [Vector4, number][] = []; let sum = 0
     const soft = (l: Vector4) => { const f = clamp(1 - off(l) / Math.max(l.w, 0.01)); return f * f * (3 - 2 * f) }
-    if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) if (w.s === undefined || (w.s >= only[i]!.x && w.s <= only[i]!.y)) { const f = soft(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, f * 0.55]) } }
+    const dusk = (s.uDusk!.value as number) > 0.5, lamp = (l: Vector4) => { if (!dusk) return soft(l); const r = off(l) ** 2, k = l.w * l.w, e = 1 - r / (k * 3.6); return e < 0 ? 0 : 0.85 * e * e / (1 + r / (k * 0.145)) } // the evening: every lamp by itself, as in light.ts
+    if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) if (w.s === undefined || (w.s >= only[i]!.x && w.s <= only[i]!.y)) { const f = lamp(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, dusk ? f * 2 : f * 0.55]) } }
     const own = s.uLantern!.value as Vector4, reach = 1 - off(own) / Math.max(own.w, 0.01); this.held = fresh ? reach > 0.05 : reach > (this.held ? 0.02 : 0.08)
-    const amt = lit * (T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? 0.9 * soft(own) : 0.34 + 0.8 * soft(own)) : 0, some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3
-    L.set(2.03, 1.83, 1.4).multiplyScalar(Math.min(1.1, amt + lan)); warm.lerp(L, fresh ? 1 : Math.min(1, dt * 9))
+    const amt = lit * (dusk ? Math.max(0.17, T + 1.25 * (1 - 2 ** (-2.9 * sum ** 1.7))) : T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? (dusk ? 1.8 / (1 + off(own) ** 2 * 0.16) : 0.34) * soft(own) : 0.34 + 0.8 * soft(own)) : 0, // nobody in a lit street ever quite disappears (.17)
+      some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3
+    L.set(2.03, 1.83, 1.4).multiplyScalar(Math.min(dusk ? 1.25 : 1.1, amt + lan)); if (dusk) { const far = 1 - clamp((amt + lan - 0.1) / 0.75), t = far * far * (3 - 2 * far); L.x *= 1 + 0.02 * t; L.y *= 1 - 0.2 * t; L.z *= 1 - 0.48 * t }
+     warm.lerp(L, fresh ? 1 : Math.min(1, dt * 9))
     this.u.uLit!.value = lit; this.u.uFill!.value = Math.min(1, lan / Math.max(amt + lan, 0.01) + 0.3 * clamp(sum)); (this.u.uStand!.value as Vector3).set(w.s ?? -999, w.at.y, w.z ?? 0); this.u.uGround!.value = w.ground ?? -99
     // from us: what is right and what is towards us, both level
     const e = w.camera.matrixWorld.elements; R.set(e[0]!, 0, e[2]!).normalize(); U.set(e[8]!, 0, e[10]!).normalize(); (this.u.uToUs!.value as Vector3).copy(U)

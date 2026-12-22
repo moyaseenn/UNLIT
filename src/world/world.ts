@@ -2,11 +2,13 @@
  * The scene: one island, who is on it, the light, and the camera. It knows
  * where things stand and how they look, and nothing about lessons or saves.
  */
-import { Color, DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
 import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
+import { BELT, loadNight } from '../render/paint/night'
+import { seaWaves } from '../render/paint/sea'
 import { LAMPS, ZONES } from '../render/shaders'
 import { Answer } from './answers'
 import { haloMesh, Mover, smokeMesh } from './extras'
@@ -102,7 +104,7 @@ class Place {
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
-      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; f.at.set(...pos(...e.at)); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
+      for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; w.stand(f, l, ...e.at); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
       if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
@@ -190,11 +192,11 @@ export class World {
   paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
 
   /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
-  async usePaint(strips: Blob | string, half = false): Promise<void> {
+  async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
+    if (night) { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
-    ink.ink.uSkyInk!.value = ['#57509a', '#393a82', '#262b66', '#191e50'].map(h => new Color(h).convertLinearToSRGB())
   }
 
   constructor(canvas: HTMLCanvasElement) {
@@ -249,6 +251,7 @@ export class World {
       return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
+    const l0 = island.strip.lots[0]!; this.ink.paintSea.uniforms.uWaves!.value = seaWaves(l0.tx * 0.62 - l0.tz * 0.78, l0.tz * 0.62 + l0.tx * 0.78) // the one wind blows along the street, but near a shore every wave turns towards it
     ;(this.ink.sea.uniforms.uShore!.value as { set(x: number, y: number): void }).set(...island.shore)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
@@ -260,7 +263,9 @@ export class World {
     return new Vector3(p.eye.x - Math.sin(turn) * Math.cos(el) * far, p.eye.y + Math.sin(el) * far, p.eye.z - Math.cos(turn) * Math.cos(el) * far)
   }
   /** Somebody new in town. They stand where `at` says until told otherwise. */
-  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
+  person(look: OwnerLook, seed: number, colours?: Partial<Colours>, holds?: Holds): Folk { const f = new Folk(this.ink, this.bones, this.folkMat, look, seed, colours, holds); this.folk.push(f); this.scene.add(f.mesh); return f }
+  /** puts somebody down, in the metres of a place */
+  stand(f: Folk, l: Lot, x: number, y: number, z: number): void { f.at.set(...this.out(l, x, y, z)); f.along = l.s + x; f.out = z }
   goodbye(f: Folk): void { const i = this.folk.indexOf(f); if (i >= 0) this.folk.splice(i, 1); f.dispose() }
 /** Gulls that live on this lot, at places given in its own metres. They fly along the street, so they get to know how it bends. */
   gulls(l: Lot, homes: V3[]): Gulls { const strip = this.island.strip; return new Gulls(this.ink, homes.map(([x, y, z]) => ({ along: l.s + x, high: l.y + y, front: z })), (s, y, z) => { const f = strip.frame(s), r = FACADE - z; return new Vector3(f.x + f.tz * r, y, f.z - f.tx * r) }, l.i) }
@@ -427,7 +432,7 @@ export class World {
 
     this.aim(dt)
     this.lights()
-    this.show(i)
+    this.show(i, dt)
     this.crowd(dt)
     if (this.paint) this.passing(under)
 
@@ -447,6 +452,7 @@ export class World {
 
     // the moon is held in the frame and drifts a little as the street turns under it
     const turn = Math.atan2(cam.position.x - look.x, cam.position.z - look.z), m = this.moon
+    ;(ink.ink.uMoonAt!.value as Vector4).set(m.az, m.el, 5.3 * m.size, 0); const belt = ink.ink.uBelt!.value as Vector4; belt.x = (0.225 + this.clock / BELT) % 1; belt.y = this.clock
     this.sky.moonAz = m.az; this.sky.moonEl = m.el; this.sky.follow(cam.position, turn, this.now.eye.y * 0.02, m.size)
     ink.moon.set(m.az / 30, Math.max(0.15, (m.el - 4) / 17))
     ink.ink.uSky!.value.set((Math.atan2(-Math.cos(turn), -Math.sin(turn)) * 180) / Math.PI, 0)
@@ -521,28 +527,33 @@ export class World {
   private keeper(p: Place, level: number, at: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
     const o = p.owner!, l = this.lot(p.i), flip = this.island.lots[p.i]!.flip, q = OWNER[Math.min(3, level === 5 ? 0 : level) as Climb], near = Math.abs(l.s - this.body.x) < 9
-    o.at.set(...this.out(l, q.x * flip, q.y, q.y ? 0.72 : 0.95)); o.yaw = yawAt(l.s) + 0.3 * flip
+    this.stand(o, l, q.x * flip, q.y, q.y ? 0.72 : 0.95); o.yaw = yawAt(l.s) + 0.3 * flip
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : 'beckon') : 'cold'
     o.look = near ? this.kid.light : null
     void at
   }
   /** People on the pier: they do what they do, look up when you come by, and huddle when it goes dark. */
-  private passer(f: Folk, e: Extra, l: Lot, lit: boolean): void {
+  private passer(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
     const b = this.body, close = Math.abs(l.s + e.at[0] - b.x) < 3.4 && Math.abs(b.y - l.y - e.at[1]) < 5
     f.look = close && e.pose !== 'work' ? this.kid.light : null
     for (const [i, until] of this.alarms) if (this.lot(i) === l && until > this.clock) { f.pose = 'startle'; f.pace = 0; return }
     f.pose = lit ? e.pose : (e.dark ?? 'cold')
-    if (!e.stroll) return
-    const T = e.stroll / 0.85, u = (this.clock + e.seed * 1.7) % (2 * T + 4), out = u < T ? u * 0.85 : u < T + 2 ? e.stroll : u < 2 * T + 2 ? e.stroll - (u - T - 2) * 0.85 : 0, way = u < T ? 1 : u < T + 2 ? 0 : u < 2 * T + 2 ? -1 : 0
-    if (!lit) { f.pace = 0; return }
-    f.at.set(...this.out(l, e.at[0] + out - e.stroll / 2, e.at[1], e.at[2])); f.pace = way * 0.85
-    const yaw = yawAt(l.s + e.at[0]) + (way ? way * 1.35 : 0); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * 0.12
+    if (e.stroll) this.roam(f, e, l, lit, dt)
+  }
+  /** Up and down in front of a place: they set off slowly, stop at the end, look round for a moment and come back. In the dark they stay where they are. */
+  private roam(f: Folk, e: Extra, l: Lot, lit: boolean, dt: number): void {
+    const end = (f.way * e.stroll!) / 2, left = (end - f.gone) * f.way, home = yawAt(l.s + e.at[0])
+    if (f.wait > 0) f.wait -= dt; else if (lit && left < 0.03) { f.way = -f.way as 1 | -1; f.wait = 2 + (e.seed % 3) }
+    const want = lit && f.wait <= 0 && left > 0.03 ? f.way * Math.min(f.stroll, Math.sqrt(1.6 * left) + 0.05) : 0
+    f.pace += Math.max(-1.6 * dt, Math.min(1.6 * dt, want - f.pace)); f.gone += f.pace * dt
+    this.stand(f, l, e.at[0] + f.gone, e.at[1], e.at[2])
+    const yaw = home + (want ? f.way * 1.35 : (e.face ?? 0)); f.yaw += Math.atan2(Math.sin(yaw - f.yaw), Math.cos(yaw - f.yaw)) * Math.min(1, dt * 5)
   }
   private crowd(dt: number): void {
     const c = this.now.look
     for (const p of this.places) if (p?.gulls && p.group.visible) { if (p.gulls.update(dt, this.kid.light, this.camera, this.level(p.i) > 0)) this.scared = true }
     for (const p of this.places) if (p?.animals && p.group.visible) p.animals.update({ dt, top: this.glows[p.i]!.top, level: this.level(p.i), camera: this.camera, who: this.kid.light })
-    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) f.update(dt) }
+    for (const f of this.folk) { const far = Math.hypot(f.at.x - c.x, f.at.z - c.z); f.mesh.visible = far < 34; if (f.mesh.visible) { f.update(dt); f.light(this.clock, this.camera) } }
     this.bones.send()
   }
   /** Everybody who is near throws shadows: us, the people. Animals and whoever else comes by say so themselves (ink.passers.here.push, once a picture). */
@@ -554,7 +565,7 @@ export class World {
     for (const p of this.places) if (p?.gulls && p.group.visible) for (const b of p.gulls.near(g)) here.push({ ...b, s: along(b.at) })
   }
   private view = new Frustum(); private lens = new Matrix4()
-  private show(at: number): void {
+  private show(at: number, dt: number): void {
     const cam = this.camera, tan = Math.tan((cam.fov * Math.PI) / 360), tall = this.ink.height * this.ink.gl.getPixelRatio()
     this.view.setFromProjectionMatrix(this.lens.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse))
     for (const p of this.places) {
@@ -568,7 +579,7 @@ export class World {
       const lit = this.glows[p.i]!, t = lit.level ? this.clock - Math.max(lit.at, 0) : 0
       for (const m of p.movers) { const on = this.past(p.i, [m.group.position.x, m.group.position.y, m.group.position.z]) > 0; m.update(on ? Math.max(0.001, lit.at < 0 ? this.clock + 10 : t) : 0) }
       if (p.owner) this.keeper(p, lit.level, at)
-      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0)
+      for (const [f, e] of p.extras) this.passer(f, e, l, lit.level > 0, dt)
     }
   }
 }
