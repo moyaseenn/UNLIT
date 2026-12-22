@@ -1,100 +1,126 @@
 /**
- * The picture over the street: what a program works on, hung up on a cloth, so
- * that a tree is a tree and a map is a map. views.ts says which thing stands
- * where. This file hangs the cloth and moves the things.
+ * The picture beside the sign: what a program works on, on a board of its own,
+ * so that a tree is a tree and a map is a map. views.ts says which thing stands
+ * where. This file moves them, and a `Show` builds them: in the street out of
+ * wood, stone, rope and paper (world/shelf.ts), on the workshop page flat
+ * (picture-flat.ts).
  *
- * Nothing in it moves by itself. A line of the player's program changes a value,
- * every thing has a new place to be, and a spring pulls it there, a little too
- * far and back, like anything that hangs. What is tied to it follows. Light runs
- * along a road at one speed, so a long road takes longer.
+ * Nothing in it moves by itself, and nothing is there from one moment to the
+ * next. A line of the player's program changes a value, and then something is
+ * done to a thing, one after the other: it's let down on a cord, lifted over
+ * the others and set down, pushed along its shelf, turned round, or hauled up.
+ * How long a hand takes for that, and why it starts and stops softly:
+ * docs/research/real/pictures-of-data.md.
  */
 import type { Picture as Def } from '../content/town'
 import type { Val } from '../engine/types'
-import { INK, text } from './lantern'
+import type { Bit } from './bits'
+import { Flat } from './picture-flat'
 import type { Frame, Moment } from './script'
 import { board } from './shown'
 import { takenBy, viewOf, wild, type Call, type Line, type Pt, type Seen, type Thing, type View } from './views'
 
-const NS = 'http://www.w3.org/2000/svg'
-/** how hard things are pulled to their place, and how soon the swinging dies: once over and back in 0.4 s */
-const PULL = 230
-const BRAKE = 18.5
-/** how far light runs in a second, in the picture's own dots */
+/** Milliseconds, at the pace of a hand that isn't in a hurry. */
+const LIFT = 170, SET = 190, COMES = 430, GOES = 330, TURN = 280, OUT = 400
+/** how long it takes to carry or push something this far, in dots */
+const travel = (far: number): number => 230 + 22 * Math.sqrt(Math.max(0, far))
+/** how far light runs in a second, in dots */
 const LIGHT = 330
-const PAD = { x: 17, top: 31, low: 15 }
-const f = (n: number): string => String(+n.toFixed(1))
+/** the size of the board on the page: its frame, the room inside it, and the row its names hang in */
+const RIM = 13, PAD = 9, NAMES = 27
+/** how far in front of the others something is while it's carried, in dots */
+const FRONT = 24, LANE = 15, BEHIND = -13
 
-interface Body {
-  el: SVGGElement
-  html: string
+export interface Pose {
   x: number; y: number
-  vx: number; vy: number
-  to: Pt
-  /** where this way began, to know how much of it is done */
-  way: { from: Pt; hop: number }
-  gone: boolean
-  /** what it will look like once the light has got here */
-  later?: { html: string; at: number }
+  /** dots in front of where everything hangs */
+  z: number
+  /** degrees it's turned round itself, and how far it swings, in radians */
+  turn: number; lean: number
+  /** how far the cord has come down to it: 0 it's gone, 1 it holds it */
+  cord: number
 }
-interface Tie { el: SVGGElement; line: Line }
-interface Spark { el: SVGGElement; a: string; b: string; t0: number; ms: number }
+/** Whoever builds the picture. Things and lines are measured in the picture's own dots. */
+export interface Show {
+  /** The board hangs here on the page, with these names on it. null: it's hauled up. */
+  board(at: { x0: number; y0: number; x1: number; y1: number } | null, tags: View['tags']): void
+  /** Where the picture's corner is on the page, and how big one of its dots is. */
+  aim(k: number, x: number, y: number): void
+  /** What this thing is made of from now on, or null: take it away. */
+  thing(k: string, bits: readonly Bit[] | null): void
+  pose(k: string, p: Pose): void
+  line(k: string, is: Line['is'], runs: Pt[][] | null): void
+  spark(k: string, at: Pt | null): void
+  /** Somebody looks at this spot. */
+  look(at: Pt): void
+}
 
-const same = (a: Pt, b: Pt): boolean => Math.abs(a.x - b.x) < 0.05 && Math.abs(a.y - b.y) < 0.05
+type P3 = [x: number, y: number, z: number]
+/** One way somewhere: when it's lifted, carried and set down, in ms after it began. */
+interface Trip { t0: number; from: P3; to: P3; hop: number; lane: number; rise: [number, number]; over: [number, number]; fall: [number, number]; cord: boolean; gone?: boolean }
+interface Body extends Pose { t: Thing; made: string; swing: number; vx: number; trip: Trip | null; /** what it will be made of, and when: `turns` shows its back first */ next: { bits: Bit[]; made: string; t0: number; turns: boolean } | null; gone: boolean }
+interface Spark { a: string; b: string; t0: number; ms: number }
+
+/** A hand's way from rest to rest, with the least jerk (Flash and Hogan 1985): 0 to 1. */
+const hand = (t: number): number => { const u = Math.max(0, Math.min(1, t)); return u * u * u * (10 - 15 * u + 6 * u * u) }
+const part = (t: number, [a, b]: [number, number]): number => hand((t - a) / Math.max(1, b - a))
+const paint = (bits: readonly Bit[]): string => JSON.stringify(bits.map(b => ({ ...b, glow: 0, here: 0, dim: 0 })))
 
 export class Picture {
-  readonly el = document.createElementNS(NS, 'svg')
-  private all = document.createElementNS(NS, 'g')
-  private cloth = document.createElementNS(NS, 'g')
-  private ties = document.createElementNS(NS, 'g')
-  private stand = document.createElementNS(NS, 'g')
+  private show: Show
+  private flat: Flat
   private def: Def | null = null
   private bodies = new Map<string, Body>()
-  private lines = new Map<string, Tie>()
-  private sparks: Spark[] = []
+  private lines = new Map<string, Line>()
+  private sparks = new Map<string, Spark>()
   private view: View | null = null
   private keep = new Map<string, unknown>()
   private rect = { x: 0, y: 0, w: 400, h: 240 }
+  /** how much room this step has needed so far. It only grows, so the board hardly ever has to be another one */
   private size = { w: 0, h: 0 }
   private fit = { k: 1, x: 0, y: 0 }
+  private goal = { k: 1, x: 0, y: 0 }
+  private frame: { x0: number; y0: number; x1: number; y1: number } | null = null
   private moments: readonly Moment[] = []
   private i = -1
   /** what hangs there before anything runs, and the question that will be asked */
   private hung: ReadonlyMap<string, Val> = new Map()
   private asked: { fn: string; args: [string, Val][] } | null = null
   private dirty = false
+  /** how many ms the next change may take, and how many there have been in this run */
+  private allowed = 1e9
+  private changes = 0
   private raf = 0
   private last = 0
-  /** no swinging: for people who asked for calm, and for pictures of the stage */
+  private clock = 0
+  /** no movement: for people who asked for calm, and for pictures of the stage */
   still = false
+  /** how much faster everything goes, for somebody who is in a hurry */
+  speed: () => number = () => 1
 
-  constructor(parent: HTMLElement) {
-    this.el.setAttribute('class', 'picture')
-    this.el.setAttribute('role', 'img')
-    this.stand.setAttribute('class', 'stand')
-    this.all.append(this.cloth, this.ties, this.stand)
-    this.el.append(this.all)
-    this.el.style.display = 'none'
-    parent.append(this.el)
+  constructor(parent: HTMLElement) { this.show = this.flat = new Flat(parent) }
+
+  /** From now on it's built by this one, or flat on the page again. */
+  on(show: Show | null): void {
+    const to = show ?? this.flat; if (to === this.show) return
+    this.show.board(null, []); for (const k of this.bodies.keys()) this.show.thing(k, null); for (const [k, l] of this.lines) this.show.line(k, l.is, null)
+    this.show = to
+    if (!this.view?.things.length) return
+    to.board(this.frame, this.view.tags); to.aim(this.fit.k, this.fit.x, this.fit.y); for (const [k, b] of this.bodies) to.thing(k, b.t.bits); this.draw()
   }
 
   /** What to show from now on. null takes it down. */
   set(def: Def | null): void {
     if (def === this.def) return
-    this.def = def
-    this.wipe()
-    this.moments = []
-    this.i = -1
-    this.hung = new Map()
-    this.asked = null
-    this.el.style.display = 'none'
+    if (this.frame) this.show.board(null, []) // first it goes, with everything that hangs on it
+    this.def = def; this.frame = null; this.wipe(); this.moments = []; this.i = -1; this.hung = new Map(); this.asked = null
   }
-  get up(): boolean {
-    return !!this.def && this.el.style.display !== 'none'
-  }
-  /** Where the cloth ends, on the screen. 0 when none hangs. */
-  get bottom(): number {
-    return this.up ? this.rect.y + (this.size.h + PAD.top + PAD.low) * this.fit.k + 8 : 0
-  }
+  get up(): boolean { return !!this.def && !!this.frame }
+  /** Will there be a picture here, even if nothing hangs yet? And who builds it. */
+  get has(): boolean { return !!this.def }
+  get by(): Show { return this.show }
+  /** Where the board ends, on the screen. 0 when none hangs. */
+  get bottom(): number { return this.up ? this.frame!.y1 + 6 : 0 }
   /** Does this name hang here and not on the rope? A name for a part of the picture is a flag on that part. */
   takes(name: string, v?: Val): boolean {
     if (takenBy(this.def).includes(name) || (v?.id !== undefined && !!this.view?.parts?.has(v.id))) return true
@@ -121,22 +147,17 @@ export class Picture {
   }
 
   private wipe(): void {
-    cancelAnimationFrame(this.raf)
-    this.raf = 0
-    this.stand.replaceChildren()
-    this.ties.replaceChildren()
-    this.cloth.replaceChildren()
-    this.bodies.clear()
-    this.lines.clear()
-    this.sparks = []
-    this.keep.clear()
-    this.view = null
-    this.size = { w: 0, h: 0 }
+    cancelAnimationFrame(this.raf); this.raf = 0
+    for (const k of this.bodies.keys()) this.show.thing(k, null)
+    for (const [k, l] of this.lines) this.show.line(k, l.is, null)
+    for (const k of this.sparks.keys()) this.show.spark(k, null)
+    this.bodies.clear(); this.lines.clear(); this.sparks.clear(); this.keep.clear(); this.view = null; this.size = { w: 0, h: 0 }; this.changes = 0
   }
 
   place(r: { x0: number; y0: number; x1: number; y1: number }): void {
-    this.rect = { x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }
-    this.aim(true)
+    const to = { x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }
+    if (to.x === this.rect.x && to.y === this.rect.y && to.w === this.rect.w && to.h === this.rect.h) return
+    this.rect = to; if (this.view) { this.aim(true); this.draw() }
   }
 
   // ---- what there is to see ----
@@ -145,28 +166,38 @@ export class Picture {
   before(names: ReadonlyMap<string, Val>, asked: { fn: string; args: [string, Val][] } | null): void {
     if (!this.def) return
     this.hung = asked ? new Map([...names, ...asked.args]) : names
-    this.asked = asked
-    this.moments = []
-    this.i = -1
-    // Another night is another tree, it doesn't grow out of the last one.
-    this.wipe()
-    this.look()
+    this.asked = asked; this.moments = []; this.i = -1; this.changes = 0
+    this.fresh(); this.allowed = 1e9; this.look()
   }
+  /** Another run or another night. Whatever is the same thing there stays, only what was known about its order is forgotten. */
+  private fresh(): void { for (const k of [...this.keep.keys()]) if (!k.startsWith('ids ') && k !== 'count') this.keep.delete(k) }
   /** On the way back every answer goes through every door. That is the part people miss, so it gets its time. */
   get waysBack(): boolean {
     const d = this.def
     return d?.as === 'calls' || d?.as === 'nest' || (d?.as === 'map' && !!d.way?.startsWith('calls '))
   }
-  /** The run as it stands after moment `i`. Forwards, backwards, anywhere. `dial`: the same program with another number in it, so what is there moves to its new place. */
-  at(moments: readonly Moment[], i: number, dial = false): void {
-    if (!this.def) return
-    if (moments !== this.moments && !dial) { this.keep.clear(); this.size = { w: 0, h: 0 } }
+  /**
+   * The run as it stands after moment `i`. Forwards, backwards, anywhere. `dial`: the same program with another number in it, so what is there moves
+   * to its new place. Gives back how many ms that takes: `ms` is what the program has for this moment, and a hand gets quicker when it does the same thing again and again.
+   */
+  at(moments: readonly Moment[], i: number, dial = false, ms = 1e9): number {
+    if (!this.def) return 0
+    if (moments !== this.moments && !dial) { this.fresh(); this.changes = 0; this.moments = moments; this.measure() }
     if (dial) this.keep.set('dial', true)
-    this.moments = moments
-    this.i = i
-    this.dirty = true
-    this.wake()
+    this.moments = moments; this.i = i
+    this.allowed = ms
+    return this.look()
   }
+  /** Go through the whole run once, to know how much room it needs: then the board is big enough from the start. */
+  private measure(): void {
+    const { moments, i, keep } = this; if (!this.def) return
+    this.keep = new Map(keep)
+    const n = moments.length, step = Math.max(1, Math.ceil(n / 160))
+    for (let k = 0; k < n; k += step) { this.i = k; this.room(viewOf(this.state(), this.def)) }
+    this.i = n - 1; if (n) this.room(viewOf(this.state(), this.def))
+    this.keep = keep; this.i = i
+  }
+  private room(v: View): void { if (v.things.length) this.size = { w: Math.max(this.size.w, v.w, 150), h: Math.max(this.size.h, v.h, 52) } }
 
   private state(): Seen {
     const { moments, i, hung } = this
@@ -227,180 +258,163 @@ export class Picture {
     return out
   }
 
-  // ---- hanging it up ----
+  // ---- what has to be done, and in which order ----
 
-  private look(): void {
+  /** Look at the program again, and do what's needed. Gives back how long that takes. */
+  private look(): number {
     this.dirty = false
-    if (!this.def) return
-    const v = viewOf(this.state(), this.def)
-    this.view = v
-    const none = !v.things.length
-    this.el.style.display = none ? 'none' : ''
-    if (none) return
-    // Within one run the cloth only ever grows.
-    const w = Math.max(this.size.w, v.w, 150), h = Math.max(this.size.h, v.h, 52)
-    const first = !this.size.w
-    if (w !== this.size.w || h !== this.size.h) { this.size = { w, h }; this.sew(v) }
-    this.aim(first)
-    const was = this.bodies.size > 0
-    const now = performance.now()
-    const live = new Set<string>()
+    if (!this.def) return 0
+    const v = viewOf(this.state(), this.def), had = !!this.frame; this.view = v
+    if (!v.things.length) { if (had) { this.frame = null; this.show.board(null, []) } for (const [k, b] of this.bodies) this.drop(k, b); return 0 }
+    this.room(v); this.aim(!had)
+    const live = new Set(v.things.map(t => t.k)), gone: Body[] = [], came: Body[] = [], moved: Body[] = []
+    for (const [k, b] of this.bodies) if (!live.has(k) && !b.gone) gone.push(b)
     for (const t of v.things) {
-      live.add(t.k)
       const b = this.bodies.get(t.k)
-      if (b && !b.gone) this.move(b, t, now)
-      else this.add(t, was)
+      if (b && !b.gone) { if (Math.abs(b.t.x - t.x) + Math.abs(b.t.y - t.y) + Math.abs((b.t.z ?? 0) - (t.z ?? 0)) > 0.05) moved.push(b); this.looks(b, t); b.t = t; continue }
+      if (b) this.drop(t.k, b)
+      const n: Body = { t, made: paint(t.bits), x: t.x, y: t.y, z: t.z ?? 0, turn: 0, lean: 0, cord: 0, swing: 0, vx: 0, trip: null, next: null, gone: false }
+      this.bodies.set(t.k, n); this.show.thing(t.k, t.bits); came.push(n)
     }
-    for (const [k, b] of this.bodies) if (!live.has(k) && !b.gone) this.leave(k, b)
-    // What is in front is drawn last.
-    const order = [...v.things].sort((a, b) => (a.z ?? 0) - (b.z ?? 0))
-    for (const t of order) this.stand.append(this.bodies.get(t.k)!.el)
-    const tied = new Set(v.lines.map(l => l.k))
-    for (const [k, l] of this.lines) if (!tied.has(k)) { l.el.remove(); this.lines.delete(k) }
-    for (const line of v.lines) {
-      const old = this.lines.get(line.k)
-      if (old) { old.line = line; old.el.setAttribute('class', line.cls); continue }
-      const el = document.createElementNS(NS, 'g')
-      el.setAttribute('class', line.cls)
-      el.append(document.createElementNS(NS, 'path'), document.createElementNS(NS, 'path'))
-      this.ties.append(el)
-      this.lines.set(line.k, { el, line })
-    }
-    if (this.still || !was) this.rest()
-    this.draw(now)
+    this.tie(v)
+    // the first time everything is already there when the board comes down
+    const calm = this.still || !had, natural = calm ? 0 : this.script(gone, moved, came)
+    if (calm) { for (const b of gone) this.drop(b.t.k, b); this.rest() }
+    this.draw(); this.wake()
+    return natural
   }
 
-  private add(t: Thing, comes: boolean): void {
-    const el = document.createElementNS(NS, 'g')
-    el.innerHTML = `<g class="in">${t.html}</g>`
-    const from = comes && t.from ? t.from : t
-    const b: Body = { el, html: t.html, x: from.x, y: from.y, vx: 0, vy: 0, to: { x: t.x, y: t.y }, way: { from: { x: from.x, y: from.y }, hop: t.hop ?? 0 }, gone: false }
-    this.bodies.get(t.k)?.el.remove()
-    this.bodies.set(t.k, b)
-    if (comes && !this.still) (el.firstElementChild as SVGGElement).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 130 })
+  private tie(v: View): void {
+    const now = new Set(v.lines.map(l => l.k))
+    for (const [k, l] of this.lines) if (!now.has(k)) { this.show.line(k, l.is, null); this.lines.delete(k) }
+    for (const l of v.lines) this.lines.set(l.k, l)
   }
-  private leave(k: string, b: Body): void {
-    b.gone = true
-    const out = (): void => { b.el.remove(); if (this.bodies.get(k) === b) this.bodies.delete(k) }
-    if (this.still) out()
-    else b.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160 }).finished.finally(out)
-  }
-  private move(b: Body, t: Thing, now: number): void {
-    if (!same(b.to, t)) {
-      b.way = { from: { x: b.x, y: b.y }, hop: t.hop && Math.hypot(t.x - b.x, t.y - b.y) > 14 ? t.hop : 0 }
-      b.to = { x: t.x, y: t.y }
+  /** It's made of something else now. Another light is only another light, for other writing it turns round once, and behind its back the letters change. */
+  private looks(b: Body, t: Thing): void {
+    const now = b.next?.bits ?? b.t.bits; if (JSON.stringify(now) === JSON.stringify(t.bits)) return
+    const made = paint(t.bits), turns = made !== (b.next?.made ?? b.made), by = t.by ? this.bodies.get(t.by) : undefined
+    if (this.still) { this.wear(b, t.bits, made); return }
+    let t0 = this.clock
+    if (by && !turns) { // the light sets out from over there and takes as long as the road is
+      const ms = (Math.hypot(t.x - by.t.x, t.y - by.t.y) / LIGHT) * 1000; this.sparks.set(`${t.by} ${t.k}`, { a: t.by!, b: t.k, t0, ms }); t0 += ms
     }
-    if (b.html === t.html) return
-    b.html = t.html
-    const from = t.by ? this.bodies.get(t.by) : undefined
-    if (!from || this.still || b.later) { b.later = undefined; b.el.firstElementChild!.innerHTML = t.html; return }
-    // The light sets out from over there and takes as long as the road is.
-    const ms = (Math.hypot(b.to.x - from.to.x, b.to.y - from.to.y) / LIGHT) * 1000
-    const el = document.createElementNS(NS, 'g')
-    el.innerHTML = `<circle r="11" fill="#ffce52" opacity=".3"/><circle r="5.5" fill="#fff0c4" stroke="${INK}" stroke-width="1.6"/>`
-    this.stand.append(el)
-    this.sparks.push({ el, a: t.by!, b: t.k, t0: now, ms })
-    b.later = { html: t.html, at: now + ms }
+    b.next = { bits: t.bits, made, t0, turns }
   }
+  private wear(b: Body, bits: Bit[], made: string): void { b.made = made; b.next = null; this.show.thing(b.t.k, bits) }
 
-  /** The cloth: a beam on two ropes, a blue sheet with a hem that nobody cut straight, and the names of what you see. */
-  private sew(v: View): void {
-    const w = this.size.w + PAD.x * 2, h = this.size.h + PAD.top + PAD.low
-    const n = Math.max(4, Math.round(w / 38))
-    let hem = ''
-    for (let i = n; i >= 0; i--) hem += `L${f((w * i) / n)} ${f(h + Math.sin(i * 2.4 + w) * 2.6)}`
-    const rope = (x: number): string => `<path d="M${f(x)} 5V-600" stroke="${INK}" stroke-width="6"/><path d="M${f(x)} 5V-600" stroke="#f6e7c6" stroke-width="2.4"/>`
-    let x = 12
-    let tags = ''
-    for (const t of v.tags) {
-      const tw = t.name.length * 12 * 0.6 + 14
-      tags += `<g transform="translate(${f(x + tw / 2)} 18) rotate(-1.4)"><path d="M${f(-tw / 2 + 5)} -8V-14M${f(tw / 2 - 5)} -8V-14" stroke="${INK}" stroke-width="2.4"/><path d="M${f(-tw / 2 + 1)} -8.5h${f(tw - 2)}l1.4 8l-2.4 8.6h${f(-(tw - 5))}l-1.6 -8z" fill="${t.fill}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>${text(t.name, 0, 0, 12, '#1a0f30')}</g>`
-      x += tw + 8
+  /** Who does what when. First what goes, then what changes its place, then what comes. */
+  private script(gone: Body[], moved: Body[], came: Body[]): number {
+    if (!gone.length && !moved.length && !came.length) return this.bodies.size && [...this.bodies.values()].some(b => b.next) ? TURN : 0
+    const now = this.clock, up = (this.show === this.flat ? -60 : -(this.fit.y + 60) / this.fit.k) - 30
+    const trip = (b: Body, t: number, over: number, o: Partial<Trip> = {}): Trip => ({ t0: now, from: [b.x, b.y, b.z], to: [b.t.x, b.t.y, b.t.z ?? 0], hop: 0, lane: 0, rise: [t, t], over: [t, t + over], fall: [t + over, t + over], cord: false, ...o })
+    let t = 0, end = 0
+    gone.forEach((b, i) => {
+      b.gone = true; const at = Math.min(i * 45, 180), flag = /^(flag|mark|here|says|v\d)/.test(b.t.k) && b.t.comes === 'behind' && b.t.from
+      b.trip = flag ? { ...trip(b, at, GOES * 0.8), to: [flag.x, flag.y, BEHIND], gone: true } : { ...trip(b, at, GOES), to: [b.x, up, FRONT + 8], cord: true, gone: true }
+      end = Math.max(end, at + GOES)
+    })
+    if (gone.length) t = end * 0.6
+    // On one shelf most of them are pushed along together. Whoever goes the other way, or over somebody's head, is lifted.
+    const shelves = new Map<string, Body[]>(), free: Body[] = []
+    for (const b of moved) { const k = b.t.on; if (k && b.t.hop) shelves.set(k, [...(shelves.get(k) ?? []), b]); else free.push(b) }
+    for (const b of free) { const far = Math.hypot(b.t.x - b.x, b.t.y - b.y); b.trip = trip(b, t, travel(far)); end = Math.max(end, t + travel(far)) }
+    for (const [k, all] of shelves) {
+      const stays = [...this.bodies.values()].filter(b => b.t.on === k && !b.gone && !moved.includes(b) && !came.includes(b))
+      const right = all.filter(b => b.t.x > b.x), left = all.filter(b => b.t.x <= b.x)
+      /** does it have to go over somebody who stays? */
+      const over = (b: Body): boolean => Math.abs(b.t.y - b.y) > 2 || stays.some(s => (s.t.x - b.x) * (s.t.x - b.t.x) < 0 && Math.abs(s.t.y - b.y) < 2)
+      const few = right.length < left.length ? right : left
+      const lifted = all.filter(b => few.includes(b) && few.length < all.length || over(b)), pushed = all.filter(b => !lifted.includes(b))
+      const start = t, first = lifted.length ? start + LIFT * 0.75 : start
+      let slid = first
+      for (const b of pushed) { const ms = travel(Math.abs(b.t.x - b.x)); b.trip = trip(b, first, ms); slid = Math.max(slid, first + ms) }
+      lifted.forEach((b, i) => {
+        const at = start + i * (LIFT + 60), ms = travel(Math.hypot(b.t.x - b.x, b.t.y - b.y)), o: [number, number] = [at + LIFT * 0.6, at + LIFT * 0.6 + ms]
+        // it comes down when its place is free: the ones that are pushed are out of the way, and whoever stood there has been lifted
+        const down = Math.max(o[1] - SET * 0.45, slid - SET * 0.35, lifted.length > 1 ? start + lifted.length * (LIFT + 60) - 40 : 0)
+        b.trip = { ...trip(b, at, ms), hop: b.t.hop!, lane: FRONT + i * LANE, rise: [at, at + LIFT], over: o, fall: [down, down + SET], cord: true }
+        slid = Math.max(slid, first); end = Math.max(end, down + SET)
+      })
+      end = Math.max(end, slid)
     }
-    this.cloth.innerHTML = `${rope(w * 0.11)}${rope(w * 0.89)}<g transform="translate(0 0)"><path d="M3 4L-1 ${f(h * 0.5)}L2 ${f(h)}${hem.slice(hem.indexOf('L', 1))}L${f(w - 2)} 4z" transform="translate(4 6)" fill="${INK}" opacity=".45"/><path d="M3 4L-1 ${f(h * 0.5)}L2 ${f(h)}${[...hem.matchAll(/L[^L]+/g)].map(m => m[0]).reverse().join('')}L${f(w - 1)} ${f(h * 0.45)}L${f(w - 3)} 4z" fill="#1b1f58" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M9 ${f(h - 6)}H${f(w - 10)}" stroke="#3b3f86" stroke-width="1.6" stroke-dasharray="6 5"/><path d="M${f(w * 0.3)} 8L${f(w * 0.27)} ${f(h * 0.75)}M${f(w * 0.72)} 8L${f(w * 0.745)} ${f(h * 0.6)}" stroke="#14174a" stroke-width="3" opacity=".6"/></g><path d="M-9 -4.5H${f(w + 9)}v9.5H-9z" fill="#d98a4b" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M-6 -2.2H${f(w + 5)}" stroke="#f3b87a" stroke-width="1.8"/>${tags}`
+    const n0 = Math.max(0, moved.length ? end - 70 : t), order = came.sort((a, b) => a.t.x - b.t.x)
+    order.forEach((b, i) => {
+      const at = n0 + Math.min(i * 55, 330), from = b.t.from
+      if (from && b.t.comes === 'behind') { b.x = from.x; b.y = from.y; b.z = BEHIND; b.trip = trip(b, at, OUT); end = Math.max(end, at + OUT) }
+      else if (from && b.t.comes === 'off') {
+        b.x = from.x; b.y = from.y; b.z = 1.5; const ms = travel(Math.hypot(b.t.x - from.x, b.t.y - from.y)) + 60, o: [number, number] = [at + LIFT * 0.5, at + LIFT * 0.5 + ms]
+        b.trip = { ...trip(b, at, ms), hop: 16, lane: FRONT, rise: [at, at + LIFT], over: o, fall: [o[1] - SET * 0.5, o[1] + SET * 0.5], cord: true }; end = Math.max(end, o[1] + SET * 0.5)
+      } else { b.y = up; b.z = FRONT; b.cord = 1; b.trip = trip(b, at, COMES, { cord: true }); end = Math.max(end, at + COMES) }
+    })
+    // Is there less time than a hand needs? Then all of it goes faster, in the same order.
+    this.changes++
+    const least = this.allowed < 90 ? this.allowed : Math.max(this.allowed, end * Math.max(0.42, 1.05 - this.changes * 0.045)), k = Math.min(1, least / end)
+    if (k < 1) for (const b of this.bodies.values()) if (b.trip?.t0 === now) for (const x of [b.trip.rise, b.trip.over, b.trip.fall]) { x[0] *= k; x[1] *= k }
+    return end * k
   }
+  private drop(k: string, b: Body): void { this.show.thing(k, null); if (this.bodies.get(k) === b) this.bodies.delete(k) }
 
-  /** As big as the place allows, never so big that letters look silly, in the middle, hung from the top. */
+  /** As big as the place allows, never so big that letters look silly. The board is as wide as the place and as high as what's on it. */
   private aim(now: boolean): void {
-    if (!this.size.w) return
-    const w = this.size.w + PAD.x * 2 + 18, h = this.size.h + PAD.top + PAD.low
-    const k = Math.min(this.rect.w / w, this.rect.h / (h + 14), 1.75)
-    const to = { k, x: this.rect.x + (this.rect.w - w * k) / 2 + 9 * k, y: this.rect.y + 10 * k }
-    if (now || this.still) this.fit = to
-    this.goal = to
+    if (!this.size.w || !this.view) return
+    const r = this.rect, names = this.view.tags.length ? NAMES : PAD, wide = r.w - 2 * (RIM + PAD), high = r.h - 2 * RIM - names - PAD
+    const k = Math.min(wide / this.size.w, high / this.size.h, 1.75), tall = Math.ceil((this.size.h * k + 2 * RIM + names + PAD) / 12) * 12
+    const board = { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + Math.min(r.h, tall) }
+    this.goal = { k, x: r.x + (r.w - this.size.w * k) / 2, y: r.y + RIM + names + Math.max(0, board.y1 - r.y - 2 * RIM - names - PAD - this.size.h * k) / 2 }
+    if (now || this.still) this.fit = { ...this.goal }
+    if (JSON.stringify(board) !== JSON.stringify(this.frame) || JSON.stringify(this.view.tags) !== this.named) { this.frame = board; this.named = JSON.stringify(this.view.tags); this.show.board(board, this.view.tags) }
   }
-  private goal = { k: 1, x: 0, y: 0 }
+  private named = ''
 
   // ---- moving ----
 
-  private wake(): void {
-    if (this.raf) return
-    this.last = performance.now()
-    this.raf = requestAnimationFrame(t => this.tick(t))
-  }
+  private wake(): void { if (this.raf) return; this.last = performance.now(); this.raf = requestAnimationFrame(t => this.tick(t)) }
   private tick(t: number): void {
     this.raf = 0
-    if (this.dirty) this.look()
-    const dt = Math.min(0.04, Math.max(0.001, (t - this.last) / 1000))
-    this.last = t
-    let busy = this.sparks.length > 0
-    const n = Math.ceil(dt / 0.008)
-    for (const b of this.bodies.values()) {
-      for (let i = 0; i < n; i++) {
-        const h = dt / n
-        b.vx += ((b.to.x - b.x) * PULL - b.vx * BRAKE) * h
-        b.vy += ((b.to.y - b.y) * PULL - b.vy * BRAKE) * h
-        b.x += b.vx * h
-        b.y += b.vy * h
+    const dt = Math.min(0.05, Math.max(0.001, (t - this.last) / 1000)) * Math.min(6, this.speed()); this.last = t
+    if (this.step(dt)) this.raf = requestAnimationFrame(x => this.tick(x))
+  }
+  /** Some time goes by. True while something still moves. */
+  step(dt: number): boolean {
+    this.clock += dt * 1000; let busy = this.sparks.size > 0
+    for (const [k, b] of this.bodies) {
+      const p = b.trip, x0 = b.x
+      if (p) {
+        const s = this.clock - p.t0, up = part(s, p.rise) - part(s, p.fall), w = part(s, p.over)
+        b.x = p.from[0] + (p.to[0] - p.from[0]) * w; b.y = p.from[1] + (p.to[1] - p.from[1]) * w - p.hop * up; b.z = p.from[2] + (p.to[2] - p.from[2]) * w + p.lane * up
+        // somebody else's hand is quick at the end: when it goes for good it gets faster and faster
+        if (p.gone && p.cord) { const u = Math.max(0, Math.min(1, (s - p.over[0]) / Math.max(1, p.over[1] - p.over[0]))); b.y = p.from[1] + (p.to[1] - p.from[1]) * u * u; b.z = p.from[2] + (p.to[2] - p.from[2]) * Math.min(1, u * 3) }
+        const holds = p.cord && s >= Math.min(p.rise[0], p.over[0]) - 60; b.cord = holds ? Math.min(1, b.cord + dt / 0.09) : b.cord
+        if (s >= Math.max(p.over[1], p.fall[1])) { if (p.gone) { this.drop(k, b); continue } b.trip = null }
+        busy = true
+      } else if (b.cord > 0) { b.cord = Math.max(0, b.cord - dt / 0.22); busy = true }
+      // What hangs on a cord stays behind when it's pulled away, and swings on when it's stopped. What stands doesn't.
+      const v = (b.x - x0) / Math.max(dt, 0.001), a = (v - b.vx) / Math.max(dt, 0.001); b.vx = v
+      if (b.cord > 0.5 && p?.cord) { b.swing += (-95 * b.lean - 7 * b.swing + Math.max(-14, Math.min(14, a * 0.0011))) * dt; b.lean += b.swing * dt } else if (b.lean || b.swing) { b.lean *= Math.exp(-dt * 22); b.swing = 0; if (Math.abs(b.lean) < 0.002) b.lean = 0; else busy = true }
+      const n = b.next
+      if (n) {
+        const s = this.clock - n.t0; busy = true
+        if (!n.turns) { if (s >= 0) this.wear(b, n.bits, n.made) }
+        else { const u = Math.max(0, s / TURN); b.turn = u < 0.5 ? 180 * hand(u) : 180 * hand(Math.min(1, u)) - 180; if (u >= 0.5 && b.made !== n.made) { b.made = n.made; this.show.thing(k, n.bits) } if (u >= 1) { b.turn = 0; this.wear(b, n.bits, n.made) } }
       }
-      if (Math.abs(b.to.x - b.x) + Math.abs(b.to.y - b.y) > 0.15 || Math.abs(b.vx) + Math.abs(b.vy) > 2) busy = true
-      else { b.x = b.to.x; b.y = b.to.y; b.vx = b.vy = 0; b.way.hop = 0 }
     }
-    for (const k of ['k', 'x', 'y'] as const) {
-      const d = this.goal[k] - this.fit[k]
-      this.fit[k] += d * Math.min(1, dt * 11)
-      if (Math.abs(d) > (k === 'k' ? 0.002 : 0.3)) busy = true
-      else this.fit[k] = this.goal[k]
-    }
-    this.draw(t)
-    if (busy || this.dirty) this.raf = requestAnimationFrame(x => this.tick(x))
+    for (const c of ['k', 'x', 'y'] as const) { const d = this.goal[c] - this.fit[c]; if (Math.abs(d) > (c === 'k' ? 0.002 : 0.3)) { busy = true; this.fit[c] += d * Math.min(1, dt * 9) } else this.fit[c] = this.goal[c] }
+    this.draw(); return busy
   }
   /** Everything where it belongs, at once. */
   private rest(): void {
-    for (const b of this.bodies.values()) { b.x = b.to.x; b.y = b.to.y; b.vx = b.vy = 0; b.way.hop = 0; if (b.later) { b.el.firstElementChild!.innerHTML = b.later.html; b.later = undefined } }
-    for (const s of this.sparks) s.el.remove()
-    this.sparks = []
-    this.fit = { ...this.goal }
+    for (const b of this.bodies.values()) { b.x = b.t.x; b.y = b.t.y; b.z = b.t.z ?? 0; b.trip = null; b.cord = b.lean = b.swing = b.turn = 0; if (b.next) this.wear(b, b.next.bits, b.next.made) }
+    for (const k of this.sparks.keys()) this.show.spark(k, null); this.sparks.clear(); this.fit = { ...this.goal }
   }
-  private draw(t: number): void {
-    const { k, x, y } = this.fit
-    this.all.setAttribute('transform', `translate(${f(x)} ${f(y)}) scale(${k.toFixed(4)})`)
-    const off = `translate(${PAD.x} ${PAD.top})`
-    this.ties.setAttribute('transform', off)
-    this.stand.setAttribute('transform', off)
-    for (const b of this.bodies.values()) {
-      // Something carried goes up on its way and down again: 4p(1 - p), the path of anything thrown.
-      const all = Math.hypot(b.to.x - b.way.from.x, b.to.y - b.way.from.y)
-      const p = b.way.hop && all > 1 ? Math.max(0, Math.min(1, 1 - Math.hypot(b.to.x - b.x, b.to.y - b.y) / all)) : 1
-      b.el.setAttribute('transform', `translate(${f(b.x)} ${f(b.y - b.way.hop * 4 * p * (1 - p))})`)
-      if (b.later && t >= b.later.at) {
-        b.el.firstElementChild!.innerHTML = b.later.html
-        b.later = undefined
-        if (!this.still) b.el.firstElementChild!.animate([{ filter: 'brightness(1.7)' }, { filter: 'none' }], { duration: 320 })
-      }
+  private draw(): void {
+    this.show.aim(this.fit.k, this.fit.x, this.fit.y)
+    for (const [k, b] of this.bodies) this.show.pose(k, b)
+    const at = (k: string): Pt => this.bodies.get(k) ?? { x: 0, y: 0 }
+    for (const [k, l] of this.lines) this.show.line(k, l.is, l.run(at))
+    for (const [k, s] of this.sparks) {
+      const p = (this.clock - s.t0) / s.ms, a = at(s.a), b = at(s.b)
+      if (p >= 1) { this.show.spark(k, null); this.sparks.delete(k) } else this.show.spark(k, { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p })
     }
-    const at = (key: string): Pt => this.bodies.get(key) ?? { x: 0, y: 0 }
-    for (const l of this.lines.values()) {
-      const d = l.line.d(at)
-      for (const p of l.el.children) p.setAttribute('d', d)
-    }
-    this.sparks = this.sparks.filter(s => {
-      const p = (t - s.t0) / s.ms
-      if (p >= 1) return void s.el.remove(), false
-      const a = at(s.a), b = at(s.b)
-      s.el.setAttribute('transform', `translate(${f(a.x + (b.x - a.x) * p)} ${f(a.y + (b.y - a.y) * p)})`)
-      return true
-    })
   }
 
   // ---- for the flame, which reads things here like it reads lanterns ----
@@ -413,19 +427,11 @@ export class Picture {
     const p = at[cell ?? 0] ?? at[at.length - 1]!
     const mid = cell === undefined && at.length > 1 ? { x: at.reduce((n, q) => n + q.x, 0) / at.length, y: at.reduce((n, q) => n + q.y, 0) / at.length } : p
     const { k, x, y } = this.goal
-    return { x: x + (mid.x + PAD.x) * k, y: y + (mid.y + PAD.top) * k }
+    return { x: x + mid.x * k, y: y + mid.y * k }
   }
   touch(name: string, cell?: number): Pt | null {
     const p = this.spot(name, cell)
-    if (!p || this.still || cell === undefined) return p
-    const el = document.createElementNS(NS, 'circle')
-    const { k, x, y } = this.goal
-    el.setAttribute('cx', f((p.x - x) / k))
-    el.setAttribute('cy', f((p.y - y) / k))
-    el.setAttribute('fill', 'none')
-    el.setAttribute('stroke', '#fff0c4')
-    this.all.append(el)
-    el.animate([{ r: '12px', opacity: 0.95, strokeWidth: '4px' }, { r: '26px', opacity: 0, strokeWidth: '1px' }], { duration: 420, easing: 'ease-out' }).finished.finally(() => el.remove())
+    if (p && !this.still && cell !== undefined) { const { k, x, y } = this.goal; this.show.look({ x: (p.x - x) / k, y: (p.y - y) / k }) }
     return p
   }
 }

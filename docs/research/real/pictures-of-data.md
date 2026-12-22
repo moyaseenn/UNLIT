@@ -34,9 +34,19 @@ Looked up December 21, 2026, for the second half of Deepwick (The Echo, The Root
 - Light runs along every road at the same speed, so it needs twice as long for a road that costs twice as much, and where it arrives first is the shortest way. That isn't a trick to remember, it's what light would do.
 - A map can be read when the distance on paper is the distance on the road. Every place is pushed until the lines are as long as they should be: smallest sum of (drawn − real)² / real² ([stress majorization](https://en.wikipedia.org/wiki/Stress_majorization), used for drawing maps by [Gansner, Koren, North](https://www.graphviz.org/documentation/GKN04.pdf)).
 
+## What the picture is built like: flown scenery, racks and slings
+Looked up December 22, 2026, 1:50 AM, for `src/world/shelf.ts`. I read the search results and looked at four photos, not every page to its end.
+- **A flat that is flown in.** In a theatre painted walls hang on lines over the stage and are let down and hauled up as one piece ([fly system](https://en.wikipedia.org/wiki/Fly_system), [ia470](https://ia470.com/primer/flies.htm)). So the whole picture is one wooden flat that comes down behind the arm of the crane, and a new one never comes before the old one is up.
+- **A paper theatre** ([photo](https://commons.wikimedia.org/wiki/File:Papertheatre.jpg)): a frame, a dark back, small bright figures in front that are pushed in on wires. Dark planks behind, bright things before them, nothing drawn on the back itself.
+- **A hotel's key rack** ([1](https://commons.wikimedia.org/wiki/File:Belmont_Hotel_Wooden_Key_Rack_(28462838061).jpg), [2](https://commons.wikimedia.org/wiki/File:Key_Rack_(5588033424).jpg)): a thin grid in a thicker, darker frame, one number per place, always on the same spot. So the place numbers stand on the front of the shelf and never on the thing that stands there.
+- **A peg rail:** a board about 12 cm high with pegs of 9 cm every 30 cm ([Extreme How-To](https://extremehowto.com/?p=82057)). What hangs is a third as wide as its distance to the next one.
+- **Carried by hand.** A hand that moves a thing speeds up and slows down evenly, `s = 10t³ − 15t⁴ + 6t⁵` (Flash and Hogan 1985, in [arXiv 2102.07459](https://arxiv.org/pdf/2102.07459)). Lifting, carrying and setting down overlap a little, that's the bow a hand draws. So every stone is lifted first, then carried, then set down, and never slides through its neighbor.
+- **Lowered on a rope.** A load on a crane is a pendulum, its beat depends on the length of the rope only ([Danfoss, anti-sway](https://www.danfoss.com/en/service-and-support/articles/dds/improve-your-productivity-by-15-with-danfoss-anti-sway/)). What comes down swings out a little and comes to rest.
+- **Painted signs.** Left and right at least one letter of empty wood, above and below a tenth of the height, half of the board stays empty ([Signs of the Times](https://signsofthetimes.com/signs-with-fine-print/amp/)). That's the gap round every number here.
+
 ## Where we leave the real world on purpose
 - Lamps stay upright and readable when their beam tips.
-- Stones fly over each other in an arc of a third of a second. A real one of this size needs two people.
+- One hand nobody sees carries the stones, a block as big as these needs about two seconds in the real world and gets half of one here.
 
 ## How somebody else can check it
 1. Nobody has to read a bracket inside a bracket to know which jar hangs where.

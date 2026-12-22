@@ -17,17 +17,19 @@ import type { Shape } from './fronts/tower/shape'
 import type { Rule } from './pieces'
 import { rng, type Rng, type V2, type V3 } from './pen'
 import { clear, prop, type Put } from './prop'
+import type { Shelf } from './shelf'
 import { Values } from './values'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
 export interface Easel { at: V3; yaw: number; m: number; up: number }
 /** What the page says about the letters, in its dots: how wide the face is, its lines and how high one is, how far in the first letter stands and how wide one is, how much of the picture is above the face and to the right of its middle.
- *  reach: how far things hang to the left of its middle, on the arm. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
-export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; reach: number; values: boolean; says: number; tell: number }
+ *  reach: how far things hang to the left of its middle, on the arm. wing: how far a picture beside it goes (shelf.ts), 0 when there is none. values: some hang beside the order. says, tell: the room under the sign for what the program says, and how wide one of those letters may get. */
+export interface Face { wide: number; rows: number; row: number; left: number; letter: number; over: number; right: number; reach: number; wing?: number; values: boolean; says: number; tell: number }
 /** A sheet of paper, in dots of the page, from the face's upper left corner: its own upper left corner (down is more), how wide and how high. */
 export interface Sheet { x: number; y: number; wide: number; high: number }
 
-const DOTS = 62
+/** how many dots of the page one of its metres is */
+export const DOTS = 62
 /** how far down the picture the lower edge of the arm is, in dots of the page */
 export const ARM = 24
 /** seconds for one swing on chains this long, in the world about 40 cm: 2 pi times the root of length over gravity */
@@ -50,6 +52,8 @@ export class Sign {
   private paper = new Group()
   /** the values beside the order */
   readonly values: Values
+  /** the picture beside it, while there is one */
+  shelf: Shelf | null = null
   private bulbs: { at: V3; r: number }[] = []
   /** half the face, and how thick the frame is, in own metres */
   private readonly w2: number; private readonly h2: number; private readonly rim: number; private readonly arm: number
@@ -76,12 +80,14 @@ export class Sign {
   line(n: number, letters = 1): { a: V3; b: V3; high: number } { return { a: this.world(this.edge(0.5), this.middle(n), 0), b: this.world(this.edge(letters - 0.5), this.middle(n), 0), high: this.face.row * 0.45 * this.easel.m } }
   /** The upper left corner of letter c (from 0) of line n (from 1). */
   at(n: number, c: number): V3 { return this.world(this.edge(c), this.middle(n) + (this.face.row / DOTS) * 0.225, 0) }
+  /** how far over the middle of its face the upper edge of the page is */
+  get top(): number { return this.h2 + this.face.over / DOTS }
   /** the iron on the frame's upper left corner */
   get post(): V3 { return this.world(-this.w2 - this.rim / 2, this.h2 + this.rim + 0.05, 0.05) }
   /** What the program says hangs small from the lower edge of the frame. */
   get peg(): Peg { const m = this.easel.m, f = this.face; return { at: this.world(0, -this.h2 - this.rim, 0), yaw: this.easel.yaw, wide: f.wide * m, high: f.says * m, letter: f.tell * m } }
   /** what lights the sign */
-  get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })) }
+  get lamps(): { p: V3; r: number }[] { const s = this.easel.m * DOTS; const from = this.arm - 0.2; return [...this.bulbs, ...this.values.lamps.map(l => ({ at: [l.at[0], l.at[1] + from, l.at[2]] as V3, r: l.r }))].map(b => ({ p: this.world(...b.at), r: b.r * s })).concat(this.shelf?.lamps ?? []) }
 
   /** Hang it there. */
   place(e: Easel, dt: number): void {
@@ -100,7 +106,7 @@ export class Sign {
 
   // ---- the crane's arm. We see its iron tip, the rest goes out of the picture to where the crane stands
   private crane(put: Put): void {
-    const y = this.arm, tip = Math.min(this.hooks[0]! - 0.95, -this.face.reach / DOTS), end = this.face.right / DOTS + 1.5, n = 8
+    const y = this.arm, tip = Math.min(this.hooks[0]! - 0.95, -this.face.reach / DOTS, this.face.wing ? -this.face.wing / DOTS - 0.45 : 0), end = this.face.right / DOTS + 1.5, n = 8
     put('crane-arm', 'arm', wood(Array.from({ length: n + 1 }, (_, i): V3 => [tip + ((end - tip) * i) / n, y - 0.03 * Math.sin((i / n) * Math.PI), 0]), 0.42, 0.44, [0, 0, 1], { seed: 'arm', n, edge: 0.06, crooked: 0.02, chip: [0.05, 0.05] }))
     put('shoe', 'shoe', loaf(FACE, [[tip - 0.06, y - 0.2], [tip + 0.3, y - 0.24], [tip + 0.3, y + 0.24], [tip - 0.06, y + 0.2]], -0.25, 0.25, 0.04))
     for (const s of [-0.13, 0.13]) put('nail-tip' + s, 'nail', bolt([tip + 0.16, y + s, 0.25], [0, 0, 1], 0.045))
