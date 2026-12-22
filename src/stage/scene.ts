@@ -323,8 +323,9 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : this.goal(this.night)?.rows ?? []
-    return rows.flatMap((row, r) => {
+    const { board } = this.host, h = this.stage.plan.tell; if (board.low == null || !h) return []
+    // what it should say, and what it says right now
+    return [this.goal(this.night), board.shown].flatMap(s => s?.rows.map((row, r) => ({ row, r })) ?? []).flatMap(({ row, r }) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
       return [{ x0: a.x - half(from), y0: a.y - h * 0.75, x1: b.x + half(to), y1: a.y + h * 0.75 }]
@@ -342,7 +343,7 @@ export class Scene {
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
+      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
       ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }

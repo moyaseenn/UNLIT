@@ -278,7 +278,7 @@ export class Site extends Desk {
   protected writing(): Prompt[] {
     return [
       { key: runKey(), label: 'Run it', run: () => this.go?.() },
-      ...this.whys(),
+      ...this.whys('Esc+W'),
       { key: '', label: 'Give me a hint', run: () => this.help() },
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
@@ -452,7 +452,9 @@ export class Site extends Desk {
     }
     if (!ran.error) return true
     const report: RunReport = { ok: false, checks: never ? [] : [{ index: 0, ok: false, gotText: ran.out, wantText: '', error: ran.error }], error: never ? ran.error : undefined, trace: ran.trace, traceIndex: 0, work: 0, ms: 0 }
-    this.said = explain({ task: s.spec.task, code, report, lang: 'python', history: this.history })
+    // what hangs there that evening has a name too, so nobody hears that Glim doesn't know it
+    const task = { ...s.spec.task, checks: [{ ...s.spec.task.checks[0], setup: hangUp({ ...this.now, ...night.values }) }] }
+    this.said = explain({ task, code, report, lang: 'python', history: this.history, answer: this.piece.answers[0] })
     this.history.push(code)
     host.sound('fail')
     await this.sit(this.said, ran.error)

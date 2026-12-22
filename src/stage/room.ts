@@ -69,9 +69,13 @@ export const REACH = 7.5
 export const farFrom = (b: Rect, m: Spot, letter: number): number => Math.hypot(m.x - clamp(m.x, b.x0, b.x1), m.y - clamp(m.y, b.y0, b.y1)) / letter
 /** How steeply the tongue may come to the mouth: nearly level, slanting, or steep, where there is hardly any room beside the face */
 export const BENDS = [0.3, 0.65, 1.3] as const
-/** How the tongue goes from this sheet to that mouth: from the front of whoever looks to a side, from under the chin or over the brow of somebody who looks at us, and never across the face. */
+/**
+ * How the tongue goes from this sheet to that mouth: from the front of whoever looks to a side, from under the chin or over the brow of somebody who looks at us, and never across the face.
+ * When the whole paper hangs behind their back it comes from there, level with the mouth, to their cheek: round to the front it would run over their eyes.
+ */
 export function tongue(b: Rect, m: Mouth, letter: number, side: Side = sideOf(b, m, letter), bend: number = BENDS[0]): Tongue {
-  const looks = m.looks ?? 0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, flat = side === 'left' || side === 'right', front = Math.abs(looks) > 0.25 ? Math.sign(looks) : 0
+  const looks = m.looks ?? 0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, flat = side === 'left' || side === 'right', ahead = Math.abs(looks) > 0.25 ? Math.sign(looks) : 0
+  const front = (ahead > 0 && b.x1 < m.x + letter) || (ahead < 0 && b.x0 > m.x - letter) ? -ahead : ahead
   let way: Spot
   if (flat) way = unit(front || (side === 'right' ? -1 : 1), clamp((cy - m.y) / (letter * 8), -0.35, 0.35))
   else way = front ? unit(front, side === 'down' ? -bend : bend) : unit(clamp((cx - m.x) / (letter * 6), -1, 1) || 0.4, side === 'down' ? -bend : 0.5 + bend)
@@ -90,6 +94,16 @@ export function along(t: Tongue, q: number): Spot {
 
 /** Half as wide as the tongue is here, in letters: a point at the mouth, wider and wider towards the paper, and it flares out where it grows from it (painted like this in scrap.ts). */
 const thick = (q: number): number => 0.6 * (q ** 1.15 + 0.8 * Math.max(0, (q - 0.66) / 0.34) ** 2.2)
+
+/** How many of its steps run over something, and how many of those over something nearer to us, behind which it only passes. */
+export function crosses(t: Tongue, keep: readonly Keep[], letter: number): { over: number; behind: number } {
+  let over = 0, behind = 0
+  for (let i = 1; i < 12; i++) {
+    const p = along(t, i / 12), half = letter * thick(i / 12)
+    for (const q of keep) if (!q.area && p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { if (q.front) behind++; else over++; break }
+  }
+  return { over, behind }
+}
 
 /** What a place costs, less is better. hit: how much of something that is never covered it would cover, in dots. limit: it stops counting when it costs more than that. */
 export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number; bend: number } {
@@ -110,12 +124,8 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   // what the tongue would cross, coming one way or the other
   const h2 = m.head; let least = Infinity, bend: number = BENDS[0]
   for (const k of BENDS) {
-    const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
-    for (let i = 1; i < 12; i++) {
-      const p = along(t, i / 12), half = letter * thick(i / 12)
-      for (const q of r.keep) if (!q.area && p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { more += q.front ? 4 : 60; break }
-      if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
-    }
+    const t = tongue(b, m, letter, undefined, k), on = crosses(t, r.keep, letter); let more = (k - BENDS[0]) * 6 + on.over * 60 + on.behind * 4
+    if (h2) for (let i = 2; i < 12; i++) { const p = along(t, i / 12); if (Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40 }
     if (more < least) { least = more; bend = k }
   }
   return { cost: cost + least, hit, bend }

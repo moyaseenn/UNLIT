@@ -32,12 +32,14 @@ export interface SayOptions {
    * them at once, so many at a time, and stays as it is while they come in one after another (`line`).
    */
   rows?: number
+  /** what hangs in front of the tongue: that goes behind it and comes out on the other side. Asked in every picture, because the sign can still be moving */
+  behind?: () => Rect | null
 }
 
 /** What the words are written on. The game puts the painted paper here; without one it's a plain sheet of the page. */
 export interface Press {
   cut(w: number, h: number, side: Side, seed: number): void
-  lay(o: { x: number; y: number; t: Tongue; grow: number; open: number; foot: number }): void
+  lay(o: { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; behind?: Rect | null }): void
   hide(): void
 }
 export const press: { paper: Press | null } = { paper: null }
@@ -140,8 +142,11 @@ export class Say {
   /** seconds since it last looked whether it still lies well, and how often in a row it didn't */
   private looked = 0; private bad = 0
   up = false
-  /** a slip that hangs on the lower edge of its paper: the answer is written right under the question. home: where the page begins for it */
-  private slip: { el: HTMLElement; x: number; y: number; h: number } | null = null
+  /**
+   * A slip that hangs on the lower edge of its paper: the answer is written right under the question, and when it was wrong it hangs under the reason after that. x, y: where the page
+   * begins for it. at: where it lies. moves: where it comes from on its way to the next paper, and its box there, which is in nobody's way
+   */
+  private slip: { el: HTMLElement; x: number; y: number; h: number; at: Spot; moves?: Spot & { box: Rect } } | null = null
 
   constructor(_near?: HTMLElement) {
     this.el.className = 'say'; this.el.hidden = true; this.el.append(this.p); page().append(this.el)
@@ -151,7 +156,7 @@ export class Say {
   show(text: string, at: Mouth | (() => Mouth), o: SayOptions = {}): void {
     const fresh = !this.up || text !== this.text
     this.o = o; this.at = typeof at === 'function' ? at : () => at; this.up = true
-    if (fresh) { this.holds(null); this.text = text; this.turn++; this.em = 0; this.stuck = false; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
+    if (fresh) { if (this.slip?.el.isConnected && this.slip.el.matches('.right, .wrong')) this.carries(this.slip.el); else this.holds(null); this.text = text; this.turn++; this.em = 0; this.stuck = false; if (now?.by !== this) this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this) }
     else if (now?.by === this) now.at = this.at
     this.find(fresh)
   }
@@ -160,7 +165,12 @@ export class Say {
     if (this.slip) { delete this.slip.el.dataset.held; this.slip.el.style.opacity = '' }
     if (!el) { this.slip = null; return }
     const home = el.offsetParent?.getBoundingClientRect(); el.dataset.held = ''; el.style.opacity = '0'
-    this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight }; if (this.up) this.find(true)
+    this.slip = { el, x: home?.left ?? 0, y: home?.top ?? 0, h: el.offsetHeight, at: { x: el.offsetLeft, y: el.offsetTop } }; if (this.up) this.find(true)
+  }
+  /** The answer goes along to the next paper, because that says something about it. */
+  private carries(el: HTMLElement): void {
+    const { left, top, right, bottom } = el.getBoundingClientRect(); el.style.opacity = ''
+    this.slip = { ...this.slip!, h: el.offsetHeight, moves: { ...this.slip!.at, box: { x0: left, y0: top, x1: right, y1: bottom } } }
   }
   hide(): void {
     if (!this.up) return
@@ -194,7 +204,8 @@ export class Say {
   }
   /** The best place for these words, and what was asked for it. */
   private best(sizes: Block[], mouth: Mouth, was: Spot | null, side: Side | null = null): { found: Found; on: Room } {
-    const { within, clear } = this.o, { keep, spare } = clear?.() ?? { keep: [], spare: undefined }
+    const { within, clear } = this.o, { keep: all, spare } = clear?.() ?? { keep: [], spare: undefined }, own = this.slip?.moves?.box
+    const keep = own ? all.filter(k => Math.abs(k.x0 - own.x0) + Math.abs(k.y0 - own.y0) + Math.abs(k.x1 - own.x1) > 12) : all // (the slip that comes along isn't in its way)
     let best: { found: Found; on: Room } | null = null
     for (const area of within ? (Array.isArray(within) ? within : [within]) : [{ x0: 10, y0: 10, x1: innerWidth - 10, y1: innerHeight - 10 }]) {
       const on: Room = { sizes, mouth, within: area, keep, spare, letter: letterSize(), was, side }, found = room(on)
@@ -258,7 +269,7 @@ export class Say {
     }
     const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
-    press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6 })
+    press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6, behind: this.o.behind?.() ?? null })
     // the letters are written on it: they grow with it, and where it's still rolled up there are none
     const L = side === 'up' || side === 'down' ? h : w, cut = `${Math.min(L, (1 - open) * L + 9 * Math.min(1, (1 - open) * 12)).toFixed(1)}px`, st = this.el.style
     st.transform = `translate(${(t.tip.x + (x - t.tip.x) * grow).toFixed(2)}px, ${(t.tip.y + (y - t.tip.y) * grow).toFixed(2)}px) scale(${grow.toFixed(4)})`
@@ -267,7 +278,11 @@ export class Say {
     if (this.slip) {
       // it hangs beside the tongue when that comes out below, and else in the middle
       const { el } = this.slip, wide = el.offsetWidth, at = side !== 'down' ? x + (w - wide) / 2 : t.root.x > x + w / 2 ? x + em * 0.6 : x + w - wide - em * 0.6
-      el.style.left = `${(at - this.slip.x).toFixed(1)}px`; el.style.top = `${(y + h - em * 0.3 - this.slip.y).toFixed(1)}px`; el.style.opacity = open.toFixed(3)
+      const to = { x: at - this.slip.x, y: y + h - em * 0.3 - this.slip.y }, { moves } = this.slip
+      if (!moves) { this.slip.at = to; el.style.opacity = open.toFixed(3) }
+      // while the old paper rolls up it hangs still, and while the new one rolls out it slides under it
+      else if (s.turn === this.turn && !s.shut) { const q = s.t * s.t * (3 - 2 * s.t); this.slip.at = { x: moves.x + (to.x - moves.x) * q, y: moves.y + (to.y - moves.y) * q } }
+      el.style.left = `${this.slip.at.x.toFixed(1)}px`; el.style.top = `${this.slip.at.y.toFixed(1)}px`
     }
   }
   /** Does it still lie well? Something may have come under it, or the mouth has gone away. Whatever only swings by doesn't count. */
