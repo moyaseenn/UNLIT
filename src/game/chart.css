@@ -1,0 +1,6 @@
+/* The captain's table is drawn on the canvas. This is only what lies over it: a blink of dark when it opens and closes, the mouse, and the words for people who can't see it. */
+.table { position: fixed; inset: 0; z-index: 30; background: #0a0716; opacity: 0; transition: opacity .13s ease-out; user-select: none; -webkit-user-select: none; }
+.table.dark { opacity: 1; }
+.table p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; white-space: nowrap; }
+/* nothing of the street hangs in front of the table */
+body.at-table > :not(canvas, .table, #sorry) { visibility: hidden; }
