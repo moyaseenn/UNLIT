@@ -132,14 +132,19 @@ const windowNow = (): string => `${innerWidth} ${innerHeight}`
 /** seconds after which nobody remembers any more where the last words hung */
 const FORGETS = 12
 
+/** a film counts its own seconds, and everybody else the real ones */
+const asked = typeof location === 'undefined' ? '' : location.search, filmed = /[?&]film\b/.test(asked) && !/[?&]real\b/.test(asked)
+let seen = 0
 /** One picture later. Called when everybody stands where this picture shows them, right before it's drawn. */
 export function step(dt: number): void {
+  // The game goes slower when a laptop can't keep up, so nobody runs through a wall. A paper opens and rolls up by the real clock: nobody waits for an answer longer because of that.
+  const t = performance.now(), real = filmed ? dt : Math.max(dt, Math.min(0.15, (t - seen) / 1000)); seen = t
   clock += dt
   if (now?.by.up && now.by.lost(now)) now.by.hide()
   const want = wants[wants.length - 1] ?? null
   if (now) {
     if (!want || now.by !== want || want.elsewhere(now)) now.shut = true
-    now.t += now.shut ? -dt / SHUT : dt / OPEN
+    now.t += now.shut ? -real / SHUT : real / OPEN
     if (now.t <= 0) { now.by.el.hidden = true; press.paper?.hide(); now = null } else now.t = Math.min(1, now.t)
   }
   if (!now && want?.ready) now = want.open(dt)

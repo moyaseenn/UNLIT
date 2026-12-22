@@ -78,19 +78,21 @@ export abstract class Desk {
   /** What there is to say about the last run, one thing after the other: what's wrong, why, what helps, and what the language itself calls it. */
   private ladder: { label: string; text: string }[] = []
   private rung = 0
+  /** when Glim was last asked to say something about it */
+  private told = 0
   /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
   protected tell(say: string, more?: string, error?: RunError, story?: string, note = false): void {
     // A mistake this house knows by heart is told in its own story first, and only then in general. A question is only on the key when the next sentence answers it.
     const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story || note ? 'What helps?' : 'Why?'
     this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: then, text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
-    this.rung = 0
+    this.rung = 0; this.told = performance.now()
     this.s.glim(say)
   }
   protected more(): void {
-    if (this.ladder.length < 2) return
-    this.rung = (this.rung + 1) % this.ladder.length
-    this.s.glim(this.ladder[this.rung]!.text)
-    this.prompts()
+    const { glim } = this.s.stage, next = (this.rung + 1) % this.ladder.length
+    // an answer that's still on its way can't be skipped, and the key gets its next words when the answer is there
+    if (this.ladder.length < 2 || (glim.up && !glim.legible && performance.now() - this.told < 3000)) return
+    this.told = performance.now(); this.s.glim(this.ladder[next]!.text, [], false, () => { this.rung = next; if (!this.busy) this.prompts() })
   }
   /** The key cap for what comes next, if there's anything. */
   protected whys(key = ''): Prompt[] {
