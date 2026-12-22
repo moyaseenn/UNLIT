@@ -2,7 +2,7 @@
  * The scene: one island, who is on it, the light, and the camera. It knows
  * where things stand and how they look, and nothing about lessons or saves.
  */
-import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
+import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector3, Vector4, type RawShaderMaterial } from 'three'
 import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
@@ -327,7 +327,7 @@ export class World {
   answer(i: number, n: Climb): Answer {
     let all = this.answers.get(i)
     if (!all) this.answers.set(i, (all = Array.from({ length: CLIMBS }, () => null)))
-    if (!all[n]) { all[n] = new Answer(this.lot(i), n, this.island.lots[i]!.flip, this.sheet, this.sheet, this.ink.glyphs, this); this.scene.add(all[n]!.group) }
+    if (!all[n]) { all[n] = new Answer(this, i, n, this.sheet, this.ink.glyphs); this.scene.add(all[n]!.group) }
     return all[n]!
   }
   /** The sign with the code on it, while somebody works on a program (null otherwise), and where it hangs. */
@@ -339,6 +339,14 @@ export class World {
     const l = this.lot(i), p = pose(); this.stage(i, n, p)
     const dx = p.eye.x - l.x, dz = p.eye.z - l.z, ex = dx * l.tx + dz * l.tz, ez = FACADE - (dx * l.tz - dz * l.tx), f = this.frame, metres = (2 * (ez - z) * Math.tan((p.fov * Math.PI) / 360)) / f.h
     return { metres, at: (px, py) => ({ x: ex + (px - f.w / 2) * metres, y: p.eye.y - l.y - (py - f.h / 2) * metres }) }
+  }
+  /** How far out the front of a building comes at this spot, in metres from its wall, or null when there is nothing to hold on to (or something sticks out too far). */
+  wall(i: number, x: number, y: number): number | null {
+    const l = this.lot(i), p = this.places[i], at = this.out(l, x, y, 3), to = this.out(l, x, y, 2)
+    if (!p) return null
+    RAY.set(P0.set(...at), P1.set(to[0] - at[0], to[1] - at[1], to[2] - at[2]).normalize()); RAY.far = 4.2
+    let near = 99; for (const m of p.parts) if (!m.renderOrder) near = Math.min(near, RAY.intersectObject(m, false)[0]?.distance ?? 99)
+    return near > 4 || near < 2.25 ? null : 3 - near
   }
   /** Answers changed shape: the feet have to be told. */
   settle(): void { this.near.clear() }
@@ -521,7 +529,7 @@ export class World {
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
       const p = this.places[i]; if (p) for (const l of p.notes.lamps) add(l.p, l.r * wide, this.past(l.zone, l.p), l.only)
-      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, a.since * 6)
+      for (const a of this.answers.get(i) ?? []) if (a) for (const l of a.lamps) add(l.p, l.r * wide, (a.since - l.after) * 6)
     }
     for (const l of this.sign?.lamps ?? []) add(l.p, l.r, 99)
     if (this.paint) for (const l of all) l.d -= l.r // a big lamp counts from further away
@@ -607,5 +615,6 @@ export class World {
 const SIGN = 1
 /** The player runs 1.6 metres out from the houses. Everybody else stays behind that, this far out at most: nobody ever stands between the player and us. */
 const BEHIND = 1.25
+const RAY = new Raycaster()
 const P0 = new Vector3(), P1 = new Vector3(), RIGHT = new Vector3(), OUT = new Vector3(), UP = new Vector3(0, 1, 0), HEAD = new Vector3()
 const LEFT = new Vector3(), TOP = new Vector3(), BACK = new Vector3(), FEET = new Vector3()
