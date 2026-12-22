@@ -20,6 +20,8 @@ export interface Cell {
   off?: boolean
   /** a label under or beside the value, for pairs */
   tag?: string
+  /** when two players wrote different words for one floor, both hang there (game/both.ts): whose this is */
+  coat?: 'red' | 'blue'
 }
 
 export interface Shape {
