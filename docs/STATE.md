@@ -1,4 +1,4 @@
-# Where UNLIT is (the lead, Tuesday, December 22, 2026, 3:00 AM)
+# Where UNLIT is (the lead, Tuesday, December 22, 2026, 4:35 AM)
 
 `docs/ASKS.md` has Mo's 25 messages word for word (25 is the newest and wins, then 23, 22, 21, 20, 18, 17), `docs/pictures/mo/what-mo-wants.md` answers for Mo (section 00 on top = the newest words and the five rules), `docs/NEXT.md` is the one plan (part 0 comes first), `docs/TEAM.md` the shared note with who does what.
 
@@ -8,7 +8,8 @@
 
 ## In the real game (`dist/UNLIT.html`, one file, about 38 MB, opens at any minute)
 - **1:43 AM the painted board with Glim on every house, 2:03 no letter flies over the code any more, 2:09 a real body for all 185 people, 2:18 Deepwick's own sentences for its known mistakes, 2:24 play's lessons: houses 1 to 9 new after the beginner, all 37 first floors of Saltwick start with gaps, 2:30 no dark street in a guessing round any more, 2:34 reactions and the stick over her shoulder, 2:36 less memory than before the bodies, 2:37 the code is painted on the planks.**
-- **The jump was never fixed** (`src/move/body.ts`: RISE 30, FALL 44, low and slow for her body), `smooth` does it with the camera.
+- **3:38 to 4:29 AM:** the jump is 2.60 m in 0.67 s and she moves in the first picture after a key (smooth, 3:50), lifts go up again (street, 3:52, check `tools/watch/climb.mjs`), old saves survive every new version (keeper, 3:45, `src/play/moved.ts`), second girl in blue, lantern never over a face (people-c, 3:47), Glim one flame (3:26), painted speech bubbles (words, 3:58, cream again since 4:20, check `tools/watch/cream.mjs`), 39 house fronts (houses, 4:01), ten owners with uniforms and faces (people-a, 4:12), **the Parrot Who Judges You at the end of The Quay** (builder, 4:29).
+- **Not good yet:** with a processor four times slower 4 to 26 pictures a second since the fronts (houses builds them beside the game, smooth takes shaders and `src/render/pace.ts`), the Ferry Office's first light had a letter with no way on (first), title and keys flat (tower), an empty print shows no empty line and the small sign swallows spaces in house 1 (street), owners float while they climb (people-a). The moon stays with its bites, Mo said so.
 - Every house on Saltwick and Deepwick (80) has its lesson. Cogwick 19 of 24, Foxwick 12, Starwick 32, Dawnwick 18. On the new board scripts went through 37 of 40 Saltwick houses; 65-variables, 65-functions and git-commit still to repeat, Deepwick not yet.
 - Deepwick for beginners (first floors in pieces, a picture that moves with the program): The Lip, The Vaults, The Chains, The Echo, The Roots. The Tunnels are next.
 - Our girl with the red hood, small moths, the opening swarm, Nura's lamp that calls in the dark, the map with lit houses, the ferry at Deepwick, the title and its tune, all sounds, playing together on two laptops, two words read out loud.
