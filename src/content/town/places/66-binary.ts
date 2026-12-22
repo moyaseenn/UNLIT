@@ -16,7 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def calls(size, depth):\n    pass',
+        frame: 'def calls(size, depth):\n    first, last = 1, size\n    said = []\n    while first <= last:\n        mid = «                   »\n        said.append(mid)\n        if mid == depth:\n            break\n        if mid < depth:\n            first = «       »\n        else:\n            last = «       »\n    return said',
         checks: [
           { call: 'calls(7, 5)', want: [4, 6, 5] },
           { call: 'calls(7, 4)', want: [4] },
@@ -51,15 +51,21 @@ export const place: Place = {
       tell: ['A secret from 1 to 8. I ask about the middle.', 'One question, and half the numbers are out. I did not guess.'],
       scrap: {
         code: 'first, last = 1, 100\nfor said in ["deeper", "deeper", "higher"]:\n    mid = (first + last) // 2\n    print("I asked", mid)\n    if said == "deeper":\n        first = mid + 1\n    else:\n        last = mid - 1\nprint("Between", first, "and", last)',
-        notes: ['Two numbers are enough. The first step it can be, and the last.', 'The middle is used up, so step past it. I forgot that once and asked about 5 until morning.', 'while first <= last:\n    mid = (___ + ___) // 2\n    said.append(___)\n    if mid == depth:\n        ...\n    if mid < depth:\n        first = ___\n    else:\n        last = ___'],
+        notes: [
+          'Two numbers are enough. The first step it can be, and the last. The middle lies between those two.',
+          'The middle is used up, so step past it. I forgot that once and asked about 5 until morning.',
+          'mid = (___ + ___) // 2\n...\nif mid < depth:\n    first = mid ___\nelse:\n    last = mid ___',
+        ],
       },
       deep: 'Everything from `first` to `last` can still be it. I ask about the middle. If it is too shallow, that step and all above it are out, so `first` becomes `mid + 1`. If it is too deep, `last` becomes `mid - 1`. A hundred steps are 49 or 50 after one call, then about 25, then about 12.',
+      picture: { as: 'row', of: '1..size', ends: true, marks: ['mid'] },
+      openPicture: { as: 'row', of: '1..8', ends: true, marks: ['mid'] },
       done: 'Step five. That is her, knocking on the brass.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def find(marks, depth):\n    pass',
+        starter: 'def find(marks, depth):\n    ',
         checks: [
           { call: 'find([2, 6, 9, 14], 2)', want: [0, 2] },
           { call: 'find([2, 6, 9, 14], 10)', want: [-1, 3] },
@@ -93,12 +99,13 @@ export const place: Place = {
         notes: ['A place and a mark are two different numbers. Halve the places. Compare the marks.', 'Count the look first, then ask. The look that hits is a look as well.', 'first, last = 0, len(marks) - 1\nwhile first <= last:\n    mid = ___\n    looks += 1\n    if marks[___] == depth:\n        return ___\n    ...\nreturn [___, looks]'],
       },
       deep: 'It is the same halving, but the ends are places in the list now, from 0 to `len(marks) - 1`. `mid` tells me where to look and `marks[mid]` tells me what is painted there. It only works because the marks are in order. If they were mixed, throwing away a half would throw away the answer with it.',
+      picture: { as: 'row', of: 'marks', ends: true, marks: ['*'] },
       done: 'Two looks. This is where I usually brag.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def first_wet(marks, water):\n    pass',
+        starter: 'def first_wet(marks, water):\n    ',
         checks: [
           { call: 'first_wet([2, 5, 9, 11], 6)', want: [2, 2] },
           { call: 'first_wet([2, 5, 9, 11], 5)', want: [1, 2] },
@@ -136,6 +143,8 @@ export const place: Place = {
         notes: ['Hitting a wet mark is not the end. There may be a wet one above it.', 'Write the maybe down, then look on the shallow side of it. Mine goes the other way, look twice.', 'best = -1\nwhile first <= last:\n    mid = ___\n    ...\n    if marks[mid] >= ___:\n        best = ___\n        last = ___\n    else:\n        first = ___\nreturn [___, ___]'],
       },
       deep: 'The marks are dry, dry, dry, then wet all the way down. I am looking for the place where that turns. When the middle is wet, I keep it as my best so far and look above it. When it is dry, everything above it is dry too, so I look below. When nothing is left, my best is the answer.',
+      picture: { as: 'row', of: 'marks', ends: true, marks: ['*', 'best'] },
+      openPicture: { as: 'row', of: 'prices', ends: true, marks: ['mid'] },
       done: 'Wet below, air above. She always finds the air.',
     },
   ],
@@ -143,7 +152,8 @@ export const place: Place = {
     task: '66-binary/4',
     ask: 'Her radio is on. Find the channel. Write down every look.',
     job: 'The `bands` run from high to low. Write `tune(bands, start, end, channel)`. Halve between places `start` and `end`, both included, middle rounded down. Return a list of `[first, mid, last]`, one for each look. Stop at a match.',
-    given: { bands: 'channels, highest first', start: 'the first place it can be', end: 'the last place, before `start` means none', channel: 'the one she sends on' },
+    given: { bands: 'channels, highest first', start: 'the first place it can be', end: 'the last place, before start means none', channel: 'the one she sends on' },
+    picture: { as: 'row', of: 'bands', ends: true, marks: ['*'] },
     done: 'She answered. She is asking what day it is.',
   },
   returns: [
@@ -151,7 +161,7 @@ export const place: Place = {
       who: 'A shoe seller',
       task: {
         mode: 'function',
-        starter: 'def too_small(sizes, foot):\n    pass',
+        starter: 'def too_small(sizes, foot):\n    ',
         checks: [
           { call: 'too_small([36, 38, 39, 40, 43], 41)', want: [39, 40] },
           { call: 'too_small([36, 38, 39, 40, 43], 38)', want: [36] },
@@ -170,13 +180,14 @@ export const place: Place = {
       ask: 'Too small, too small, too small. There must be a rule.',
       job: '`sizes` go from small to big, no two the same. Write `too_small(sizes, foot)`. Halve, middle rounded down, until one fits or none is left. Return the sizes you tried that were too small.',
       given: { sizes: 'the boxes on the shelf', foot: 'the size that would fit' },
+      picture: { as: 'row', of: 'sizes', ends: true, marks: ['*'] },
       done: 'Then start with these. The queue behind you is grateful.',
     },
     {
       who: 'A big sister',
       task: {
         mode: 'function',
-        starter: 'def caught(size, answers):\n    pass',
+        starter: 'def caught(size, answers):\n    ',
         checks: [
           { call: 'caught(8, ["bigger", "smaller", "smaller"])', want: 3 },
           { call: 'caught(8, ["bigger", "smaller"])', want: 0 },
@@ -198,14 +209,15 @@ export const place: Place = {
       },
       ask: 'Bigger, he says. Then smaller. I think he made it up.',
       job: 'He picks from 1 to `size`. She asks the middle of what is left, rounded down. Write `caught(size, answers)`. Return which answer, counting from 1, leaves no number that fits. If one always fits, return 0.',
-      given: { size: 'the highest number he may pick', answers: 'his number is `bigger` or `smaller`' },
+      given: { size: 'the highest number he may pick', answers: 'his number is bigger or smaller' },
+      picture: { as: 'row', of: '1..size', ends: true, marks: ['mid'] },
       done: 'The third answer. I knew it. I am telling Mama.',
     },
     {
       who: 'A girl with matches',
       task: {
         mode: 'function',
-        starter: 'def left(doors, goal, matches):\n    pass',
+        starter: 'def left(doors, goal, matches):\n    ',
         checks: [
           { call: 'left(10, 8, 1)', want: 5 },
           { call: 'left(10, 8, 2)', want: 0 },
@@ -225,6 +237,7 @@ export const place: Place = {
       ask: 'Every look costs me a match. How much dark is left?',
       job: 'One match shows the middle door that is left, rounded down, and rules out the wrong half. Write `left(doors, goal, matches)`. Return how many doors could still be right when the matches are gone, 0 once found.',
       given: { doors: 'how many doors, numbered from 1', goal: 'the right door, maybe not there', matches: 'how many looks she has' },
+      picture: { as: 'row', of: '1..doors', ends: true, marks: ['mid'] },
       done: 'Five doors. I can do five doors in the dark.',
     },
   ],
