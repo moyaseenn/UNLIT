@@ -1,6 +1,6 @@
 /**
  * Where a small moth sits down. Real ones that have reached a lamp tire themselves out and then sit on the wall next to it for hours, each on a spot of its own. So while somebody writes ours do that
- * too: on the front of the house behind her, over everybody's heads, half a metre from each other and never on a word. The house itself is asked what is there. Its triangles are laid on a small
+ * too: on the front of the house behind her, over everybody's heads and over what they say, half a metre from each other and never on a word. The house itself is asked what is there. Its triangles are laid on a small
  * grid, seen from the front, and the one nearest to us counts, so nobody ever sits in the air or inside a beam. That's asked once for each floor, a bit in every picture, so nobody feels it.
  */
 import type { P3 } from './fly'
@@ -14,10 +14,12 @@ export interface Wall {
   /** the piece that's asked, in metres from there: to the right, up, and out */
   x0: number; x1: number; y0: number; y1: number; z0: number; z1: number
   free: (x: number, y: number) => boolean
+  /** from here on up nothing that somebody says hangs in front of it, so these seats are taken first */
+  best: number
 }
 
 /** one square of the grid, how many triangles are looked at in one picture, and how even the wall has to be round a seat: so far to every side, and so many metres in or out */
-const CELL = 0.08, SHARE = 24000, ROUND = 2, EVEN = 0.035
+const CELL = 0.08, SHARE = 24000, ROUND = 1, EVEN = 0.05
 /** They sit so far apart if there's room, and never closer than this */
 export const APART = 0.62, LEAST = 0.42
 
@@ -51,7 +53,7 @@ export function* seek(w: Wall, many: number, dice: (n: number) => number): Gener
   const taken: [number, number, number][] = [], room = (g: readonly [number, number, number]): number => Math.min(99, ...taken.map(t => Math.hypot(t[0] - g[0], t[1] - g[1])))
   for (let n = 0; n < many; n++) {
     let best: [number, number, number] | null = null, most = -1
-    good.forEach((g, i) => { const d = room(g); if (d < LEAST) return; const how = Math.min(d, APART) * 4 + dice(i * 7 + n); if (how > most) { most = how; best = g } })
+    good.forEach((g, i) => { const d = room(g); if (d < LEAST) return; const how = Math.min(d, APART) * 4 + dice(i * 7 + n) + (g[1] > w.best ? 1.5 : 0); if (how > most) { most = how; best = g } })
     if (!best) break; taken.push(best)
   }
   return taken.map(([x, y, z], n) => ({ p: { x: A.x + R.x * x + O.x * z, y: A.y + y, z: A.z + R.z * x + O.z * z }, out: O, right: R, lean: (dice(900 + n) - 0.5) * 2.4 }))

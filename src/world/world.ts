@@ -731,14 +731,14 @@ export class World {
   private nook(): { id: string; wall: () => Wall } | null {
     const s = this.shot, p = s.k === 'stage' && !s.lens ? this.places[s.lot] : null; if (s.k !== 'stage' || !p?.parts.length || p.thing) return null
     return { id: `${this.island.id}/${s.lot}/${s.climb}`, wall: () => {
-      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0), tall = (p.owner?.tall ?? 1.3) + 0.35
-      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 2.95, z0: -0.7, z1: 0.75, free: (at, up) => up > 1.6 && (up > tall || at > owner[0] + 0.5) }
+      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0)
+      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 3.1, z0: -0.7, z1: 0.75, best: 2.15, free: (at, up) => up > 2.15 || (up > 1.65 && at > owner[0] + 1.1) } // (what the owner says hangs beside or right over their head)
     } }
   }
   /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.35, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
     return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   private readonly swarm = new Vector3()
