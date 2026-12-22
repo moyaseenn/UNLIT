@@ -195,9 +195,10 @@ export class Performer {
     if (!m) return
     this.at = i
     this.fold.drop()
-    this.editor.mark([{ line: m.line, class: 'l-now' }])
+    this.editor.mark([])
     this.sound.line(m.depth, m.line)
     await this.walk(m.line, ms)
+    this.editor.mark([{ line: m.line, class: 'l-now' }])
     this.flame.mood = 'calm'
   }
 
@@ -244,7 +245,7 @@ export class Performer {
   }
 
   /** Down to the lower beam before it says something about a whole program: its words hang under the sign, and nothing lies between them and its mouth. */
-  async stoop(): Promise<void> { if (Math.abs(this.flame.y - this.beam().y) > 4) this.low = false; await this.down() }
+  stoop(): Promise<void> { return this.down() }
 
   /** Home into the lantern. It leaves the sign at the lower left corner of the frame, because no letter is on that way. */
   async home(): Promise<void> {
