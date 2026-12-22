@@ -745,3 +745,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:05 PM **Real game** done: IN lead: No square piece sticks out where a bubble's tail leaves the paper: it only grows out of the straight part of its side and gets narrower where it has less room (message 26)
 - 12:05 PM **Real game** done: IN people-a: Only a page: what is left for the people in the street (docs/later/people-a.txt)
 - 12:08 PM **Real game** done: IN street: Flat iron never turns white under a lamp, wherever Glim sits, and the question board is calm wood with its words in the middle
+- 12:08 PM **Real game** done: IN play: House 4: what one types on the little paper can be seen again (an old rule made it invisible), a right number without its word hears just that, and after a wrong answer those lines are empty again
