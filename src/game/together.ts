@@ -8,7 +8,10 @@ import { readSign } from '../play/player'
 import { CITY } from '../play/streets'
 import { ISLANDS } from '../world/islands'
 import type { Shape } from '../world/shape'
-import { dress, Friend, type Coat, type Spot } from './friend'
+import type { Ledge } from '../move/body'
+import { sheet } from '../stage/paper'
+import { both, sig, type Coat } from './both'
+import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
 
 /** The words of this window. A reload comes back into the same room by itself, a new window starts with new words. */
@@ -22,10 +25,10 @@ const tab = (): Storage => sessionStorage, disk = (): Storage => localStorage
 const HOUSES = new Set(road.flatMap(r => r.lessons)), GATES = CITY.flatMap(i => i.districts.map((_, n) => `${i.id}-${n + 1}`))
 interface Won { b: string; c: number; a: Shape | null }
 const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), c: whole(0, 3) })(raw); return o && HOUSES.has(o.b) ? { ...o, a: readSign((raw as { a?: unknown }).a) ?? null } : undefined }
-/** w: 0 in the street, 1 writing, 2 still in the opening, which everybody plays alone */
+/** w: 0 in the street, 1 writing, 2 in the opening, when the town is still alight, 3 at the title */
 interface At { t: number; i: number; v: Spot; w: number }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
-const at = shape<At>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 2) })
+const at = shape<At>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) })
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
 /** A house's name in the middle of a sentence. */
@@ -44,22 +47,30 @@ export class Together {
   private peer: Peer | null = null
   /** the last thing we heard: which island they are on, and whether they are writing */
   private theirs: { i: number; w: number } | null = null
-  /** how many lights of each house they know about */
-  private told = new Map<string, number>()
+  /** which words they know about, for every light */
+  private told = new Map<string, string>()
   private gates = new Set<string>()
-  private coat: Coat = 'red'
+  /** the one who read the words out is the Match in red, the one who typed them is the Drop */
+  coat: Coat = 'red'
   private sent = 0
   private last = ''
   private look = 0
   private news = document.createElement('div')
   /** the words again, small, for as long as the other one isn't there yet */
   private slip = document.createElement('div')
-  private lines: string[] = []
-  private reading = 0
+  /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
+  private lines: { line: string; kind: string; age: number; holds: (() => boolean) | undefined }[] = []
+  private reading: { left: number; holds: (() => boolean) | undefined } | null = null
+  /** a paper flag with their name, on a wire at the end of their stick */
+  private flag = document.createElement('div')
+  private named = ''
+  private missed = false
+  /** have we stood next to each other since they came? Then nobody has to be told that they are here */
+  private near = false
   private clock = performance.now()
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; g.hints.el.append(this.news, this.slip)
+    this.news.className = 'news'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<b></b><span></span>'; this.flag.className = 'flag'; this.flag.innerHTML = '<svg></svg><b></b>'; g.hints.el.append(this.flag, this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
@@ -105,16 +116,20 @@ export class Together {
   // ---------------------------------------------------------------- the other one
   private met(p: Peer | null): void {
     const was = this.peer; this.peer = p
-    if (p) { const [mine, theirs] = this.coats(); if (this.coat !== mine) { this.coat = mine; dress(this.g.world.kid.group, mine) } this.friend ??= new Friend(this.g.world); this.friend.wear(theirs); this.friend.side = (this.link?.me ?? '') < p.id ? 1 : -1 }
-    if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`); this.theirs = null; this.friend?.show(false); return }
+    if (p) { const [mine, theirs] = this.coats(); this.coat = mine; this.g.world.wear(whoIn(mine)); this.friend ??= new Friend(this.g.world); this.friend.wear(theirs); this.friend.side = (this.link?.me ?? '') < p.id ? 1 : -1 }
+    if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`, 'who', () => !this.peer); this.theirs = null; this.friend?.show(false); return }
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
       this.told.clear(); this.gates.clear(); this.last = ''
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
-      if (was?.id !== p.id) this.say(`${called(p)} is here.`)
-    } else if (was.away !== p.away) this.say(p.away ? `I can’t hear ${called(p)} right now. Keep playing, I keep calling.` : `${called(p)} is back.`)
+      if (was?.id !== p.id) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
+    } else if (p.away && !was.away) this.say(`I can’t hear ${called(p)} right now. Keep playing, I keep calling.`, 'who', () => (this.missed = !!this.peer?.away))
+    // only somebody who has read that they were gone wants to know that they are back
+    else if (!p.away && was.away && this.missed) { this.missed = false; this.say(this.theirs && this.theirs.i !== this.on ? `${called(p)} is back, over on ${island(this.theirs.i)}.` : `${called(p)} is back.`, 'who') }
   }
+  /** the island we are on */
+  private get on(): number { return ISLANDS.indexOf(this.g.world.island.id as (typeof ISLANDS)[number]) }
   /** Red for whoever read the words out, blue for whoever typed them, and the same on both screens. */
   private coats(): [Coat, Coat] {
     const mine = read(tab, COAT) === 'blue' ? 'blue' : 'red', theirs = this.peer?.look.coat === 'blue' ? 'blue' : 'red'
@@ -122,18 +137,24 @@ export class Together {
     return this.link.me < this.peer.id ? ['red', 'blue'] : ['blue', 'red']
   }
   private moved(m: At): { i: number; w: number } {
-    if (this.theirs && this.theirs.i !== m.i && this.peer) this.say(`${called(this.peer)} sailed to ${island(m.i)}. The ferry takes you there too.`)
-    if (m.w === 2 && this.theirs?.w !== 2 && this.peer) this.say(`${called(this.peer)} takes the lift up first. You meet in a minute.`)
+    const p = this.peer, was = this.theirs, name = p ? called(p) : ''
+    if (p && was && was.i !== m.i) { if (m.i === this.on) this.say(`${name} came to ${island(m.i)}.`, 'where'); else this.say(`${name} sailed to ${island(m.i)}. The ferry takes you there too.`, 'where', () => this.theirs?.i === m.i && this.on !== m.i) }
+    // somebody new comes to somebody who has played before: the lights are still on for them, and they see each other all the same
+    if (p && m.w === 2 && was?.w !== 2) this.say(`${name} still has to see how it all began. That takes a minute.`, 'opening', () => this.theirs?.w === 2 && this.g.book.seen('opening'))
     return { i: m.i, w: m.w }
   }
   /** They won a light: it goes on here as well, with their words on the wall. */
   private share(m: Won): void {
     const g = this.g, n = Math.min(4, g.book.level(m.b))
-    this.told.set(m.b, Math.max(this.told.get(m.b) ?? 0, m.c + 1))
-    if (m.c < n) return
+    this.told.set(`${m.b}/${m.c}`, sig(m.a))
+    if (m.c < n) { // it's alight here already, so their words join ours. If that makes another sign than theirs, they hear about it (tell)
+      const was = g.book.answers(m.b)[m.c] ?? null, now = both(was, m.a, this.coat)
+      if (now && sig(now) !== sig(was)) { g.book.share(m.b, m.c, now); g.shine(m.b) }
+      return
+    }
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
     const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`)
+    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit')
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
@@ -141,11 +162,12 @@ export class Together {
 
   /** Whatever is alight here and they have not been told yet. */
   private tell(id: string): void {
-    const n = Math.min(4, this.g.book.level(id)), from = this.told.get(id) ?? 0
-    if (n <= from || !this.link || !this.peer) return
+    const n = Math.min(4, this.g.book.level(id)); if (!n || !this.link || !this.peer) return
     const signs = this.g.book.answers(id)
-    for (let c = from; c < n; c++) this.link.send('won', { b: id, c, a: signs[c] ?? null })
-    this.told.set(id, n)
+    for (let c = 0; c < n; c++) {
+      const a = signs[c] ?? null, now = sig(a), key = `${id}/${c}`
+      if (this.told.get(key) !== now) { this.told.set(key, now); this.link.send('won', { b: id, c, a }) }
+    }
   }
   private tellGates(): void {
     for (const id of GATES) if (!this.gates.has(id) && this.g.book.beaten(id)) { this.gates.add(id); this.link?.send('gate', id) }
@@ -158,17 +180,56 @@ export class Together {
     this.read(real); this.remind()
     const { link, peer, g } = this
     if (!link || !peer) return
-    const w = g.world, b = w.body, i = ISLANDS.indexOf(w.island.id as (typeof ISLANDS)[number])
+    const w = g.world, b = w.body, i = this.on, opening = !g.titling && !g.book.seen('opening')
     // where we are, ten times a second while it changes and once a second while it doesn't
     this.sent += real; this.look += real
-    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.on || b.rope ? 0 : 1], doing = !g.book.seen('opening') || g.titling ? 2 : g.busy ? 1 : 0, how = `${i} ${v} ${doing}`
+    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, how = `${i} ${v} ${doing}`
     if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, w: doing }); this.sent = 0; this.last = how }
     if (this.look > 0.4) { this.look = 0; for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id); this.tellGates() }
-    // while the opening plays the town belongs to one person alone
-    const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 2 && doing !== 2
     const f = this.friend; if (!f) return
-    f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1)
-    if (here && f.drawn && !g.busy && !g.scene) g.hints.show('friend', () => f.top, [], this.theirs?.w === 1 ? `${called(peer)}, writing` : called(peer)); else g.hints.hide('friend')
+    const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
+    f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
+    if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
+    this.name(here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+  }
+  /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
+  private room(): Room | null {
+    const w = this.g.world, b = w.body; if (!this.g.busy) return null
+    const i = w.island.strip.lotAt(b.x).i, o = w.places[i]?.owner, l = w.lot(i); if (!o || Math.abs(o.at.y - b.y) > 1.5) return null
+    const s = l.s + (o.at.x - l.x) * l.tx + (o.at.z - l.z) * l.tz; return Math.abs(s - b.x) > 3 ? null : { from: Math.min(s, b.x), to: Math.max(s, b.x), out: b.x > s ? 1 : -1 }
+  }
+
+  /** how far the lift of the opening is: it stands and waits, or it has gone up */
+  private up: 'free' | 'held' | 'gone' = 'free'
+  private patience = 0
+  private two = 0
+  /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */
+  private lift(dt: number, together: boolean): Ledge | null {
+    const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
+    if (!lift || this.up === 'gone') { g.hints.hide('lift'); return lift?.ledge ?? null }
+    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } g.hints.hide('lift'); return lift.ledge }
+    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.2 && at.x < ledge.x1 + 0.2, them = over && Math.abs(at.y - ledge.y) < 0.6
+    lift.order = 'stay'; this.up = 'held'
+    this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
+    // they lost their patience and are up there already: then ours goes too
+    if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
+    const head = (): [number, number, number] => { const p = w.kid.group.position; return [p.x, p.y + 2.5, p.z] }, name = this.friendName
+    if (me && !them) g.hints.show('lift', head, [], `The lift waits for ${name}`)
+    else if (them && !me && g.input.moved) g.hints.show('lift', head, [w.body.x < ledge.x0 ? '→' : '←'], `${name} waits at the lift`)
+    else g.hints.hide('lift')
+    return ledge
+  }
+
+  /** The name on its flag. The wire is stuck on the end of the stick, and the flag flies above lantern and hood, so it covers neither. When they are further along the street the flag hangs at the edge of the picture and says which way. */
+  private name(says: string): void {
+    const f = this.friend, el = this.flag, w = this.g.world, tip = f?.tip, from = tip && w.project(tip), over = tip && w.project([tip[0], tip[1] + 0.5, tip[2]])
+    // far away, when the camera has gone out over the water, nobody can read a flag
+    const on = !!says && !!from && !!over && from.y - over.y > innerHeight * 0.014; el.classList.toggle('on', on); if (!on) return
+    const text = el.lastElementChild as HTMLElement, svg = el.firstElementChild!, out = from.x < 0 ? -1 : from.x > innerWidth ? 1 : 0, now = out < 0 ? `← ${says}` : out > 0 ? `${says} →` : says
+    if (this.named !== now) { this.named = now; text.textContent = now }
+    const wide = text.offsetWidth, high = text.offsetHeight, edge = innerHeight * 0.02, x = Math.max(edge, Math.min(innerWidth - wide - edge, over.x - wide * 0.14)), y = Math.max(edge, Math.min(over.y - high, out ? innerHeight * 0.4 : Infinity)), line = Math.max(2, high * 0.07)
+    el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
+    svg.innerHTML = (out ? '' : `<path d="M${(from.x - x).toFixed(1)} ${(from.y - y).toFixed(1)}L${(over.x - x).toFixed(1)} ${(high * 0.5).toFixed(1)}" stroke="#120a2a" stroke-width="${(line * 1.6).toFixed(1)}" stroke-linecap="round" fill="none"/>`) + sheet(wide, high, 23, out ? '' : 'r', line)
   }
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
@@ -182,11 +243,19 @@ export class Together {
   }
 
   // ---------------------------------------------------------------- a line of news at the top of the sky
-  say(line: string): void { if (this.lines.at(-1) !== line) this.lines.push(line); if (this.lines.length > 4) this.lines.splice(0, this.lines.length - 4) }
+  /** kind: a newer line of the same kind takes the place of one that still waits. */
+  say(line: string, kind: string, holds?: () => boolean): void { this.lines = this.lines.filter(l => l.kind !== kind); this.lines.push({ line, kind, age: 0, holds }) }
   private read(dt: number): void {
-    if (this.reading > 0) { this.reading -= dt; if (this.reading < 0.4) this.news.classList.remove('on'); return }
-    // nothing lies over the code, and not over the opening either
-    if (!this.lines.length || this.g.busy || this.g.scene) return
-    this.news.textContent = this.lines.shift()!; this.news.classList.add('on'); this.reading = 4
+    for (const l of this.lines) l.age += dt
+    this.lines = this.lines.filter(l => (l.holds ? l.holds() : l.age < 3))
+    const now = this.reading, free = !this.g.busy && !this.g.scene // nothing lies over the code, and not over the opening either
+    if (now) {
+      now.left -= dt; if (!free || (now.holds && !now.holds())) now.left = Math.min(now.left, 0.4)
+      if (now.left <= 0.4) this.news.classList.remove('on')
+      if (now.left <= 0) this.reading = null
+      return
+    }
+    if (!this.lines.length || !free) return
+    const { line, holds } = this.lines.shift()!; this.news.textContent = line; this.news.classList.add('on'); this.reading = { left: 4.4, holds }
   }
 }

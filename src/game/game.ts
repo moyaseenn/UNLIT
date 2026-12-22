@@ -17,9 +17,10 @@ import type { V3 } from '../world/pen'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
+import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { front } from './front'
-import { hear } from './hear'
+import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
@@ -69,10 +70,13 @@ export class Game {
   /** places that got their people and their old answers already */
   private woken = new Set<number>()
   private here = -1
+  /** houses where a sign still has to be hung up anew, once nobody stands on it */
+  private later = new Set<number>()
   private dark = document.createElement('div')
+  private ears: Hear
 
   constructor(view: HTMLCanvasElement) {
-    this.world = new World(view)
+    this.world = new World(view); this.ears = new Hear(this.world)
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
@@ -180,7 +184,13 @@ export class Game {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
     for (let n = 0; n < level; n++) {
       if (this.writing?.i === i && this.writing.climb === n) continue
-      const wall = w.answer(i, n as Climb), a = said[n]; if (a && !(wall.lit && wall.shown)) wall.keep(a); steps(wall, String(n + 1))
+      const wall = w.answer(i, n as Climb), a = said[n]
+      if (a && !(wall.lit && wall.shown && sig(wall.shown) === sig(a))) {
+        // somebody else's word has joined ours. It is hung up as soon as nobody stands on the old one
+        if (w.body.on && wall.ledges.includes(w.body.on)) { this.later.add(i); continue }
+        wall.keep(a)
+      }
+      steps(wall, String(n + 1))
     }
   }
   /** Something is alight in the book that the street doesn't show yet: the other player won it, or it happened while the opening played. loud: with the sound of it. */
@@ -217,10 +227,11 @@ export class Game {
   private step(dt: number): void {
     this.clock += dt; this.frames++
     const w = this.world
-    hear(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))))
+    this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     if (this.frames % 3 === 0 && w.buildSome(w.body.x)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
+    if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }
     for (const job of [...this.jobs]) job(dt)
     if (!this.scene && !this.busy) this.doors()
     this.hints.update()
