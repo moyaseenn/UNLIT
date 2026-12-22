@@ -27,6 +27,8 @@ export interface SayOptions {
   face?: Rect
   /** how long the tail may get, in letters */
   reach?: number
+  /** how far it stays away from the mouth, in letters, when nobody says what has to stay visible */
+  gap?: number
 }
 
 export class Say {
@@ -118,7 +120,7 @@ export class Say {
 
   /** Simply beside whoever talks. */
   private beside(at: Spot, w: number, h: number, size: number, box: Rect): Spot {
-    const { side = 'up' } = this.o, gap = size * 1.25
+    const { side = 'up' } = this.o, gap = size * (this.o.gap ?? 1.25)
     let x = at.x - w / 2, y = at.y - h - gap
     if (side === 'down') y = at.y + gap
     if (side === 'left') [x, y] = [at.x - w - gap, at.y - h * 0.62]

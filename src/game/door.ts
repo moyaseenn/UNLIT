@@ -107,12 +107,12 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
 }
 
 /** A box on the page round a place in the world: so far to both sides, up and down, in metres. */
-function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
+export function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
   const at = w.project([x, y, z]), m = at.y - w.project([x, y + 1, z]).y
   return { x0: at.x - side * m, y0: at.y - up * m, x1: at.x + side * m, y1: at.y + down * m }
 }
 /** How far they have turned their head towards what they look at (people.ts turns it the same way). */
-function turnTo(o: Folk): number {
+export function turnTo(o: Folk): number {
   if (!o.look) return 0
   const a = Math.atan2(o.look.x - o.at.x, o.look.z - o.at.z) - o.yaw
   return Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.72

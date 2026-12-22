@@ -123,6 +123,8 @@
 /* ---- talk ---- */
 .say { position: absolute; z-index: 7; color: #1a1034; pointer-events: none; }
 .say svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+/* what a program printed stands there line by line, as it came */
+.say.printed p { white-space: pre-wrap; text-align: left; text-wrap: wrap; font-family: "Unlit Code", monospace; font-weight: 700; line-height: 1.36; }
 .say p { position: relative; margin: 0; font-weight: 600; line-height: 1.28; text-align: center; text-wrap: balance; }
 
 /* ---- nights: boards on an arm of the sign's frame ---- */

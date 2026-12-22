@@ -184,7 +184,7 @@ export class Stage {
       this.slip.style.width = `${most}px`
       words.selectNodeContents(this.slipWords)
       const lines = [...words.getClientRects()], pad = parseFloat(getComputedStyle(this.slipWords).fontSize) * 2.6
-      const wide = this.big || !lines.length ? most : Math.min(most, Math.max(...lines.map(r => r.right)) - Math.min(...lines.map(r => r.left)) + pad)
+      const wide = !lines.length ? most : Math.min(most, Math.max(...lines.map(r => r.right)) - Math.min(...lines.map(r => r.left)) + pad)
       this.slip.style.left = `${this.big || this.need.lamps ? p.slip.x0 : (p.slip.x0 + p.slip.x1 - wide) / 2}px`
       this.slip.style.top = `${p.slip.y0}px`
       this.slip.style.width = `${wide}px`
@@ -194,8 +194,8 @@ export class Stage {
       this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
       this.slip.style.transform = this.laid ?? ''
     }
-    const busy = !this.big && !this.slip.hidden && !this.slip.classList.contains('away')
-    this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * 2.62), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
+    const busy = !this.slip.hidden && !this.slip.classList.contains('away')
+    this.wire.place(p.wire.x1 - p.wire.x0, p.wire.y1 - p.wire.y0, Math.max(13, p.u * (this.big ? 2.25 : 2.62)), busy ? this.slip.offsetLeft + this.slip.offsetWidth - p.wire.x0 + p.u * 2 : 0)
     this.onBoard?.()
   }
 

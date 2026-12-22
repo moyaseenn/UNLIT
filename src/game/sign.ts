@@ -8,7 +8,7 @@ import type { Face, Sheet } from '../world/sign'
 import type { Game } from './game'
 
 /** Hang a sign for the program that is open, and under it, small, what the program says. Gives back how to take it down: it goes as soon as it is out of the picture. */
-export function hangSign(g: Game, answer: Answer): () => void {
+export function hangSign(g: Game, answer: Answer | null): () => void {
   const w = g.world, stage = g.stage, same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
   let face: Face | null = null, sheet: Sheet | null = null, over = false
   const fit = (): void => {

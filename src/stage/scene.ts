@@ -47,6 +47,12 @@ export interface Host {
   keep(id: string, code: string): void
   /** what stands on a building site does what the program said: the parrot speaks, the organ plays */
   perform?(lines: string[], night: Night): Promise<void>
+  /** what it is working with tonight has changed: biscuits, hours, a tune */
+  night?(values: Record<string, Json>): void
+  /** what the program said stands there at once, or goes away */
+  said?(lines: string[]): void
+  /** one more piece of the whole program is done, and kept */
+  grown?(): void
   /** ride: hooks hang at these heights, null when nobody has hung them up yet. `goal` is where the loads are */
   hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
   /** market and chase: number `i` in the queue gets this, and it's right or it isn't */

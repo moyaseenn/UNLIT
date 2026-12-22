@@ -12,6 +12,12 @@ import { ticketSize } from './tickets'
 const LONGEST = 34
 
 export async function ask(s: Scene, question: string, truth: string): Promise<boolean> {
+  return (await slip(s, question, truth)).ok
+}
+/** Somebody only says what they think will come. Nothing says yet whether it's right. */
+export const typeIn = async (s: Scene, question: string): Promise<string> => (await slip(s, question, null)).said
+
+async function slip(s: Scene, question: string, truth: string | null): Promise<{ ok: boolean; said: string }> {
   const { stage } = s
   const size = ticketSize(stage) * 1.12
   const top = s.asks(question, size * 2.2), low = s.below()
@@ -37,6 +43,7 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
   box.focus()
   try {
     const said = await s.until(typed(s, box))
+    if (truth === null) { box.blur(); s.host.sound('paper'); await s.rest(240); return { ok: true, said: said.trim() } }
     const ok = alike(said, truth)
     s.host.sound(ok ? 'right' : 'wrong')
     stage.flame.mood = ok ? 'proud' : 'flat'
@@ -52,7 +59,7 @@ export async function ask(s: Scene, question: string, truth: string): Promise<bo
     // Right: a good look at it, or a key. Wrong: the real answer stays until you have seen why.
     if (ok) await s.rest(1200)
     else await s.stay()
-    return ok
+    return { ok, said }
   } finally {
     el.remove()
     stage.glim.hide()

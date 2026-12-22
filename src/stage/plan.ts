@@ -125,29 +125,29 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   }
 }
 
-/** A building site, where whole programs are written: the order hangs over the building, the lanterns get a thin strip, and the code has the rest of the height. */
+/** A building site, where whole programs are written: the thing itself stands on the left, as high as the picture. The sign has the rest of the height, and over it hang the wish and tonight's numbers. */
 function site(w: number, h: number, u: number, edge: number): Plan {
-  const left = w * 0.485, right = w - edge, top = h * 0.205, code = Math.max(17.5, Math.min(34, u * 2.55))
-  const text = { x0: left - u * 0.5, y0: top, x1: right, y1: h * 0.895 }
+  const left = w * 0.485, right = w - edge, top = h * 0.25, code = Math.max(17.5, Math.min(34, u * 2.55)), paper = left - u * 1.5, sheet = Math.min((right - left) * 0.62, Math.max(u * 62, 400))
+  const text = { x0: left, y0: top, x1: right - u, y1: h * 0.88 }
   return {
     w,
     h,
     u,
     code,
-    row: code * 1.5,
+    row: code * LINE,
     tell: 0,
     words: Math.max(14, u * 2.12),
-    front: { x0: w * 0.03, y0: h * 0.07, x1: w * 0.415, y1: h * 0.93 },
-    floor: h * 0.8,
-    nights: { x0: w * 0.43, y0: h * 0.2, x1: w * 0.43 + u * 5.6, y1: h * 0.86 },
-    wire: { x0: left, y0: 0, x1: right, y1: h * 0.195 },
-    slip: { x0: w * 0.03, y0: h * 0.012, x1: w * 0.03 + Math.min(w * 0.385, u * 58), y1: top },
+    front: { x0: edge, y0: h * 0.02, x1: w * 0.4, y1: h * 0.985 },
+    floor: h * 0.865,
+    nights: { x0: w * 0.405, y0: h * 0.27, x1: w * 0.405 + Math.min(u * 13, w * 0.068), y1: h * 0.86 },
+    wire: { x0: paper, y0: 0, x1: right, y1: h * 0.2 },
+    slip: { x0: paper, y0: h * 0.022, x1: paper + sheet, y1: top },
     text,
     sign: text,
     says: { ...text, y0: text.y1 },
     under: { ...text, y0: text.y1 - u * 12 },
-    over: { x0: w * 0.03, y0: top, x1: w * 0.415, y1: h * 0.4 },
-    keys: { x0: left, y0: h * 0.915, x1: right, y1: h * 0.975 },
+    over: { x0: edge, y0: h * 0.05, x1: w * 0.4, y1: h * 0.4 },
+    keys: { x0: left, y0: h * 0.925, x1: right, y1: h * 0.98 },
   }
 }
 
