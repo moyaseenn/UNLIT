@@ -321,6 +321,12 @@ export class Performer {
     return b && { x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * 0.1 }
   }
 
+  /** Over to a piece of the line it works out, on top of the words and as they stand by now. In a longer program it does that from the front of the line. */
+  private async atop(line: number, c0: number, c1: number, ms: number): Promise<void> {
+    const b = this.long ? null : this.editor.box(line, 0, 1), x = b && b.x0 + this.fold.middle(c0, c1) * this.editor.letter
+    if (b && x !== null && Number.isFinite(x)) await this.run(x, b.y0 + (b.y1 - b.y0) * 0.1, ms)
+  }
+
   /** It reads a line, and every word gets hot while it's on it. A program of one line it walks along on top of the words. In a longer one it stays at the front of the line and sends a spark along under them. */
   private async read(line: number, ms: number, live: () => boolean): Promise<void> {
     const { flame, editor } = this
@@ -431,7 +437,7 @@ export class Performer {
   }
 
   private async effect(e: Effect, m: Moment, ms: number, fast: boolean, folding: boolean): Promise<void> {
-    const flame = this.flame
+    const { flame, stamp } = this
     /** `crates[2]` and `crates[i + 1]` touch one lamp on the rail, not the whole list. */
     const cellOf = (c1: number): number | undefined => {
       const i = /^\[\s*(?:(\d+)|([A-Za-z_]\w*)\s*(?:([+-])\s*(\d+))?)\s*\]/.exec(this.editor.lineText(m.line).slice(c1))
@@ -445,8 +451,8 @@ export class Performer {
         if (fast) return
         const cell = cellOf(e.c1)
         const lantern = this.wire.touch(e.n, cell)
-        const on = this.long ? null : this.over(m.line, e.c0, e.c1)
-        if (on) void flame.go(on.x, on.y, ms * 0.3, 0.68)
+        await this.atop(m.line, e.c0, e.c1, ms * 0.3)
+        if (stamp !== this.stamp) return
         this.sound.read()
         // What hangs in the picture keeps its name in the line: a whole map written out says less than the word for it.
         const pictured = !!this.wire.picture?.takes(e.n, e.v) && !!(e.v.xs ?? e.v.kv)
@@ -460,12 +466,15 @@ export class Performer {
       }
       case 'calc': {
         if (fast || !folding) return
+        // first it hops over to the piece it works out, and when it's there the piece becomes its value
+        await this.atop(m.line, e.c0, e.c1, ms * 0.35)
+        if (stamp !== this.stamp) return
         this.sound.make()
         const at = this.fold.become(e.c0, e.c1, e.v), first = this.editor.box(m.line, 0, 1)
         if (at !== null && first) {
-          const x = first.x0 + at * this.editor.letter, look = (): void => flame.look(x, first.y1)
-          if (this.long) look()
-          else void flame.go(x, flame.y, ms * 0.35, flame.low).then(look)
+          const x = first.x0 + at * this.editor.letter
+          if (!this.long) void this.run(x, flame.y, ms * 0.35).then(() => flame.look(x, first.y1))
+          else flame.look(x, first.y1)
           flame.puff(0.5)
         }
         await this.wait(ms * 0.9)
