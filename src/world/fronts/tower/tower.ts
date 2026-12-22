@@ -300,8 +300,11 @@ if (OLD_ANIMALS) { // a fat gull stands on the headphones and stares at the bulb
   }
   // a lamp over the step, so that everybody sees: this knob is the way in
   { const f = shift([1.86, 2.34, .84]), m = (S: Shape) => moved(S, f); part('door-lamp', 'porcelain', m(lathe([[.34, -.02], [.35, .02], [.25, .15], [.13, .21], [.1, .3], [0, .31]], 16)), { twoSided: true }); part('door-lamp-arm', 'iron', m(rod([[0, .29, 0], [0, .46, 0]], .035, 5))); part('door-lamp-bulb', 'glass', m(lathe([[0, -.27], [.09, -.25], [.17, -.16], [.17, -.06], [.12, .02]], 10))) }
-  const nose: V2[] = [[-.17, -.7], [-.09, -.8], [.09, -.8], [.17, -.7], [.2, -.28], [.23, .18], [.19, .55], [.08, .86], [0, .92], [-.08, .86], [-.19, .55], [-.23, .18], [-.2, -.28]], a = 24 * DEG, q = .7
-  part('door-bar', 'brass', hang(loaf(FACE, nose.map(([x, y]): V2 => [(x * Math.cos(a) - y * Math.sin(a)) * q, (x * Math.sin(a) + y * Math.cos(a)) * q]), .27, .55, .1, { steps: 3 })))
+  // a ring to pull it open by, on the side that opens and as high as a hand: it hangs from an eye in a round plate, so its own weight keeps it straight
+  { const x = -.42, y = .0, r = .2, z = .4, at = (S: Shape) => hang(S)
+    part('pull-plate', 'iron', at(moved(lathe([[.15, 0], [.155, .02], [.12, .045], [0, .055]], 12), turnX(90), shift([x, y, .28]))))
+    part('pull-ring', 'brass', at(rod(Array.from({ length: 23 }, (_, i): V3 => { const a = i / 22 * Math.PI * 2; return [x + r * Math.sin(a), y - r + r * Math.cos(a), z] }), .036, 7)))
+    part('pull-eye', 'iron', at(rod([[x, y + .07, .3], [x, y + .075, z + .02], [x, y + .01, z + .075], [x, y - .06, z + .02], [x, y - .06, .3]], .026, 6))) }
   for (const [k, y] of [['a', .62], ['b', -.36]] as [string, number][]) { const z = .53; part('hinge-' + k, 'iron', rod([[D.x + 1.13, D.y + y - .2, z - .06], [D.x + 1.13, D.y + y + .2, z - .06]], .095, 8)); part('hinge-leaf-' + k, 'iron', plank([D.x + 1.16, D.y + y, z - .02], [D.x + 1.7, D.y + y + .02, z - .01], .26, .07, Z, { seed: 'h' + k, edge: .02, chip: .01, n: 2, wide: t => 1 - .45 * t * t })) }
   part('door-step', 'stone', loaf(FLOOR, [[2.2, -.2], [2.14, -.98], [2.3, -1.14], [3.2, -1.2], [4.0, -1.14], [4.16, -.94], [4.14, -.2]], 0, .23, .09, { grain: 0 }))
   part('door-step-two', 'stone', loaf(FLOOR, [[2.46, -.1], [2.42, -.66], [2.56, -.8], [3.76, -.82], [3.94, -.66], [3.92, -.1]], .18, .4, .07, { grain: 0 }))
