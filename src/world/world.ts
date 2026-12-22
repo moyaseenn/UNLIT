@@ -526,6 +526,8 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** How deep in the street she is right now: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. The other laptop draws her there (game/friend.ts) */
+  get deep(): number { return this.lane }
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
   private between(x: number, y: number): boolean {
     const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true

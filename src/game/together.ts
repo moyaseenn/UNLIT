@@ -37,9 +37,11 @@ const GATE = new Map(GATES.map(gate => [overTheLine(gate), gate]))
 interface Won { b: string; c: number; a: Shape | null }
 const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), c: whole(0, 3) })(raw), b = o && today(o.b); return o && b && HOUSES.has(b) ? { ...o, b, a: readSign((raw as { a?: unknown }).a) ?? null } : undefined }
 /** w: 0 in the street, 1 writing, 2 in the opening, when the town is still alight, 3 at the title */
-interface At { t: number; i: number; v: Spot; w: number }
+/** z: how deep in the street they are (friend.ts). It's a word of its own beside v, so that a file from before December 22, 2026 still understands the rest, and only that one doesn't say it */
+interface At { t: number; i: number; v: Spot; w: number; z: number | undefined }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
-const at = shape<At>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) })
+const stood = shape<Omit<At, 'z'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3)
+const at: Check<At> = raw => { const m = stood(raw); return m && { ...m, z: deep((raw as { z?: unknown }).z) } }
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
 /** A house's name in the middle of a sentence. */
@@ -113,7 +115,7 @@ export class Together {
     this.rooms.set(words, link); if (!this.chosen) this.link = link
     this.copies.set(link, new Keepsake(this.host, this.friends, link))
     link.onPeer(all => { if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
-    link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v) }, at)
+    link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z) }, at)
     link.on('won', m => this.share(m), won)
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
   }
@@ -223,8 +225,8 @@ export class Together {
     // where we are, ten times a second while it changes and once a second while it doesn't
     this.sent += real; this.look += real; this.shared += real
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
-    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, how = `${i} ${v} ${doing}`
-    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, w: doing }); this.sent = 0; this.last = how }
+    const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, how = `${i} ${v} ${z} ${doing}`
+    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing }); this.sent = 0; this.last = how }
     if (this.look > 0.4) { this.look = 0; for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id); this.tellGates() }
     const f = this.friend; if (!f) return
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
