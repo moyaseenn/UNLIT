@@ -4,7 +4,6 @@
  */
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 import { choices } from './tickets'
@@ -27,7 +26,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   host.board.solid(true)
   stage.flame.mood = ok ? 'proud' : 'calm'
   s.glim(o.why, 'down')
-  await s.rest(readingTime(o.why) + 500)
+  await s.stay()
   host.board.solid(false)
   host.board.want(null)
   stage.flame.mood = 'calm'

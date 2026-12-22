@@ -112,7 +112,7 @@ export function house(k: Kit, w: number, h: number, style: Style, c: Scheme, o: 
     p.ink('pane', PAT.pane); p.poly(rect(-a + 0.44, 0.68, door - 0.89, 1.93), 0.02, [], (x, y) => [x * 0.4, (y - 0.6) / 1.4])
     p.ink('wood'); p.box(-a + 0.44, 1.18, 0.02, door - 0.89, 1.24, 0.1); for (let i = 0; i < 4; i++) k.leaves(-a + 0.8 + i * 0.5, 1.4, 0.08, 0.1, 0.12, r.pick(['bloom', 'mustard', 'coral']), 1)
     k.door(door, 0.02, 0.95, 1.95, { frame: trim, leaf: acc, fan: true })
-    k.awning(-0.25, Math.min(2.85, h - 0.15), w - 0.7, { a: acc, b: 'bone', out: 1.3, drop: 0.66 })
+    k.awning(-0.25, Math.min(2.85, h - 0.15), w - 0.7, { a: acc, b: 'bone', out: 1.3, drop: 0.66, bounce: false }) // far behind the street, nobody stands on this one
     k.lamp(-0.3, 1.9, 1.2, 4.6, 0); k.spill(-0.6, w * 0.4, 2.8)
     if (h > 4.4) windows(3.0, h, 2, 0.75, 0.95, 'round'); else if (rich) { // a roof garden
       p.ink('wood'); for (const x of [-a + 0.3, 0, a - 0.3]) p.tube([[x, h, -0.3], [x, h + 1.7, -0.3]], 0.05, 5); p.box(-a + 0.1, h + 1.65, -0.4, a - 0.1, h + 1.76, -0.28, { skip: '' }); p.box(-a + 0.1, h + 1.65, -1.6, a - 0.1, h + 1.76, -1.48, { skip: '' })

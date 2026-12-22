@@ -1,4 +1,4 @@
-// The lamplighter, three townspeople and the small moths.
+// The lamplighter and three townspeople. (The moths live in life/moth now.)
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type RawShaderMaterial } from 'three'
 import { arc, bez, join, Pen, rng, Sink, type V2, type V3 } from './pen'
 import { MAT, PAT } from './palette'
@@ -285,49 +285,4 @@ export class Person {
   }
 }
 
-// ---------------------------------------------------------------- small moths
-export interface Flyer { home: Vector3; R: number; seed: number; size: number; speed: number }
-/** All the small moths are one mesh, rewritten every frame. Two paper wings and a body each. */
-export class Flock {
-  mesh: Mesh; list: Flyer[] = []
-  private pos: Float32Array; private nor: Int8Array; private max: number
-  constructor(mat: RawShaderMaterial, max = 48) {
-    this.max = max
-    const V = 22, n = max * V, g = new BufferGeometry()
-    this.pos = new Float32Array(n * 3); this.nor = new Int8Array(n * 4)
-    const aA = new Uint8Array(n * 4), aB = new Uint8Array(n * 4), st = new Float32Array(n * 3).fill(-999)
-    const idx: number[] = []
-    for (let m = 0; m < max; m++) {
-      const o = m * V
-      for (let i = 0; i < V; i++) { aA.set([MAT[i < 16 ? 'moth' : 'ink']!, 0, 60 + (m % 60) * 2 + (i < 8 ? 0 : i < 16 ? 1 : 0), i < 16 ? 0 : PAT.ink], (o + i) * 4); aB.set([MAT.moth!, 0, 0, 0], (o + i) * 4) }
-      for (const w of [0, 8]) for (let i = 1; i + 1 < 8; i++) idx.push(o + w, o + w + i, o + w + i + 1)
-      for (let i = 17; i + 1 < V; i++) idx.push(o + 16, o + i, o + i + 1)
-    }
-    g.setAttribute('position', new BufferAttribute(this.pos, 3)); g.setAttribute('normal', new BufferAttribute(this.nor, 4, true)); g.setAttribute('aA', new BufferAttribute(aA, 4)); g.setAttribute('aB', new BufferAttribute(aB, 4)); g.setAttribute('aUV', new BufferAttribute(new Float32Array(n * 2), 2)); g.setAttribute('aS', new BufferAttribute(st, 3)); g.setIndex(idx)
-    this.mesh = new Mesh(g, mat); this.mesh.frustumCulled = false
-  }
-  add(f: Flyer) { if (this.list.length < this.max) this.list.push(f) }
-  /** `clear` is the lamplighter's head: moths fly round it, so they never look like ears. */
-  update(t: number, right: Vector3, up: Vector3, out: Vector3, clear?: Vector3) {
-    const wing: V2[] = [[0.02, 0.04], [0.34, 0.44], [0.62, 0.42], [0.60, 0.18], [0.44, 0.02], [0.44, -0.22], [0.22, -0.36], [0.02, -0.12]]
-    const q = new Vector3(), c = new Vector3()
-    for (let m = 0; m < this.max; m++) {
-      const f = this.list[m], o = m * 22
-      for (let i = 0; i < 22; i++) {
-        if (!f) { this.pos.set([0, -900, 0], (o + i) * 3); continue }
-        const s = f.seed, a = t * f.speed + s * 6.28
-        c.copy(f.home).addScaledVector(right, Math.cos(a) * f.R + Math.sin(a * 2.7 + s) * f.R * 0.25).addScaledVector(up, Math.sin(a * 1.3 + s * 3) * f.R * 0.5 + Math.sin(a * 5.1) * f.R * 0.08).addScaledVector(out, Math.sin(a) * f.R * 0.5)
-        if (clear) { const x = q.copy(c).sub(clear).dot(right), y = q.dot(up), d = Math.hypot(x, y) || 1, R = 0.78; if (d < R) c.addScaledVector(right, (x / d) * (R - d)).addScaledVector(up, (y / d) * (R - d)) }
-        const flap = Math.abs(Math.sin(t * (9 + 3 * s) + s * 9)), tilt = 0.5 * Math.sin(a * 1.9 + s)
-        let x = 0, y = 0
-        if (i < 16) { const w = wing[i % 8]!; x = (i < 8 ? 1 : -1) * w[0] * (0.25 + 0.75 * flap); y = w[1] + (1 - flap) * w[0] * 0.55 }
-        else { const b: V2[] = [[0, 0.22], [0.045, 0.12], [0.04, -0.2], [0, -0.32], [-0.04, -0.2], [-0.045, 0.12]]; const w = b[i - 16]!; x = w[0]; y = w[1] }
-        const cx = x * Math.cos(tilt) - y * Math.sin(tilt), cy = x * Math.sin(tilt) + y * Math.cos(tilt)
-        q.copy(c).addScaledVector(right, cx * f.size).addScaledVector(up, cy * f.size).addScaledVector(out, i >= 16 ? 0.02 : 0)
-        this.pos.set([q.x, q.y, q.z], (o + i) * 3); this.nor.set([out.x * 127, out.y * 127, out.z * 127, 0], (o + i) * 4)
-      }
-    }
-    const g = this.mesh.geometry; g.getAttribute('position').needsUpdate = true; g.getAttribute('normal').needsUpdate = true
-  }
-}
 export { rng }
