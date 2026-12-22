@@ -307,3 +307,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 10:43 PM **Real game** done: IN words: Git on the stage and the first Git house, git-start: all seven steps play on the bench
 - 10:43 PM **Real game** done: IN play: Room under every program for words and tickets (nothing lies over the code any more), N.'s scrap moves aside, and the game opens again by itself when the graphics card drops it
 - 10:44 PM **Real game** done: IN watcher: houses.mjs: plays every house to its beacon with real keys, --quick one per island, only tools/watch
+- 10:44 PM **Real game** done: IN street: Real shadows under everybody (this holds my first piece too, so that one can be skipped), and the lit street as a night market: pools of light, real dark between them, our lantern the brightest thing
