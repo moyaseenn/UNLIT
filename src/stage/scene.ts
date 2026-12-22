@@ -129,6 +129,7 @@ export class Scene {
     readonly spec: Spec,
   ) {
     this.perf = new Performer(stage.editor, stage.wire, stage.flame, host.board, host.notes, stage.fold)
+    this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
     stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
     if (spec.ride) this.perf.onNames = names => this.hooks(names)
@@ -148,6 +149,13 @@ export class Scene {
   /** Throws when the player has walked away in the meantime. */
   here(): void {
     if (this.signal.aborted) throw new Left()
+  }
+
+  /** Glim has said it: his paper rolls up, and only then he goes on, or he'd drag it over the words behind him. */
+  async hush(): Promise<void> {
+    if (!this.stage.glim.up) return
+    this.stage.glim.hide()
+    await this.rest(240, false)
   }
 
   /** Wait a while, or go on at once when somebody presses a key. */
@@ -282,7 +290,7 @@ export class Scene {
     if (stage.whole) {
       const e = stage.editor, rows = e.code.split('\n').map((t, i) => (t.trim() ? e.box(i + 1) : null))
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
-    } else if (this.hangs) keep.push(p.sign, p.says)
+    } else if (this.hangs) keep.push(p.sign, p.says, ...(stage.rope ? [stage.rope] : []))
     const answer = host.answer?.()
     if (answer) keep.push(answer)
     if (who) keep.push(who.owner.face, who.you, who.lamp)

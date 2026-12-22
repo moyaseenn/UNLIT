@@ -1,6 +1,7 @@
 /**
  * Chalk on the sign. The letters are painted and stay as they are. What happens on a line right now (it's being read, it was right, here is the
- * mistake) is one stroke of coloured chalk under it, drawn by hand, a little different on every line and always the same on the same one.
+ * mistake) is one stroke of coloured chalk under it, a little different on every line and always the same on the same one. A hand draws it from left
+ * to right, and wipes it away the same way.
  */
 import { StateEffect } from '@codemirror/state'
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view'
@@ -23,11 +24,13 @@ export const chalk = ViewPlugin.fromClass(
   class {
     svg = document.createElementNS(NS, 'svg')
     light: ReadonlyMap<number, string> = new Map()
-    drawn = ''
+    /** what is there now: line number -> how it is drawn, and its stroke */
+    drawn = new Map<string, { how: string; path: SVGPathElement }>()
 
     constructor(readonly view: EditorView) {
       this.svg.setAttribute('class', 'chalk')
       this.svg.setAttribute('aria-hidden', 'true')
+      this.svg.innerHTML = DRY
       view.scrollDOM.prepend(this.svg)
       this.later()
     }
@@ -54,10 +57,18 @@ export const chalk = ViewPlugin.fromClass(
           return rows
         },
         write: rows => {
-          const key = rows.join('\n')
-          if (key === this.drawn) return
-          this.drawn = key
-          this.svg.innerHTML = rows.length ? DRY + rows.map(r => { const [cls = '', a, b, y, size, n] = r.split('|'); return `<path class="${cls}" d="${stroke(Number(a) - Number(size) * 0.1, Number(b) + Number(size) * 0.12, Number(y), Number(size) * 0.13, Number(n))}" filter="url(#dry-chalk)"/>` }).join('') : ''
+          const now = new Map(rows.map(r => [r.slice(r.lastIndexOf('|') + 1), r]))
+          for (const [n, was] of this.drawn) if (!now.has(n)) { this.drawn.delete(n); was.path.classList.add('wiped'); setTimeout(() => was.path.remove(), 320) }
+          for (const [n, how] of now) {
+            const was = this.drawn.get(n)
+            if (was?.how === how) continue
+            const [cls = '', a, b, y, size] = how.split('|'), path = was?.path ?? document.createElementNS(NS, 'path')
+            path.setAttribute('class', cls)
+            path.setAttribute('d', stroke(Number(a) - Number(size) * 0.1, Number(b) + Number(size) * 0.12, Number(y), Number(size) * 0.13, Number(n)))
+            path.setAttribute('filter', 'url(#dry-chalk)')
+            if (!was) this.svg.append(path)
+            this.drawn.set(n, { how, path })
+          }
         },
       })
     }
