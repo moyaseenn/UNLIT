@@ -37,14 +37,20 @@ class Voice {
   upto(n: number): void {
     if (!n || !this.lines.length) return this.hide()
     if (!this.say.up) this.say.line(0)
+    if (!this.say.up && this.thing.face) this.turned = performance.now() + 220
     this.thing.speaks?.(true); this.last = performance.now()
-    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: this.thing.low ?? MOST, ready: this.ready, ...this.free() }); this.say.line(n)
+    this.say.show(this.lines.join('\n'), () => this.mouth(), { voice: this.thing.voice, rows: this.thing.low ?? this.thing.atOnce ?? MOST, ready: this.ready, ...this.free() }); this.say.line(n)
   }
   /** Whoever is in a hurry gets one paper when it's over, and not one after the other that only just begin to open */
-  private ready = (): boolean => !this.quick() || performance.now() - this.last > 320
+  private ready = (): boolean => performance.now() > this.turned && (!this.quick() || performance.now() - this.last > 320)
+  /** whoever has a face turns it to where the words are going to hang, and then they come */
+  private turned = 0
   /** Everything at once, for whoever goes through it step by step. */
   stand(lines: readonly string[]): void { if (!lines.every((l, i) => l === this.lines[i])) this.lay(lines); this.upto(lines.length) }
-  private mouth(): Mouth { const w = this.g.world, m = this.thing.mouth(), at = w.project(m), k = w.project([m[0], m[1] + 1, m[2]]); return { x: at.x, y: at.y, near: (at.y - k.y) * 0.05, far: (at.y - k.y) * 0.08 } }
+  private mouth(): Mouth {
+    const w = this.g.world, m = this.thing.mouth(), at = w.project(m), metre = at.y - w.project([m[0], m[1] + 1, m[2]]).y, face = this.thing.face?.(), mid = face && w.project(face.at), r = (face?.r ?? 0) * metre
+    return { x: at.x, y: at.y, near: metre * 0.05, far: metre * 0.08, ...(mid && { head: { x: mid.x, y: mid.y, r }, looks: Math.max(-1, Math.min(1, (at.x - mid.x) / r)) }) }
+  }
   get up(): boolean { return this.say.up }
   hide(): void { this.say.hide(); this.thing.speaks?.(false) }
   gone(): void { this.hide(); this.say.el.remove() }
@@ -53,7 +59,7 @@ class Voice {
 /** Open the page at a building site, and close it again. */
 async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'> {
   const w = g.world, stage = g.stage, l = w.lot(i), place = w.places[i]!, thing = place.thing!, owner = place.owner!
-  g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
+  g.guide.stop(); g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const engine = await engineFor(b.id.replace('build-', ''))
   stage.wide(true)
   const frame = (): void => { const p = stage.plan, q = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: q.x, y0: q.y, x1: q.x + q.wide, y1: q.y + q.rows * q.row } } }
@@ -90,7 +96,7 @@ async function write(g: Game, i: number, b: BuildPlan): Promise<'done' | 'left'>
     },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id), keep: (id, code) => g.book.keep(id, code),
-    sign: d => { w.haul(!d); return g.wait(0.72) },
+    sign: d => { w.haul(!d); return d ? Promise.race([g.until(() => !w.moving), g.wait(8)]) : g.wait(0.72) }, // (see door.ts)
     night: values => thing.night(values),
     said: lines => voice.stand(lines),
     begin: async (fast, lines, at) => { quick = fast; live = true; starts(lines, at); await thing.begin(act) }, over: async () => { if (count > 26) voice.upto(told); await thing.end(act); live = false },
@@ -137,10 +143,12 @@ export function sites(g: Game): void {
       id: b.id, near: () => shut <= 0 && !!w.places[i]?.thing && (plays() ? here(0.1, 1.6) : here(0.2, 3)),
       at: () => w.out(l, 0.2, 2.05, 1.2),
       get label() { const n = level(); return n >= 5 ? 'Change the program' : g.book.draft(b.id) ? 'Go on writing' : 'Write it' },
-      go: () => { if (!g.busy) { shut = 2; void write(g, i, b) } },
+      go: () => { if (!g.busy) { shut = 2; void write(g, i, b).then(after) } },
     }), g.each(dt => { if (shut > 0 && !g.busy) shut -= dt }))
     // afterwards it lives there. What it says is what the player's own program prints, run at this moment with what lies in the pans
     let voice: Voice | null = null, busy = false, soon = 0.5
+    /** Back from the desk. First it shows what it can do now, and only then the next one in the street calls */
+    const after = async (): Promise<void> => { g.doorstep.leave(b.id); await g.wait(level() > 0 ? 6.5 : 0.3); while (busy) await g.wait(0.3); void g.doorstep.back() }
     const now: Record<string, Json> = Object.fromEntries(Object.entries(b.given).map(([k, v]) => [k, v.tonight]))
     const speak = async (): Promise<void> => {
       const thing = w.places[i]?.thing, code = g.book.draft(b.id); if (!thing || !code || busy) return

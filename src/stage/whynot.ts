@@ -71,15 +71,15 @@ export function whyNot(typed: string, l: Line): string | undefined {
   const goes = l.up ? 'goes up' : /^\s*return\b/.test(l.code) ? 'comes back' : 'goes in'
   if (right) {
     const list = inside === undefined ? [right] : parts(inside), raw = list.map(p => text(p) ?? p), quoted = list.length === 1 ? text(list[0]!) : undefined
-    if (quoted !== undefined && l.held.has(quoted) && is(value(l.held.get(quoted)))) return `It says \`"${quoted}"\`, with quotes. So I say the word and look into no lantern.`
+    if (quoted !== undefined && l.held.has(quoted) && is(value(l.held.get(quoted)))) return `It says \`"${quoted}"\`, with quotes. So I say the word, not what hangs there.`
     for (const r of new Set([raw.join(' '), ...raw.filter((_, i) => text(list[i]!) === undefined)])) {
       if (!is(r) || read(r, l.truth, { up: true })) continue
       const name = raw.find((p, i) => text(list[i]!) === undefined && /^[A-Za-z_][\w.]*$/.test(p) && (r === p || r.includes(' ')))
       if (list.some(p => text(p) === undefined && ASKS.test(p))) return `That is the question. Its answer ${goes}, \`True\` or \`False\`.`
-      return list.some(p => text(p) === undefined && /[-+*/%([]/.test(p)) ? `I work that out first. What comes out ${goes}.` : name ? `\`${name}\` is only the name. What is in it ${goes}.` : undefined
+      return list.some(p => text(p) === undefined && /[-+*/%([]/.test(p)) ? `I work that out first. What comes out ${goes}.` : name ? `\`${name}\` is only the name. What hangs there ${goes}.` : undefined
     }
     // a text with names between braces
-    for (const [n, r] of l.held) if (l.truth.includes(String(value(r) ?? '\n')) && is(l.truth.replace(String(value(r)), n))) return `\`${n}\` is only the name. What is in it ${goes}.`
+    for (const [n, r] of l.held) if (l.truth.includes(String(value(r) ?? '\n')) && is(l.truth.replace(String(value(r)), n))) return `\`${n}\` is only the name. What hangs there ${goes}.`
     for (const p of list) {
       // `len(bugs)`: under the last of three things there is a 2
       const many = /^len\(/.test(p) && list.length === 1 ? Number(l.truth) : 0

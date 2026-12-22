@@ -2,7 +2,7 @@ import type { GreatMoth } from '../../town'
 
 export const moth: GreatMoth = {
   name: 'The Hush',
-  epithet: 'who ate the harbour\'s voice',
+  epithet: 'who ate the harbor\'s voice',
   hello: 'You read out loud. I do not care for that.',
   bye: 'Say it again. I had forgotten the sound.',
   pattern: 'a mouth on each wing, sewn shut with stars',

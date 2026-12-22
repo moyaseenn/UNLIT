@@ -6,6 +6,7 @@
 import type { Explanation } from '../engine/explain'
 import type { Lang, RunError } from '../engine/types'
 import type { Mark } from './editor'
+import type { Place } from './perform'
 import type { Scene } from './scene'
 import type { Moment } from './script'
 import type { Prompt } from './stage'
@@ -15,8 +16,17 @@ export const tongueOf = (lang: Lang): string => ({ python: 'Python', java: 'Java
 export const ownWords = (e: RunError): string => `${e.kind}: ${e.message}`.replace(/: ?$/, '')
 export { runKey } from './laptop'
 
+/** The word Glim is going to talk about, for the reading before that (perform.ts). */
+export const tripOf = (said: Explanation | null): Place | null => (said?.line && said.span && !said.file ? { line: said.line, c0: said.span[0] - 1, c1: said.span[1] - 1 } : null)
+
 /** A note of N.'s that Glim can read out as help. One about whoever wrote it ("My hat is still down there.") only makes sense on N.'s own paper. */
 export const readOut = (note?: string): string | undefined => (note && !/\b(I|me|my|mine|Glim)\b/i.test(note) ? note : undefined)
+
+/** Is everything closed again that this line opens? */
+export const closed = (line: string): boolean => {
+  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
+  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
+}
 
 export abstract class Desk {
   protected abstract s: Scene
@@ -81,19 +91,21 @@ export abstract class Desk {
   /** What there is to say about the last run, one thing after the other: what's wrong, why, what helps, and what the language itself calls it. */
   private ladder: { label: string; text: string }[] = []
   private rung = 0
+  /** when Glim was last asked to say something about it */
+  private told = 0
   /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
   protected tell(say: string, more?: string, error?: RunError, story?: string, note = false): void {
     // A mistake this house knows by heart is told in its own story first, and only then in general. A question is only on the key when the next sentence answers it.
     const then = more && /^The sign needs |was needed\.$/.test(more) ? 'What was needed?' : story || note ? 'What helps?' : 'Why?'
     this.ladder = [{ label: 'Say it again', text: say }, ...(story ? [{ label: 'Why?', text: story }] : []), ...(more ? [{ label: then, text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
-    this.rung = 0
+    this.rung = 0; this.told = performance.now()
     this.s.glim(say)
   }
   protected more(): void {
-    if (this.ladder.length < 2) return
-    this.rung = (this.rung + 1) % this.ladder.length
-    this.s.glim(this.ladder[this.rung]!.text)
-    this.prompts()
+    const { glim } = this.s.stage, next = (this.rung + 1) % this.ladder.length
+    // an answer that's still on its way can't be skipped, and the key gets its next words when the answer is there
+    if (this.ladder.length < 2 || (glim.up && !glim.legible && performance.now() - this.told < 3000)) return
+    this.told = performance.now(); this.s.glim(this.ladder[next]!.text, [], false, () => { this.rung = next; if (!this.busy) this.prompts() })
   }
   /** The key cap for what comes next, if there's anything. */
   protected whys(key = ''): Prompt[] {
