@@ -302,9 +302,9 @@ async function playHouse(browser, id) {
           wrote = true; typedAt = Date.now()
           await press('Meta+Enter')
           await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-        } else if (can('Climb it')) {
-          await cover('when it is lit')
-          if (has('calm')) await wait(300); else { await press('Enter'); await wait(150) }
+        } else if (can('Climb it') || can('Go on')) {
+          await cover(can('Go on') ? 'while Glim explains' : 'when it is lit')
+          await wait(400); await press('Enter'); await wait(150)
         } else {
           if (!has('calm') && Date.now() - quiet > (QUICK ? 140 : 260)) { quiet = Date.now(); await press('Shift') }
           await wait(100)

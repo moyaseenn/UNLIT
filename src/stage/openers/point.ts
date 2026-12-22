@@ -5,7 +5,6 @@
 import type { Opener } from '../../content/town'
 import { shapeOf } from '../../world/shape'
 import { pickLine } from '../line'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments } from '../script'
 
@@ -32,7 +31,7 @@ export async function point(s: Scene, o: Extract<Opener, { kind: 'point' }>): Pr
   stage.editor.mark([{ line: o.line, class: 'l-err' }])
   await perf.walk(o.line, 200)
   s.glim(o.why, 'down')
-  await s.rest(readingTime(o.why) + 700)
+  await s.stay()
   stage.machine(null)
   stage.glim.hide()
   stage.editor.mark([])
