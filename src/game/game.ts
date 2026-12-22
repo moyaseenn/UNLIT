@@ -232,7 +232,7 @@ export class Game {
     this.clock += dt; this.frames++
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
-    if (w.buildSome(w.body.x)) this.wake()
+    if (w.buildSome(w.body.x, w.body.face)) this.wake()
     const at = w.island.strip.lotAt(w.body.x).i
     if (at !== this.here && w.body.on) { this.here = at; this.note() }
     if (this.later.size && this.frames % 12 === 0) { const all = [...this.later]; this.later.clear(); for (const i of all) if (w.places[i]) this.hang(i); w.settle() }

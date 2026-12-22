@@ -308,12 +308,17 @@ export class World {
     this.near.clear()
     return true
   }
-  /** The nearest place that is still missing goes up, a few milliseconds of work in every picture. True when one was finished. */
-  buildSome(s: number, ms = 4): boolean {
-    const at = this.island.strip.lotAt(s).i, n = this.places.length; let i = this.half.at
-    if (i < 0 || this.places[i]) { i = -1; for (let d = 0; d < n && i < 0; d++) for (const q of [at + d, at - d]) if (i < 0 && q >= 0 && q < n && !this.places[q]) i = q }
+  /**
+   * The next place that is missing goes up, a few milliseconds of work in every picture, long before anybody can see it: the street bends away, so
+   * from the pavement one sees the neighbour and no further. What lies ahead of her comes before what lies behind, and the nearer the gap, the longer
+   * the work in a picture may take. True when one was finished.
+   */
+  buildSome(s: number, dir = 1): boolean {
+    const at = this.island.strip.lotAt(s).i, n = this.places.length, gone = (i: number): boolean => i >= 0 && i < n && !this.places[i]
+    let i = -1, far = 0, best = 1e9; for (let d = 0; d < n && d < best; d++) for (const [q, late] of [[at + dir * d, d], [at - dir * d, d < 2 ? d + 0.5 : d + 1.5]] as const) if (late < best && gone(q)) { i = q; far = d; best = late }
     if (i < 0) return false
-    const built = this.half.some(i, ms)
+    if (far > 1 && gone(this.half.at)) i = this.half.at // what was begun gets finished, unless something is missing right here
+    const built = this.half.some(i, far <= 1 ? 16 : far === 2 ? 9 : far === 3 ? 6 : 4)
     return built ? this.raiseLot(i, built) : false
   }
 
