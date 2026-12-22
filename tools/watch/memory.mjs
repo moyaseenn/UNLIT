@@ -59,6 +59,8 @@ async function stuck(why) {
 }
 /** hold an arrow until she's at `s` */
 const walk = async s => { const key = (await p.evaluate(s => window.game.world.body.x < s, s)) ? 'ArrowRight' : 'ArrowLeft'; await p.keyboard.down(key); await p.waitForFunction(([s, right]) => (window.game.world.body.x < s) !== right, [s, key === 'ArrowRight'], { timeout: 60_000, polling: 30 }).catch(() => stuck(`she never got to ${f(s)}`)); await p.keyboard.up(key); await wait(500) }
+// ?at= counts every house before it as done, and then nothing opens on its ground floor. For this walk nobody has written anything yet
+await p.evaluate(() => { const b = window.game.book, mine = b.mine.bind(b); b.mine = () => mine('nobody') })
 let opened = 0
 for (let n = 1; n <= rounds; n++) {
   const from = Date.now(); await walk(spots[0].s - 3)

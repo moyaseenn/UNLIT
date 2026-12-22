@@ -2,17 +2,20 @@ smooth, December 22, about a quarter past twelve. My copy is live/smooth, my pag
 
 In the real game: her run and jump (both arrows down, a hand up on to an edge, 2.60 m high and 0.68 s in the air), one camera for the whole street, the gliding from view to view, shaders that are ready before anybody needs them, how finely it draws follows from the card, a coding screen that opens without a stop, houses built in small bites, and since 12:02 nobody stands in the air any more, on any ledge, for both players. Each of them is a commit of its own in main and can come out alone: feet = 7e7b7bd and 1444fe2, soft edge of the camera = 0832994.
 
-What isn't measured yet, because it needs a Mac with nothing else running (all numbers so far come from a full one, with 100 to 430 waiting and Low Power Mode on until about noon):
+What isn't measured yet, because it needs a Mac with nothing else running (all numbers so far come from a full one, with 100 to 430 waiting and Low Power Mode on until about noon, off when I looked at 12:08):
 
-1. The table: pictures a second and the longest single picture, processor four times slower, from the title to house 10. One command each, about ten minutes, nobody else at work:
-   node ~/Developer/unlit/tools/turnstile.mjs quiet smooth 10
-   node tools/watch/smooth.mjs whole dist/UNLIT.html --slow 4 --map
-   node tools/watch/smooth.mjs table dist/UNLIT.html --slow 4
-   node tools/watch/smooth.mjs table dist/UNLIT.html --slow 4 --rung 0 --size 1366x768      (a weak card: the lowest level)
-   node ~/Developer/unlit/tools/turnstile.mjs loud
-   Done means at least 50 pictures a second and no single one over 50 ms. The last line of "whole" has to say "thrown away by the card: nothing".
-2. The memory after three walks from house 1 to 10 and back: node tools/watch/memory.mjs dist/UNLIT.html --rounds 3 --what. What grows in every round is something nobody throws away. After round 1 of an older file 232 shapes, 147 pictures and 72 programs lay on the card, before it 94, 55 and 71, which is houses that hadn't been built yet and says nothing about growing.
-3. What the outline under the horizon costs on a slow laptop (seen as nothing on the full Mac, never measured on a quiet one).
+1. The table: pictures a second and the longest single picture, processor four times slower. Quiet lasts five minutes at most and only lets the copy live/smooth through, so it's run from there:
+   cd ~/Developer/unlit-try/live/smooth && node ~/Developer/unlit/tools/turnstile.mjs quiet smooth 5 && node tools/watch/smooth.mjs table ~/Developer/unlit/dist/UNLIT.html --slow 4 --out ~/Developer/unlit-try/shots/smooth/quiet-table.json > ~/Developer/unlit-try/shots/smooth/quiet-table.txt 2>&1; node ~/Developer/unlit/tools/turnstile.mjs loud
+   A second five minutes, from the title to house 10 and on to the map: the same line with "whole" for "table", "--slow 4 --map", and quiet-whole for quiet-table. Its last line has to say "thrown away by the card: nothing".
+   A third, like a weak laptop with an old Intel card: "table" with "--slow 4 --rung 0", and quiet-weak.
+   Done means at least 50 pictures a second and no single one over 50 ms. Write down whether Low Power Mode was on (pmset -g | grep lowpowermode).
+2. The memory after three walks from house 1 to 10 and back. The walk of 12:12 is no use: it says "no door" at every house, because ?at=65-types now counts the houses before it as done and then nothing opens on their ground floor. tools/watch/memory.mjs is mended for that in live/smooth (nobody has written anything yet, for this walk only), but the mended one has never run, so look whether its first round says "no door" again:
+   node tools/watch/memory.mjs ~/Developer/unlit/dist/UNLIT.html --rounds 3 --what
+   What grows in every round is something nobody throws away. Known so far, the file of 12:02 with all houses standing: 204 shapes, 57 pictures, 75 programs, the page holds 63 + 267 MB, the card 38 + 177 MB. A page that had been played for four hours held 1.6 GB instead of 0.9, and why isn't found.
+3. What the outline under the horizon costs on a slow laptop.
+4. The way up with real keys on the upper floors. Seen: the second girl on the first floor of The Crane, the Ferry Office, The Fare Machine, 65-types and The Sweet Boat, all OK, owners there after 3.8 to 6.2 seconds. All ten houses up to the fourth floor were only climbed by the quick climber (ways.mjs), which doesn't wait for owners.
+
+What was still running when I stopped, all by itself, each with a log in ~/Developer/unlit-try/live/smooth/.cache/smooth/: memory-3.txt (no use, see 2), whole-new.txt and table-new.txt (the table on a full Mac, the packed file of 12:02), climb-lifts2.txt (floors 2 and 3 of The Crane, 65-booleans, 65-conditions and 65-loops, needs my server on 4193). When climb-lifts2.txt has said its last word, that server can go: it's process 42515.
 
 The three worst places on the full Mac, with whose they are: the street going up while she runs (40 a second, one picture of 833 ms, landing and houses), a light going on (52 a second, longest 83 ms, nine over 50), and coming back from the coding screen (50 a second, longest 100 ms, ten over 50). The last two are mine.
 
