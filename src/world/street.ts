@@ -170,7 +170,8 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     p.ink('wood'); for (const x of [-1.5, 1.5]) p.tube([[x, 0, -0.9], [x * 0.94, 4.4, -0.9]], 0.07, 6); p.tube([[-1.7, 4.1, -0.9], [1.7, 4.2, -0.9]], 0.05, 6)
     p.ink('iron'); for (let i = 0; i <= 8; i++) { const x = -1.4 + i * 0.35; p.tube([[x, 4.12, -0.88], [x + 0.1, 2.8 + 0.5 * Math.sin(i * 1.7), -0.7], [x + 0.18, 2.0 + 0.6 * Math.abs(Math.sin(i * 0.9)), -0.5]], 0.012, 3) }
     for (let i = 0; i < 4; i++) p.tube(Array.from({ length: 9 }, (_, q) => [-1.4 + q * 0.35, 3.9 - i * 0.42 - 0.25 * Math.sin((q / 8) * Math.PI) - 0.1 * i, -0.86 + i * 0.09] as V3), 0.012, 3)
-    p.ink('coral'); for (let i = 0; i < 5; i++) p.ball(-1.2 + i * 0.6, 2.1 + 0.35 * Math.sin(i * 2), -0.5, 0.09, { seg: 7, rings: 5 })
+    // the floats sit on the net's upper rope, which goes right through them
+    p.ink('coral'); for (let i = 0; i < 6; i++) p.tube([0.7, 1.25].map((d): V3 => { const q = i * 1.4 + d * 0.8 - 0.4; return [-1.4 + q * 0.35, 3.9 - 0.25 * Math.sin((q / 8) * Math.PI), -0.86] }), 0.075, 7)
   } else {
     wallAcross(k, lift, d, A); walk(lift + 1.7)
     k.vine(r.range(-0.7, 0.2), lift + 1.75, p.paint ? 1.7 : 1.1, 1.4, r.chance(0.7) ? 'bloom' : 'leaf', 10)

@@ -66,6 +66,7 @@ export function sign(g: Game): void {
 const FAR = 45
 /** was: where the player stopped the last time. The picture is always the same, the quay with whatever is alight there by now, because on the other islands the street runs round a shaft or a tower and nobody can stand back far enough to see letters over it. */
 export async function front(g: Game, was: Stand | null = null): Promise<void> {
+  if (was && was.island !== g.world.island.id) void g.expect(was.island, was.lot) // (its houses are ready by the time somebody presses Play)
   const w = g.world, fresh = !g.book.seen('opening'), title = w.title, s = title?.s ?? w.lot(2).s
   g.scene = true; g.titling = true; g.input.free = false; g.push = {}
   // before anything has happened every lamp in town is on

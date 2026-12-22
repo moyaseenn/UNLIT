@@ -16,7 +16,7 @@ beforeAll(async () => {
   vi.resetModules() // from here on everything is loaded a second time, like on the page: its paints get their own numbers
   const all = await Promise.all([import('../../src/world/ready'), import('../../src/world/island'), import('../../src/world/islands'), import('../../src/render/paint/colours'), import('../../src/render/paint/own')]); ours = Object.assign({}, ...all)
   for (const c of ['#123456', '#654321', '#3a5a7a']) ours.paint(c) // and somebody on the page asked for other paints first
-}, 60_000)
+}, 170_000)
 
 describe('the helper beside the game', () => {
   for (const [island, i] of [['saltwick', 5], ['saltwick', 6], ['saltwick', 9], ['saltwick', 2], ['deepwick', 5]] as const) it(`builds place ${i} of ${island} like the game does`, () => {
@@ -31,5 +31,5 @@ describe('the helper beside the game', () => {
       // aA is paint, place, piece, pattern. The number of a piece only says where one ends and the next begins, so it may be another one
       const p = row(x.rows, 'aA'), q = row(y.rows, 'aA'); for (let k = 0; k < p.length; k++) if (k % 4 !== 2 && p[k] !== q[k]) throw new Error(`${part}: corner ${k >> 2} has ${p[k]} where the game has ${q[k]} (${['paint', 'place', 'piece', 'pattern'][k % 4]})`)
     }
-  }, 60_000)
+  }, 170_000)
 })

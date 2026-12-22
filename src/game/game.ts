@@ -7,6 +7,7 @@ import { Glyphs } from '../render/glyphs'
 import { Pace } from '../render/pace'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
+import type { Stand } from '../play/progress'
 import { places } from '../content/town/all'
 import { openKeeper, type Keeper } from '../play/save'
 import { press, step as speak } from '../stage/say'
@@ -112,12 +113,11 @@ export class Game {
   }
 
   async start(): Promise<void> {
-    const at = params.get('at'), quay = at === null && !params.has('go') ? early('saltwick', [0, 1, 2, 3, 4, 5, 6], !params.has('plain')) : null // the title is painted on these
-    const [keeper] = await Promise.all([openKeeper(), Glyphs.ready(), loadFronts(), quay, this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
-    this.keeper = keeper
-    if (at === null || params.has('save')) this.book = new Kept(keeper)
-    const last = this.book.stand(), was = last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null
+    const at = params.get('at')
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); return this.first(at) }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
+    const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
@@ -132,6 +132,16 @@ export class Game {
     } else void this.doorstep.back()
     this.scene = false; this.mood()
   }
+  /** Where the player stopped the last time, if there was one. */
+  private stopped(): Stand | null { const last = this.book.stand(); return last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null }
+  /** The houses of the first picture (`skipTo`, `sail` and `front` put up the same ones), built beside the game. */
+  private async first(at: string | null): Promise<void> {
+    const was = this.stopped(), id: IslandId = at !== null ? this.islandOf(at) : was && (!this.titling || was.island === 'saltwick') ? was.island : 'saltwick', { lots } = islands[id](), to = lots.findIndex(l => l.id === (at ?? was?.lot)), few = (from: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + i)
+    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'))
+  }
+  private islandOf(lesson: string): IslandId { return road.find(r => r.lessons.includes(lesson))?.island ?? 'saltwick' }
+  /** Somebody is on their way to a landing: its houses are built while the ship is still at sea. */
+  async expect(id: IslandId, lot?: string): Promise<void> { const { lots } = islands[id](), to = Math.max(0, lots.findIndex(l => l.id === lot)); await early(id, [to, to + 1, to - 1, to + 2].filter(i => lots[i]), !!this.world.paint) }
   /** The painted look (docs/PAINT.md). It has to be there before a street is opened, because it decides how the houses are built. Without its picture the town still stands, only plain. ?plain leaves it off, to compare. */
   private async paint(): Promise<void> {
     if (params.has('plain')) return
@@ -144,7 +154,7 @@ export class Game {
   /** For testing: start at a building, with the ones before it alight. */
   private skipTo(id: string): void {
     const w = this.world
-    this.sail(road.find(r => r.lessons.includes(id))?.island ?? 'saltwick')
+    this.sail(this.islandOf(id))
     const to = Math.max(0, w.island.lots.findIndex(l => l.id === id))
     w.island.lots.forEach((l, i) => { if (i < to || l.kind === 'set') w.light(i, 5, false) })
     w.put(w.lot(to).s - 6.5); for (let i = to - 2; i < to + 3; i++) w.raiseLot(i)

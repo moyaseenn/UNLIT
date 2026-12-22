@@ -27,9 +27,9 @@ function beside(): Worker | null {
 }
 /** What the helper works on, what it has brought and nobody took yet, and what it couldn't do. By island and place. */
 const asked = new Map<string, Promise<void>>(), there = new Map<string, Ready>(), alone = new Set<string>()
-const key = (island: string, i: number): string => `${island} ${i}`
+const key = (island: string, painted: boolean, i: number): string => `${island}${painted ? '' : ', plain'} ${i}`
 function ask(island: Island['id'], i: number, painted: boolean): Promise<void> {
-  const k = key(island, i), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
+  const k = key(island, painted, i), was = asked.get(k); if (was || there.has(k) || alone.has(k) || !beside()) return was ?? Promise.resolve()
   const id = ++asks, job = new Promise<void>(done => {
     waits.set(id, a => {
       asked.delete(k)
@@ -44,25 +44,26 @@ function ask(island: Island['id'], i: number, painted: boolean): Promise<void> {
   })
   asked.set(k, job); return job
 }
-/** Before anybody has seen anything: the helper begins with the places of the first picture while the game still gets its paint and its letters. Comes back when they're there. */
-export const early = async (island: Island['id'], places: readonly number[], painted: boolean): Promise<void> => { await Promise.all(places.map(i => ask(island, i, painted))) }
+/** Places somebody will stand in front of in a moment, at the start of the game or after the ferry. Comes back when they're there, or after a while without them: then the game builds what's missing itself. */
+export const early = async (island: Island['id'], places: readonly number[], painted: boolean): Promise<void> => { await Promise.race([Promise.all(places.map(i => ask(island, i, painted))), new Promise(done => setTimeout(done, 20e3))]) }
 
 /** How many places the helper has on its list at once: one it works on and one behind it, so it never waits for the next picture. */
 const LIST = 2
 
 export class Raiser {
   private half: { i: number; g: Generator<void, Built> } | null = null
-  constructor(private island: Island, private painted: boolean) { for (const k of there.keys()) if (!k.startsWith(island.id + ' ')) there.delete(k) }
+  private readonly name: string
+  constructor(private island: Island, private painted: boolean) { this.name = key(island.id, painted, 0).slice(0, -1); for (const k of there.keys()) if (!k.startsWith(this.name)) there.delete(k) }
 
   /** The nearest place that's finished, or null while there is none. missing: every place that doesn't stand yet, the nearest first. ms: for how long the game may build by itself in this picture, where nobody helps. */
   next(missing: readonly number[], ms: number): [i: number, Ready] | null {
-    const id = this.island.id
+    const id = this.island.id; for (const k of there.keys()) if (k.startsWith(this.name) && !missing.includes(Number(k.slice(this.name.length)))) there.delete(k) // (somebody couldn't wait for that one, and the game has built it itself)
     for (const i of missing) { const r = this.take(i); if (r) return [i, r] }
     if (beside()) for (const i of missing) { if (asked.size >= LIST) break; void ask(id, i, this.painted) }
-    const i = helper ? missing.find(i => alone.has(key(id, i))) : missing[0]; if (i === undefined) return null
+    const i = helper ? missing.find(i => alone.has(this.name + i)) : missing[0]; if (i === undefined) return null
     const r = this.some(this.half && missing.includes(this.half.i) ? this.half.i : i, ms); return r && [r[0], ready(r[1])]
   }
-  private take(i: number): Ready | undefined { const k = key(this.island.id, i), r = there.get(k); there.delete(k); return r }
+  private take(i: number): Ready | undefined { const k = this.name + i, r = there.get(k); there.delete(k); return r }
   /** Go on with place i, or begin it, for about `ms` milliseconds. */
   private some(i: number, ms: number): [number, Built] | null {
     if (this.half?.i !== i) this.half = { i, g: building(this.island, i, this.painted) }
