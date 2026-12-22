@@ -111,7 +111,7 @@ class Admiral implements Thing {
   private scales = new Scales(ARM, LOW, HEAVY, CHAIN)
   private beam!: Group; private pans!: [Group, Group]; private heaps!: [ReturnType<typeof heap>, ReturnType<typeof heap>]; private bird!: Parrot; private place: Group; private home: Bone
   /** what there should be, what lies there, what is in the air */
-  private want: [number, number] = [0, 0]; private there: [number, number] = [0, 0]; private air: Fly[] = []; private pool: [Group[], Group[]] = [[], []]; private next = 0; private rain = false; private throws = 0
+  private want: [number, number] = [0, 0]; private there: [number, number] = [0, 0]; private air: Fly[] = []; private pool: [Group[], Group[]] = [[], []]; private wait = 0; private rain = false; private throws = 0
   constructor(private w: World, private l: Lot, private i: number) {
     this.place = new Group(); this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
     this.home = [l.tx, 0, -l.tz, l.x + l.tz * FACADE, 0, 1, 0, l.y, l.tz, 0, l.tx, l.z - l.tx * FACADE]
@@ -166,11 +166,11 @@ class Admiral implements Thing {
   private panAt(side: 0 | 1, up = 0, x = 0, z = 0): V3 { const h = this.hook(side), a = this.scales.swing[side] * (side ? 1 : -1); return this.out([h[0] + x + Math.sin(a) * CHAIN, h[1] - (CHAIN + 0.12) * Math.cos(a) + up, h[2] + z]) }
   /** the next one that is missing gets thrown in, the next one too many comes back out. Lale does it, from where the owner stands */
   private supply(dt: number): void {
-    this.next -= dt; if (this.next > 0) return
+    this.wait -= dt; if (this.wait > 0) return
     for (const side of [0, 1] as const) {
       const coming = this.air.filter(f => f.side === side && f.in).length, have = this.there[side] + coming, hand: V3 = [this.owner[0] + 0.25, 1.15, this.owner[2] - 0.2]
-      if (have < this.want[side]) { const n = have, p = lies(side, n); this.fly(side, this.out(hand), () => this.panAt(side, p[1], p[0], p[2]), true); this.next = 0.13; return }
-      if (this.there[side] > this.want[side] && !coming) { const n = --this.there[side], p = lies(side, n), from = this.panAt(side, p[1], p[0], p[2]); this.scales.take(side, side ? BISCUIT : PILLOW); this.heaps[side]!.show(n); this.fly(side, from, () => this.out(side ? [2.62, 0.5, 0.62] : [-2.62, 0.4, 0.62]), false); this.next = 0.09; return }
+      if (have < this.want[side]) { const n = have, p = lies(side, n); this.fly(side, this.out(hand), () => this.panAt(side, p[1], p[0], p[2]), true); this.wait = 0.13; return }
+      if (this.there[side] > this.want[side] && !coming) { const n = --this.there[side], p = lies(side, n), from = this.panAt(side, p[1], p[0], p[2]); this.scales.take(side, side ? BISCUIT : PILLOW); this.heaps[side]!.show(n); this.fly(side, from, () => this.out(side ? [2.62, 0.5, 0.62] : [-2.62, 0.4, 0.62]), false); this.wait = 0.09; return }
     }
   }
   private fly(side: 0 | 1, from: V3, to: () => V3, inwards: boolean): void {

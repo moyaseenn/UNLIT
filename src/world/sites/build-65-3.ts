@@ -138,7 +138,7 @@ class Safe implements Thing {
   private lids = [new Fall(1, 7), new Fall(1, 7)]; private under = new Glide(0, 0, 12); private frown = new Glide(0, 0, 14)
   private turn = new Glide(0, 0, 10); private chin = new Glide(0, 0, 26); private slide = BARS.map(() => new Glide(0, 0, 24, 0.7)); private shake = 0; private shook = 0
   private angle = 0; private speed = 0; private goal = 0; private hurry = false
-  private on = 0; private want = 0; private next = 0; private puff = 9; private blink = 3; private passed = 0; private shown: string | null = null
+  private on = 0; private want = 0; private wait = 0; private puff = 9; private blink = 3; private passed = 0; private shown: string | null = null
   private secret = 47; private said: number | null = null; private opened = false; private shut = false; private hush = 0
   constructor(private w: World, private l: Lot, private i: number) {
     this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
@@ -287,7 +287,7 @@ class Safe implements Thing {
     this.turn.update(dt); this.dial.rotation.z = this.turn.y * 3.6 * DEG; const tick = Math.round(this.turn.y); if (tick !== this.passed) { this.passed = tick; noise('tick', { at: this.at(NOSE), force: 0.5 }) }
     // it moves its lip while it talks
     this.chin.update(dt); this.jaw.position.y = this.chin.y * 0.2 - 0.055 * (this.hush ? speech.open(this.voice) : 0)
-    this.next -= dt; if (this.on !== this.want && this.next <= 0) { this.on += Math.sign(this.want - this.on); this.next = this.want > this.on ? 0.06 : 0.035; this.lit.show(this.on); if (this.on <= this.want && this.on) noise('lamp', { at: this.mouth(), n: this.on, force: 0.7 }) }
+    this.wait -= dt; if (this.on !== this.want && this.wait <= 0) { this.on += Math.sign(this.want - this.on); this.wait = this.want > this.on ? 0.06 : 0.035; this.lit.show(this.on); if (this.on <= this.want && this.on) noise('lamp', { at: this.mouth(), n: this.on, force: 0.7 }) }
     for (const [q, s] of this.slide.entries()) { s.update(dt); for (const u of [0, 1]) this.bars[q * 2 + u]!.position.x = (u ? -1 : 1) * 0.24 * s.y } this.pins.position.x = 0.075 * Math.min(1, this.slide[1]!.y)
     // dust: it shoots out, the air stops it, and it is gone
     this.puff += dt; for (const [q, g] of this.puffs.entries()) { const t = this.puff - (q % 4) * 0.03, s = q < 4 ? -1 : 1, u = 1 - Math.exp(-t * 5); g.visible = t > 0 && t < 0.85; if (g.visible) { const k = 0.05 + 0.12 * Math.sin(Math.PI * Math.min(1, (t / 0.85) ** 0.6)) * (1 - 0.12 * (q % 4)); g.scale.setScalar(k); g.position.set(s * (1.08 + u * (0.32 + 0.1 * (q % 4))), 2.86 - (q % 4) * 0.14 + u * 0.24 + t * 0.12, 0.3); g.rotation.z = q + t * 2 } }

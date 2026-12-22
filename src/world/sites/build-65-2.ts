@@ -203,7 +203,7 @@ class Organ implements Thing {
   private aunt: Folk; private leaves: Group[]; private room: Mesh; private open = new Glide(0, 0, 4.2, 0.8); /** how far she has come out to the rail, 0 to 1 */ private out1 = 0; private first = true
   private spin = 0; private turn = 0; private bellAt = 0; private bellV = 0; private rung = false
   /** the tune on the roll, the one that is rolling in, the highest stair, and what it has played so far */
-  private tune: number[] = []; private next: number[] | null = null; private most = 9; private heard: number[] = []; private refused = false; private playing = false
+  private tune: number[] = []; private coming: number[] | null = null; private most = 9; private heard: number[] = []; private refused = false; private playing = false
   constructor(private w: World, private l: Lot, i: number) {
     this.place.position.set(...w.out(l, 0, 0, 0)); this.place.rotation.y = yawAt(l.s); this.mesh.add(this.place)
     const make = (seed: number, list: List): Mesh => piece(w, i, seed, m => m.pieces(list, RULES)), put = (mesh: Mesh): Group => { const g = new Group(); g.add(mesh); this.place.add(g); return g }, again = (m: Mesh): Mesh => { const c = new Mesh(m.geometry, m.material); c.frustumCulled = false; return c }
@@ -254,13 +254,13 @@ class Organ implements Thing {
   night(values: Record<string, Json>, now = false): void {
     const n = (v: Json | undefined, most: number): number => Math.max(0, Math.min(most, Math.round(Number(v) || 0))), tune = Array.isArray(values.tune) ? values.tune.map(v => n(v, MOST)) : []
     this.most = n(values.top, MOST); this.ropeAt.want = this.most * STEP; this.ropeText.write(String(this.most)); this.cuffAt.want = n(values.up, 8) * STEP
-    if (now) { this.tune = tune; this.next = null; this.roll.now(0); this.ropeAt.now(this.ropeAt.want); this.cuffAt.now(this.cuffAt.want); return }
-    if (JSON.stringify(tune) === JSON.stringify(this.next ?? this.tune)) return
-    this.sink(); this.next = tune; this.roll.now(0); this.roll.want = 1; noise('page', { at: this.out([MID, 3.6, 0]) }) // the old tune rolls away to the left, the new one comes from the right
+    if (now) { this.tune = tune; this.coming = null; this.roll.now(0); this.ropeAt.now(this.ropeAt.want); this.cuffAt.now(this.cuffAt.want); return }
+    if (JSON.stringify(tune) === JSON.stringify(this.coming ?? this.tune)) return
+    this.sink(); this.coming = tune; this.roll.now(0); this.roll.want = 1; noise('page', { at: this.out([MID, 3.6, 0]) }) // the old tune rolls away to the left, the new one comes from the right
   }
   /** everything goes back into the ground */
   private sink(): void { for (const s of this.stairs) { s.air.goal = 0; s.n = 0 } this.count.write(null); this.glow.visible = false; this.flagAt.want = 0; this.heard = []; this.refused = false; this.readAt.want = L + 0.42 }
-  private get resting(): boolean { return this.stairs.every(s => s.air.goal > 0 || s.air.y < 0.03) && !this.next }
+  private get resting(): boolean { return this.stairs.every(s => s.air.goal > 0 || s.air.y < 0.03) && !this.coming }
   async begin(o: Act): Promise<void> { this.sink(); for (let t = 0; t < 40 && !this.resting; t++) await o.rest(0.06); this.playing = true; this.wind.want = 0.62; await o.rest(0.35) }
   async line(text: string, n: number, o: Act): Promise<void> {
     const v = /^\s*\d+(\.0)?\s*$/.test(text) ? Number(text) : NaN
@@ -301,8 +301,8 @@ class Organ implements Thing {
     this.bellV += (-49 * Math.sin(this.bellAt - lean * 0.1) - 1.1 * this.bellV) * h; this.bellAt += this.bellV * h; this.bell.position.set(POLE[1] - 0.13, tied - 0.03, MIDZ + 0.06); this.bell.rotation.z = this.bellAt
     this.ropePlate.position.set(POLE[1] + 0.27, tied - 0.1, MIDZ + 0.02); this.cuffAt.update(dt); this.cuff.position.set(POLE[0], this.cuffAt.y + 0.07, MIDZ); this.flagAt.update(dt); this.flag.visible = this.flagAt.y > 0.12; this.flag.position.set(POLE[1] + 0.27, Math.max(0.2, this.flagAt.y + 0.03), MIDZ + 0.08)
     // the roll: a new tune comes in from the right as the old one goes, and the finger stands over the note that plays
-    if (this.next) { this.roll.update(dt); if (this.roll.y > 0.5) this.tune = this.next; if (this.roll.y > 0.995) { this.next = null; this.roll.now(0) } }
-    const wide = R - L, slide = this.next ? (this.roll.y > 0.5 ? (1 - this.roll.y) * wide : -this.roll.y * wide) : 0
+    if (this.coming) { this.roll.update(dt); if (this.roll.y > 0.5) this.tune = this.coming; if (this.roll.y > 0.995) { this.coming = null; this.roll.now(0) } }
+    const wide = R - L, slide = this.coming ? (this.roll.y > 0.5 ? (1 - this.roll.y) * wide : -this.roll.y * wide) : 0
     this.holes.forEach((g, q) => { const v = this.tune[q] ?? 0, x = at(q) + slide; g.visible = v > 0 && x > L + 0.36 && x < R - 0.36; g.position.set(x, hole(Math.max(1, v)), -0.248); g.children[1]!.visible = q < this.heard.length })
     this.readAt.update(dt); this.reader.position.set(this.readAt.y, 0, -0.2)
     for (const [k, r] of this.ribbons.entries()) { r.blow = Math.max(0, r.blow - dt); const fly = Math.min(1, r.blow * 6); r.mesh.rotation.x += (-fly * (1.25 + 0.22 * Math.sin(o.clock * 31 + k)) - lean * 0.12 - r.mesh.rotation.x) * Math.min(1, dt * 14) }
