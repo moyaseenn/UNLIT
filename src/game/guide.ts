@@ -17,7 +17,7 @@ import { yawAt } from '../world/strip'
 import type { Climb } from '../world/lot'
 import { spots } from '../world/shot'
 import type { Ledge } from '../move/body'
-import { away, press, way, type Climber, type Hop } from './ahead'
+import { away, press, way, whole, type Climber, type Hop, type Told } from './ahead'
 import { goUp, type Carried } from './carried'
 import type { Game } from './game'
 import { OVER } from './hint'
@@ -113,7 +113,7 @@ export class Guide {
   get at(): number { return this.who ? this.i : -1 }
 
   /** where we come down with the key that's shown right now, so its own board never hangs in front of that (hint.ts) */
-  get lands(): { x: number; y: number } | null { return this.asked.hops?.[0]?.to ?? null }
+  get lands(): { x: number; y: number } | null { return this.told.hop?.to ?? null }
   /** somebody is on the way up in front of us */
   get climbs(): boolean { return !!this.going }
 
@@ -214,14 +214,17 @@ export class Guide {
     if (door) g.hints.hide('way'); else if (up) { if (this.ahead || this.t > KEY) this.keys(); else g.hints.hide('way') } else if (!this.knows && !inside && (this.asks || (call.key ? this.t > KEY : this.idle > STILL && wave < 14))) this.key([turn > 0 ? '→' : '←']); else g.hints.hide('way')
   }
   /** One key, big, right over us, and what it does beside it. */
-  private key(keys: string[], label = ''): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, label, true, true) }
+  private key(keys: string[], label = '', stays = false): void { const p = this.g.world.kid.group.position; this.g.hints.show('way', () => [p.x, p.y + OVER, p.z], keys, label, true, true, 0, stays ? 0 : undefined) }
+  /** what the board of the climb says right now, and when she last stood on something */
+  private told: Told = { keys: [], hop: null }; private stoodAt = 0
   private asked: { on: Ledge | null; at: number; hops: Hop[] | null } = { on: null, at: -1, hops: null }
   /** The first time this evening: always the one key that comes next, up to where they wait. After that they know, and see it only when they don't get on. */
   private keys(): void {
     const { g } = this, w = g.world, b = w.body; if (this.idle > STUCK) this.stuck = true
     // (whoever knows the way still has to hear why a hoist doesn't come down)
     const knows = this.knew && !this.stuck; if ((knows && !w.rides(this.i).some(r => g.together.isOn(r.ledge))) || g.busy || g.scene) { g.hints.hide('way'); return }
-    if (!b.on) return
+    // in the air it's hauled up, and when she lands the next one comes down
+    if (b.on) this.stoodAt = w.clock; else { if (w.clock - this.stoodAt > 0.12) g.hints.hide('way'); return }
     // looking for the way takes a moment, so it's asked again when she stands on something else, and else five times a second
     if (this.asked.on !== b.on || g.world.clock - this.asked.at > 0.2) this.asked = { on: b.on, at: g.world.clock, hops: way(w.ground.ledges(b.x, 9), { x: b.x, y: b.y, on: b.on }, this.goal, w.rides(this.i)) }
     const { hops } = this.asked
@@ -231,7 +234,9 @@ export class Guide {
     // the hoist stays up there as long as the other one of us stands on it, and nothing else would say why
     const on = !keys.length && away(hops?.[0]) && g.together.isOn(hops![0]!.waits!.ledge)
     this.taken = on
-    if (keys.length && !knows) this.key(keys); else if (on) this.key([], `Wait for ${g.together.friendName || 'your friend'}`); else g.hints.hide('way')
+    // The board stays while she walks, so she doesn't run past the place where she has to jump, and one board is enough for a whole jump: it says from the start where to and jump
+    this.told = hops && !on ? whole(hops, b, keys, this.told) : { keys, hop: hops?.[0] ?? null }
+    if (keys.length && !knows) this.key(this.told.keys, '', true); else if (on) this.key([], `Wait for ${g.together.friendName || 'your friend'}`); else g.hints.hide('way')
   }
   /** Somebody who lands on your feet gets a step of room. true while they walk */
   private aside(who: Folk, dt: number): boolean {

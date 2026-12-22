@@ -3,7 +3,7 @@
  * picture, in the middle of the lower edge, so one always knows where to look, and a step beside it when there are words down there. Only while she walks and climbs for the first time the
  * next key goes along right over her head, because then one looks at her. That board is let down from above on two ropes: up there nothing is lit yet, and below her stand the words she has
  * just written. It gives way: to the paper somebody's words are on, to a name over a door, to a face. And its ropes come down where they cross none of that. It's there for whoever stands
- * and looks: with the first step it's hauled up, out of the way, and comes back when she has stood for three seconds. Every board is whole in the picture with some air round it, at every size
+ * and looks: with the first step it's hauled up, out of the way, and comes back when she has stood for three seconds. Only the keys of a climb stay while she walks, up to the jump they're about. Every board is whole in the picture with some air round it, at every size
  * of the window. Where two don't fit beside each other one stands over the other. And the words on a board never change while it's there: it goes, and comes back with the next ones on it.
  */
 import { gust } from '../physics/wind'
@@ -39,7 +39,7 @@ interface Hint {
   /** near: it goes along over her head. gone: how far it is from its own place there right now, because something else needs that one. to: where it's going */
   near: boolean; gone: { x: number; y: number }; to: { x: number; y: number }
   /** near: -1 or 1 when it doesn't hang over anybody but at that side of the picture, because what it's about is further along there. stood: so many seconds somebody has to stand before it comes */
-  side: -1 | 0 | 1; stood: number
+  side: -1 | 0 | 1; stood: number // (0: it also stays while she walks)
   /** near: seconds until it looks again whether its place is still free. lost: somebody's name that has no room close to them any more */
   look: number; lost: boolean
   /** how far it's gone: 0 it's held up, 1 it's under the picture (near: over it), and how fast that changes. x: where it stands on the lower edge, and y: how high over it, when another one stands under it */
@@ -143,7 +143,7 @@ export class Hints {
     }
     for (const h of list) {
       const p = up.get(h)!, on = !!p, s = h.el.style; h.el.classList.toggle('on', on)
-      const fresh = h.down >= 1, fast = h.near ? SLOW : FAST; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); h.v += (fast * fast * ((on ? 0 : 1) - h.down) - 2 * (h.near ? 0.8 : REST) * fast * h.v) * d; h.down += h.v * d }
+      const fresh = h.down >= 1, fast = h.near && h.stood ? SLOW : FAST; for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const d = Math.min(left, 1 / 120); h.v += (fast * fast * ((on ? 0 : 1) - h.down) - 2 * (h.near ? 0.8 : REST) * fast * h.v) * d; h.down += h.v * d }
       if (!on && h.down > 0.995) { h.down = 1; h.v = h.swing = h.spin = 0; h.from = null; h.lost = false; s.visibility = 'hidden'; continue }
       s.visibility = '' // (not 'visible': that would show it over the map as well, where everything of the street is away)
       if (!h.near) {
@@ -156,7 +156,7 @@ export class Hints {
       const feet = this.project([p[0], p[1] - OVER, p[2]]).y, half = (feet - q.y) * 0.2, room = Math.max(8, innerHeight * 0.016), her: Taken = { x0: q.x - half, y0: q.y + room, x1: q.x + half, y1: feet, dear: true }
       if (fresh || (h.look -= dt) <= 0) { h.look = LOOKS; h.to = aside({ x0: X, y0: Y, x1: X + h.w, y1: Y + h.h }, [...taken(), ...boards, ...(h.side ? [] : [her])], h.to, { w: innerWidth, h: innerHeight }, room) }
       // somebody's name only comes down where it's close to them, and goes up again when somebody talks there. Further away nobody would know whose it is, and pushed aside by a third of itself it already hangs over somebody else
-      if (h.stood < STOOD && !h.side) { const far = Math.max(Math.hypot(h.to.x, h.to.y) / h.h, (Math.abs(h.to.x) / h.w) * 3.4 * CLOSE); if (fresh && far > CLOSE) { h.down = 1; h.v = 0; s.visibility = 'hidden'; continue } h.lost = far > CLOSE * 1.4 }
+      if (h.stood < STOOD && !h.side && !h.says.keys.length) { const far = Math.max(Math.hypot(h.to.x, h.to.y) / h.h, (Math.abs(h.to.x) / h.w) * 3.4 * CLOSE); if (fresh && far > CLOSE) { h.down = 1; h.v = 0; s.visibility = 'hidden'; continue } h.lost = far > CLOSE * 1.4 }
       boards.push({ x0: X + h.to.x, y0: 0, x1: X + h.to.x + h.w, y1: innerHeight, dear: true }) // (its ropes are over it, and under it the next one's ropes would run right across its words)
       // it comes down where there's room, and later it slides
       const k = fresh ? 1 : 1 - Math.exp(-dt * 11); h.gone.x += (h.to.x - h.gone.x) * k; h.gone.y += (h.to.y - h.gone.y) * k

@@ -113,6 +113,31 @@ export function press(h: Hop | undefined, b: { x: number; y: number }): ('→' |
   return [side(left)]
 }
 
+/** a jump that's no further away than this many metres is on the board from the start */
+const NEARBY = 3
+/** What a board says, and what for. */
+export interface Told { keys: string[]; hop: Hop | null }
+/**
+ * One board for a whole jump. `press` says what to do right here, and that changes under her feet while she walks: walk, walk and jump, jump. A board that is hauled up and let down for each of
+ * those comes too late for somebody who runs. So this looks along everything she only has to walk over, as far as the next jump, and says both from the start: where to, and jump.
+ * Over a gap it's always "to the edge", and else "walk". told: what hangs there now. As long as it's the same jump the same way it stays, because it's still right.
+ */
+export function whole(hops: readonly Hop[], b: { x: number; y: number }, keys: string[], told: Told): Told {
+  const dir = (k: string | undefined): number => (k === '→' || k === '⇢' ? 1 : k === '←' || k === '⇠' ? -1 : 0), jumps = (k: readonly string[]): boolean => k[k.length - 1] === 'space' && k[0] !== '↓'
+  const both = (h: Hop, side: number): Told => ({ keys: [Math.max(h.b.x0 - h.a.x1, h.a.x0 - h.b.x1) > 0.5 ? (side > 0 ? '⇢' : '⇠') : side > 0 ? '→' : '←', 'space'], hop: h })
+  // (down over a gap somebody who comes running would fly too far, so there it's one step after the other)
+  const down = (h: Hop): boolean => h.to.y < h.from.y - 0.4
+  const side = dir(keys[0]); let now: Told = side && jumps(keys) && !down(hops[0]!) ? both(hops[0]!, side) : { keys, hop: hops[0] ?? null }
+  if (keys.length === 1 && side) for (const h of hops) {
+    const there = press(h, h.from), far = (h.from.x - b.x) * side
+    if (h.on || h.waits || far < -0.1 || down(h)) break
+    if (jumps(there)) { const to = both(h, side); if ((there.length < 2 || dir(there[0]) === side) && (far < NEARBY || dir(to.keys[0]) && to.keys[0] !== '→' && to.keys[0] !== '←')) now = to; break }
+    if (there.length !== 1 || dir(there[0]) !== side || Math.abs(h.to.y - h.from.y) > 0.3) break
+  }
+  const same = jumps(now.keys) && jumps(told.keys) && told.keys.length > 1 && !!told.hop && !!now.hop && Math.abs(now.hop.to.y - told.hop.to.y) < 0.3 && (now.keys.length > 1 ? dir(now.keys[0]) === dir(told.keys[0]) : told.keys[0] === '→' || told.keys[0] === '←')
+  return same ? { keys: told.keys, hop: now.hop } : now
+}
+
 /** how fast somebody falls and how far above the edge their feet get, as in move/body.ts */
 const RISE = 30, FALL = 44, OVER = 0.32
 /** crouch before and after a jump, seconds */
