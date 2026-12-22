@@ -56,6 +56,8 @@ export const place: Place = {
         ],
       },
       deep: '`line[start:stop:step]` has three parts. Start is where I take the first one. Stop is where I give up, and if it is empty I go to the end. Step is how far I walk before I take another. A step of 1 takes everybody. A step of -1 walks back from the end.',
+      picture: { as: 'row', of: 'line', flat: true, marks: ['shift'] },
+      openPicture: { as: 'row', of: 'beat', flat: true },
       done: 'Zero, Two, Four, pull. One, Three, blow on your hands.',
     },
     {
@@ -98,6 +100,8 @@ export const place: Place = {
         ],
       },
       deep: '`for who in line` tells me who, and never where. `enumerate(line)` ties the two together, and I untie them into two names after `for`. If you only have the name, you can ask the list where it is, but it will always point at the first one. The others are lost.',
+      picture: { as: 'row', of: ['line', '*'], flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'coats', flat: true, marks: ['hook'], hand: 'coat' },
       done: 'So that is why. From now on I shout numbers.',
     },
     {
@@ -140,6 +144,8 @@ export const place: Place = {
         ],
       },
       deep: 'Ring as many bells as there are people and nothing has changed. So only the bells left over count, and `bells % len(line)` is how many those are. `line[cut:]` is everybody from there on, `line[:cut]` is everybody before. With nobody there, `len` is 0. I cannot divide by 0, so ask about that first.',
+      picture: { as: 'row', of: 'line', flat: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'vane', flat: true, marks: ['cut'] },
       done: 'One is Zero now. Zero is Three. They will manage.',
     },
   ],
@@ -167,6 +173,7 @@ export const place: Place = {
     ask: 'Lamp out. Call your names. That was one too few.',
     job: 'Everybody on the `line` calls their name, in order, but one may stay silent. Two people may share a name. Write `silent(line, calls)`. It returns the place of the silent one, or -1 when all called.',
     given: { line: 'who stands where, from the bottom up', calls: 'names as heard, maybe one too few' },
+    picture: { as: 'row', of: ['line', 'calls'], flat: true, marks: ['*'] },
     done: 'It is Cy. Asleep on his feet, and still holding.',
   },
   returns: [
@@ -195,6 +202,7 @@ export const place: Place = {
       ask: 'A tie goes to the later one. She was nervous for longer.',
       job: 'Write `top_spot(scores)`. It returns the place of the highest score, counted from 0. If several share it, the last of them wins. There is always at least one score.',
       given: { scores: 'points in order, maybe below 0' },
+      picture: { as: 'row', of: 'scores', marks: ['*'] },
       done: 'She thought she had lost. Now she keeps bowing.',
     },
     {

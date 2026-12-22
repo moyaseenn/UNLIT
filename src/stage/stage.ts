@@ -86,6 +86,7 @@ export class Stage {
     this.code.className = 'code'
     this.el.append(this.code)
     this.editor = new Editor(this.code, opts)
+    this.picture.code = () => this.editor.code
     this.flame = new Flame(this.el)
     this.flame.follow(this.editor, n => this.home(n))
     this.mothEl.className = 'on-line'

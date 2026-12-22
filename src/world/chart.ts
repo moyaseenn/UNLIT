@@ -3,6 +3,7 @@
 // What it is made after, with the numbers: docs/research/real/chart-table.md. How it is played: src/game/chart.ts. It is a scene of its own with its own camera, drawn instead of the street while it's open, and nothing at all while it's closed.
 // Measure: 8 is one metre, the top of the table is at height 0, x goes to the right, z towards us.
 import { BufferAttribute, BufferGeometry, Group, Mesh, PerspectiveCamera, Scene, Vector2, Vector3, type RawShaderMaterial } from 'three'
+import { noise } from '../audio/noise'
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import type { Ink } from '../render/ink'
@@ -191,6 +192,8 @@ export class ChartTable {
     this.wake(dt); const t = (this.time += dt), ink = this.ink, L = this.light, plain = ink.brush.uPlain!.value as { set(a: number, b: number, c: number, d: number): void }; this.frame(w, h, dt)
     // the ship rolls and pitches a little, the lamp is a pendulum on it: θ″ = −(g/L)(θ − roll) − 2ζωθ′, in small steps so it stays the same on every computer
     const roll = LEAN * (sin((t / ROLL) * TAU) + 0.55 * sin((t / 4.7) * TAU + 1)), pitch = LEAN * 0.55 * sin((t / 3.9) * TAU + 2), s = min(dt, 0.1), n = Math.ceil(s / 0.008), e = s / max(1, n), k2 = SWING * SWING, z = 2 * DRAG * SWING
+    // the ribs of the ship creak where she stops leaning over and comes back, the wider she leaned the louder
+    const ship = this.ship, side = Math.sign(roll - ship.at); if (side && side !== ship.side) { const wide = Math.abs(roll - ship.turned) / (3.1 * LEAN); if (ship.side && wide > 0.6 && t - ship.heard > 2.6) { ship.heard = t; noise('creak', { size: 1, force: wide * 0.8, pan: side * -0.45 }) } ship.side = side; ship.turned = roll } ship.at = roll
     for (let i = 0; i < n; i++) { this.om.x += (-k2 * (this.th.x - roll) - z * this.om.x) * e; this.om.y += (-k2 * (this.th.y - pitch) - z * this.om.y) * e; this.th.x += this.om.x * e; this.th.y += this.om.y * e }
     this.lamp.rotation.set(-this.th.y, 0, this.th.x); this.lamp.updateMatrixWorld(); const q = new Vector3(0, -CHAIN, 0).applyMatrix4(this.lamp.matrixWorld); L.lamps[0]!.set(q.x, q.y, q.z, REACH * (1 + 0.012 * sin(t * 8.3) + 0.01 * sin(t * 13.1))); this.mats.look.uniforms.uRoll!.value = roll
     // our own lantern: we stand in front of the table and hold it towards the island that is picked
@@ -200,6 +203,8 @@ export class ChartTable {
     this.ride.rotation.y = t * 0.35; this.shown = min(1, this.shown + dt / 0.45); this.dash.geometry.setDrawRange(0, Math.floor(((this.dash.geometry.index?.count ?? 0) / 6) * this.shown) * 6)
     plain.set(0.05, 0.035, 0.05, 1); ink.brush.uFocus!.value = this.back; ink.passers.here.length = 0; this.scene.updateMatrixWorld(); L.cast(this.scene); ink.render(this.scene, this.camera, this.town, 0, t); plain.set(0, 0, 0, 0)
   }
+  /** how the ship leaned a picture ago, to which side it goes over, where it turned round, and when one heard it creak */
+  private ship = { at: 0, side: 0, turned: 0, heard: -9 }
   private box = ''; private eye = new Vector3(); private back = 24; private lean = new Vector3()
   /** Moves the camera back until everything that has to be read is in the picture, whatever shape the window has, and lets it lean a little towards what is picked. What is left over in a high window goes to the wall. */
   private frame(w: number, h: number, dt = 0): void {

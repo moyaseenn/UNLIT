@@ -23,20 +23,28 @@ export interface OwnerLook {
  * street instead of the lantern with that name, and it only ever moves because
  * a line of the program has run. `of` is the name in the code, `self.items`
  * looks inside an object. How they look: src/stage/views.ts.
+ *
+ * On an empty wall nobody knows what the player will call things, so in rows,
+ * queues, piles and hooks `*` stands for every list the program makes itself,
+ * and in `marks` for every name that says where in a list, like `i` in `line[i]`.
  */
 export type Picture =
   /** every call as a small house that has its light on while it waits. `of`: only this function */
   | { as: 'calls'; of?: string }
   /** lists in lists: houses with houses in them */
   | { as: 'nest'; of: string }
-  /** a list as stones on a plank, each as high as its number. marks: names that hold a place. hand: a name that holds one of them. flat: cards, not stones */
-  | { as: 'row'; of: string | string[]; marks?: string[]; hand?: string; flat?: boolean }
+  /**
+   * a list as stones on a plank, each as high as its number. marks: names that hold a place. hand: a name that holds one of them.
+   * flat: cards, not stones. ends: two names close in on a place (first and last, lo and hi), and what is out of the question goes dark.
+   * `1..size` is a row of numbers that nobody made a list of
+   */
+  | { as: 'row'; of: string | string[]; marks?: string[]; hand?: string; flat?: boolean; ends?: true }
   | { as: 'queue'; of: string | string[]; flat?: boolean }
   | { as: 'pile'; of: string | string[] }
-  /** things that each hold the next one, tied with a rope */
-  | { as: 'chain'; of: string | string[] }
+  /** things that each hold the next one, tied with a rope. Or a list in which every place says which one comes next: rings on a wall. marks: names that hold a place there */
+  | { as: 'chain'; of: string | string[]; marks?: string[] }
   /** a list of lists, one hook for each */
-  | { as: 'hooks'; of: string }
+  | { as: 'hooks'; of: string | string[] }
   /** `[jar, left, right]` or objects with two sides, hung up like a mobile. lit: a list of the ones that burn */
   | { as: 'tree'; of: string; lit?: string }
   /** a list read as a tree */

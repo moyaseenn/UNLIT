@@ -261,3 +261,19 @@ Last light alone: **yes**, on the second try.
 `def voice(loud, fog, limit):` / `if fog:` / `loud = loud * 2` / `if loud > limit:` / `return limit` / `return loud`
 
 Understood 4, fun 4, where to look 3, what next 4.
+
+## 10. 65-types, Lost Property (only the first light, paused at 1:45 AM on Dec 22)
+
+I thought it was about: things that look the same and aren't. "It says 7. Is it a seven, or a drawing of one?" I love that sentence.
+
+Lost:
+- **The game asks me something nobody can know.** `print(type(box))`, "What goes on the sign?" I've never seen `type`. I guessed "word". The answer is `<class "str">`. What's a class, what's str? Nobody says. It would be fair if it showed me the first one and asked me only for the second (`10-types/03-a.jpg`, `03-b.jpg`).
+- Then Glim explains the one that isn't there: "`<class 'float'>` is a number with a point." There's no float in this program. str and int, the two on the wall, are never explained (`03-c.jpg`).
+- My card says `<class "str">`, the wall says `<class 'str'>`. Two kinds of quotes for the same answer.
+- Her bubble lies on the sign I'm supposed to read (the 7) and on the name of her shop (`04-a.jpg`, `06-a.jpg`).
+
+Tried wrong, and what it said: `type(found)` without print: "The sign has 2 lines, and I printed 1. <class 'int'> is missing after 7." Clear. But the moth sat on line 1, the one that was right.
+
+Smiled: "A label with its own little fence. I approve."
+
+Not played yet: the other lights and the last one. I start this house fresh with the new coding screen.
