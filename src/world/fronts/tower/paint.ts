@@ -39,6 +39,7 @@ export const RULES: Record<string, Rule> = {
   // ---- cable and plug: cloth over the wire, bakelite
   cable: ['hemp rope', { ink: 1.5 }], 'cable-hook': IRON, plug: ['#7c3a22 skin', { wear: .6, lines: .5, ink: 1.8 }], 'plug-pin': ['brass metal', { ink: .8 }],
   // ---- keys, door, book
+  'name-board': ['#33264a board', { wear: .55, lines: .5, ink: 1.9 }], 'name-nail#': IRON,
   'key-t': [POST + ' planks', { ...WOOD, ...BIG }], 'key-c': [POST + ' planks', { ...WOOD, ink: 1.6 }], 'key-strut': IRON, 'door-knob': ['brass metal', { wear: .35, ink: 1.8 }], '*-bar': ['brass skin', { lines: .5, ink: 1.3 }], 'port-sill': [POST + ' planks', { ...WOOD, ink: 1.4 }], 'port-bar': [HONEY, { ...WOOD, ink: 1 }], 'door-lamp': ['bone skin', { wear: .5, ink: 1.3 }], 'door-lamp-arm': IRON, 'door-lamp-bulb': ['glass skin', { ink: .5, lines: 0 }], 'foot-': ['#96592f planks', { wear: .25, lines: .35, ink: 1.8 }],
   'book-low-': ['#17666b cloth', { lines: .3, ink: 1.5 }], 'book-high-': ['mustard cloth', { ink: 1.5 }], 'book-low-pages': 'bone plank', 'book-high-pages': 'bone plank',
   // ---- the four ledges
@@ -57,8 +58,8 @@ export const MARKS: (['mark', string, [number, number], object?] | ['foot', stri
 
 /** Where light comes from, in the order in which it wakes up: x, y, z, how far it reaches. */
 export const LAMPS: { what: string; at: [number, number, number]; reach: number; only?: [number, number]; when: string }[] = [
-  { what: 'dial', at: [.24, 8.1, 1.4], reach: 5.2, when: '1. RADIO TOWER can be read from the end of the street' },
-  { what: 'dial-left', at: [-.95, 7.95, 1.2], reach: 2.6, when: '1. with it, so that the whole name lies in the light' },
+  { what: 'dial', at: [.24, 8.1, 1.4], reach: 5.2, when: '1. the dial shines from the end of the street' },
+  { what: 'dial-left', at: [-.95, 7.95, 1.2], reach: 2.6, when: '1. with it, so that all of it lies in the light' },
   { what: 'dial-right', at: [1.45, 7.95, 1.2], reach: 2.6, when: '1. with it' },
   { what: 'front', at: [-1.5, 9.5, 10], reach: 25, only: [-7, 7], when: '1. grows with the dial: the glow of all of it, thrown back by the fog. It puts the whole front into the warm steps, its edge falls on the sky and the street' },
   { what: 'loudspeaker', at: [-1.05, 4.25, 1.2], reach: 4.6, when: '2. the sky behind the rays: a small sunrise, for a moment the rays stand dark in front of it' },

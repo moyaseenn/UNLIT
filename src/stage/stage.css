@@ -120,6 +120,7 @@
 .scrap svg.sheet { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .scrap pre { margin: .3em 0 .6em; font: 640 calc(var(--u) * 2.35)/1.5 "Unlit Code", monospace; color: #2a1a4a; }
 .scrap .by { position: absolute; right: 1.2em; bottom: .7em; font: 420 calc(var(--u) * 2.6)/1 "Unlit Hand"; color: #8a5a7a; }
+.scrap .by.whole { position: static; display: block; margin: .5em 0 0; text-align: right; }
 
 /* ---- talk ---- */
 .say { position: absolute; z-index: 7; color: #1a1034; pointer-events: none; }

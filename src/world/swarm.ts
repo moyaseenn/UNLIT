@@ -8,7 +8,7 @@ import { CatmullRomCurve3, Group, Mesh, Vector3 } from 'three'
 import { noise } from '../audio/noise'
 import type { Ink } from '../render/ink'
 import { Flock, type Moth } from './life/moth/flock'
-import { facing, type P3 } from './life/moth/fly'
+import { facing, type Clear, type P3 } from './life/moth/fly'
 import { beats, NIGHT } from './life/moth/kinds'
 import { mothMaterial } from './life/moth/look'
 import { sheetOf } from './life/paper'
@@ -47,6 +47,8 @@ const G = new Vector3(), VG = new Vector3(), A = new Vector3(), B = new Vector3(
 export class Raid {
   readonly mesh = new Group(); readonly arms = [new Swarm(), new Swarm()]
   private near: Flock; private far: Flock; private all: Wild[] = []; private r = rng(77); private crowd = new Map<Lamp, number>(); private lamps: Lamp[] = []; private fell = -1; private quiet = 0; private behind = new Vector3()
+  /** what nobody flies in front of right now (game/feel.ts) */
+  clear: Clear[] = []
   constructor(ink: Ink) { const mat = mothMaterial(ink, sheetOf('moth', [120, 112, 140]), { uBehind: { value: this.behind } }); this.near = new Flock(mat, 90); this.far = new Flock(mat, 2 * EACH, 'far'); this.mesh.add(this.near.mesh, this.far.mesh); this.mesh.visible = false }
   get flying(): boolean { return this.all.length > 0 }
 
@@ -123,6 +125,12 @@ export class Raid {
     // never too close to us, and never between us and her
     B.set(m.x - w.eye.x, m.y - w.eye.y, m.z - w.eye.z); const d = B.length() || 1; if (d < 11 && m.task !== 'scout') A.addScaledVector(B, (52 * (1 - d / 11)) / d)
     if (w.close) { const hx = w.her.x - w.eye.x, hy = w.her.y - w.eye.y, hz = w.her.z - w.eye.z, L = Math.hypot(hx, hy, hz) || 1, on = Math.max(0, Math.min(1.12, (B.x * hx + B.y * hy + B.z * hz) / (L * L))), px = B.x - hx * on, py = B.y - hy * on, pz = B.z - hz * on, r = Math.hypot(px, py, pz) || 1e-3, free = 3.6; if (r < free) { push = 120; const f = (150 * (1 - r / free)) / r; A.x += px * f; A.y += Math.abs(py) * f + 12; A.z += pz * f } }
+    // and no other face and no word disappears behind them: the way from our eye to each of them stays free
+    if (m.task !== 'scout') for (const q of this.clear) {
+      const hx = q.x - w.eye.x, hy = q.y - w.eye.y, hz = q.z - w.eye.z, on = (B.x * hx + B.y * hy + B.z * hz) / (hx * hx + hy * hy + hz * hz); if (q.glass || on < 0.05 || on > 1.08) continue
+      const px = B.x - hx * on, py = B.y - hy * on, pz = B.z - hz * on, along = px * w.out.z - pz * w.out.x, half = (q.half ?? 0) * on, side = along - Math.max(-half, Math.min(half, along)), r = Math.hypot(side, py) || 1e-3, free = q.r * on + m.span * 0.55 + 0.2
+      if (r < free) { push = 120; const f = (110 * (1 - r / free)) / r; A.x += w.out.z * side * f; A.y += py * f; A.z -= w.out.x * side * f }
+    }
     if (A.length() > push) A.setLength(push)
     m.vx += A.x * h; m.vy += A.y * h; m.vz += A.z * h; m.x += m.vx * h; m.y += m.vy * h; m.z += m.vz * h
     const k = Math.min(1, h * 9); m.ax += (A.x - m.ax) * k; m.ay += (A.y - m.ay) * k; m.az += (A.z - m.az) * k

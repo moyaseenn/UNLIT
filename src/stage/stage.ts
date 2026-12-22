@@ -247,7 +247,7 @@ export class Stage {
   }
 
   /** A piece of N.'s old paper, stuck to the wall by the code. */
-  scrap(o: { note: string; code?: string } | null): void {
+  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string } | null): void {
     this.scrapEl?.remove()
     this.scrapEl = null
     if (!o) return
@@ -263,8 +263,8 @@ export class Stage {
     const note = document.createElement('div')
     note.append(words(o.note))
     const by = document.createElement('span')
-    by.className = 'by'
-    by.textContent = 'N.'
+    by.className = o.who ? 'by whole' : 'by'
+    by.textContent = o.who ?? 'N.'
     p.append(note, by)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')

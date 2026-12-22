@@ -110,7 +110,7 @@ By people B, Monday, December 21, 2026. For whoever models, paints or moves our 
 
 ## 7. The people
 ### Our two lamplighters
-Two cloaks were left in the chest, one far too short and one far too long. Nobody swapped. They're the same age (about twelve), the same height to the crown and wear the same red, and nobody is the little one. You pick one when you start, and that's your shape. One is the flame from PEOPLE.md, but the Flame is Glim, so I call it the Drop.
+Two cloaks were left in the chest, one far too short and one far too long. Nobody swapped. They're the same age (about twelve) and the same height to the crown, and nobody is the little one. The Match has the red cloak and the Drop a blue one, with her own face, brown skin and thick black curls, so everybody knows in one second who is who, in the dark too. You pick one when you start, and that's your shape. One is the flame from PEOPLE.md, but the Flame is Glim, so I call it the Drop.
 | | The Match, short cloak | The Drop, long cloak |
 |---|---|---|
 | Funny idea | the legs are always one thought ahead | the lantern pulls, and the rest follows when it's ready |
@@ -125,7 +125,7 @@ Two cloaks were left in the chest, one far too short and one far too long. Nobod
 | Asleep | standing, both arms round the pole, sinking, jerking awake | a red heap with two boots, the point goes up and down |
 
 - **Size:** 1.26 m to the crown, not 1.17. That's the 9 percent of the picture ART.md wants, the point comes on top. Hood and face are 40 percent of it, so the face is about 17 dots high, right where only happy and surprised still work. The lantern is 0.95 m ahead at chest height for both, so both see equally far. One skeleton and one cloth net can do both, only lengths and run differ.
-- **The red stays, the colour is yours.** Hood and cloak are always the guild's `red` outside. The colour you tell the tailor goes on lining, scarf, cuffs and the strip of cloth you tie to a door, always in a light tone (L 75 or more). Boots `wood`, trousers `navy`.
+- **The cloak stays, the colour is yours.** Hood and cloak are always red for the Match and blue for the Drop outside. The colour you tell the tailor goes on lining, scarf, cuffs and the strip of cloth you tie to a door, always in a light tone (L 75 or more). Boots `wood`, trousers `navy`.
 - **The point of the hood is their far-away face:** straight up and shaking (what's that?), curled forward (thinking), flat with a kink (stuck), hanging (tired), streaming (running). With another hat on, the hood is down and its point still flies behind.
 - The inside of the hood is their dark frame. It's never lit, the face always is, and nothing ever covers it. From behind you tell them by long legs against a drop, and by one scarf end against two.
 

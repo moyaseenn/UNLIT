@@ -83,8 +83,8 @@ ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
   vec4 l = uLamp[i]; d = l.xyz - a.W; float r = dot(d, d), w = l.w * l.w, e = 1. - r / (w * 3.6); if (e < 0.) return 0.;
-  if (a.S.x > -900.) { vec2 only = uLampS[i]; if (a.S.x < only.x || a.S.x > only.y) return 0.; } // a lamp that belongs to one house stays there, from here to there along the street
-  d *= inversesqrt(max(r, 1e-4)); return e * e / (1. + r / (w * .145)) * sat(dot(a.N, d) * .82 + .18); // a little goes round the corner
+  float own = 1.; if (a.S.x > -900.) { vec2 only = uLampS[i]; own = smoothstep(0., 1.9, min(a.S.x - only.x, only.y - a.S.x)); if (own <= 0.) return 0.; } // a lamp that belongs to one house stays there, from here to there along the street. Over the last two metres it thins out, so nobody sees a line where it ends
+  d *= inversesqrt(max(r, 1e-4)); return own * e * e / (1. + r / (w * .145)) * sat(dot(a.N, d) * .82 + .18); // a little goes round the corner
 }
 /** Many lamps together: they add up, but nothing gets brighter than bright. And weak light counts for less, the way a photo of a night market shows it: pools of light, and real dark between them */
 float glow(float sum) { return 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))); }
