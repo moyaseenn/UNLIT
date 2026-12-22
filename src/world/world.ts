@@ -195,7 +195,7 @@ export class World {
   async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
     this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
-    if (night) { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea }
+    if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea } catch (e) { console.warn('no painted night, the old sky stays:', e) }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }
 
@@ -516,7 +516,14 @@ export class World {
     all.sort((a, b) => a.d - b.d)
     const n = Math.min(all.length, LEVELS[ink.level]!.lamps, LAMPS), cut = all[n]?.d ?? 1e9 // the last ones that still fit fade out before they drop out, so none ever pops
     for (let k = 0; k < n; k++) { const l = all[k]!; ink.lamps[k]!.set(l.x, l.y, l.z, this.paint ? l.r * Ink.breath(l.x * 3.1 + l.y * 1.7, now) * Math.min(1, 0.05 + (cut - l.d) * 0.4) : l.r); ink.only[k]!.set(l.only?.[0] ?? -1e5, l.only?.[1] ?? 1e5) }
-    ink.shared.uLampN!.value = n
+    ink.shared.uLampN!.value = n; if (this.paint) this.mirror()
+  }
+  /** The lamps the sea in front of the quay throws back to us: those twelve that reach our eye the brightest. Each is one road of light on the water, like on every harbour at night. */
+  private mirror(): void {
+    const eye = this.camera.position, to = this.ink.sea.uniforms.uGlint!.value as Vector4[], all: { p: V3; w: number }[] = []
+    for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) all.push({ p: l.p, w: (l.r * l.r) / Math.max(1, (l.p[0] - eye.x) ** 2 + (l.p[1] - eye.y) ** 2 + (l.p[2] - eye.z) ** 2) })
+    all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
+    to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
   }
   /** The same sum the shader does: metres since the light went by. */
   past(i: number, p: V3): number {
