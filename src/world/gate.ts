@@ -5,25 +5,30 @@
  * little bigger, each one leaning on the next until the two piers carry it all. The ring is about a fifth
  * as thick as half the arch is wide, which is what gates that still stand have.
  *
- * In front of it stand seven lamps on posts, 0 to 6. What's lit holds you, what's dark lets you through.
+ * In front of it hang seven boards on an iron rod between two posts, 0 to 6, the same lanterns that say an answer on every house (rack.ts). What's lit holds you. What's put out
+ * swings round its rod and lets you through.
  * Everything is in the lot's own metres: x along the street with 0 in the middle, y up, z towards the reader.
  */
 import { holds } from './holds'
-import { Group, Mesh, Vector3, type RawShaderMaterial } from 'three'
+import { DoubleSide, Group, Vector3, type RawShaderMaterial } from 'three'
 import type { Ledge } from '../move/body'
 import { ZONES } from '../render/shaders'
-import { Kit, Notes, type Lamp } from './kit'
-import { write } from './letters'
+import { loaf } from './fronts/tower/forms'
+import { FACE } from './fronts/tower/kit'
+import type { Kit, Lamp } from './kit'
+import { Lanterns, type Box } from './lanterns'
 import { GreatMoth } from './moth'
 import { PAT } from './palette'
-import { arc, Pen, Sink, type V2, type V3 } from './pen'
+import { arc, type V2, type V3 } from './pen'
+import { clear, prop } from './prop'
+import { DEEP, OUT as HANGS, rack, rimOf } from './rack'
 import type { Dress } from './street'
 import { yawAt } from './strip'
 import type { World } from './world'
 
 const LIT = ZONES - 1
 export const LAMPS = 7
-const PITCH = 1.06, WIDE = 0.94, TALL = 0.66, TOP = 1.08, Z0 = 0.5, Z1 = 1.2
+const PITCH = 1.06, WIDE = 1.0, TALL = 0.72, TOP = 1.08, FACE_Z = HANGS + DEEP / 2
 /** middle of lamp n, metres from the middle of the lot */
 export const lampX = (n: number): number => (n - 3) * PITCH
 
@@ -56,15 +61,13 @@ export function drawGate(k: Kit, d: Dress): void {
   p.ink('bone'); p.box(-OUT - 0.12, WALL, -1.34, OUT + 0.12, WALL + 0.18, 0.16)
   k.crown(-OUT, OUT, WALL + 0.18, -1.12, -0.12, wall!, { w: 0.66, h: 0.56, gap: 0.4, step: true })
   k.lantern(0, SPRING + RISE - 0.42, -0.55, 1.05, 6.4, { from: SPRING + RISE })
-  for (let i = 0; i < LAMPS; i++) { p.ink('iron'); p.group(() => { p.move(lampX(i), 0, 0.88); p.lathe([[0.24, 0], [0.22, 0.05], [0.06, 0.11], [0.05, TOP - TALL - 0.1], [0.2, TOP - TALL]], 10) }) }
 }
 
-const round = (x0: number, y0: number, x1: number, y1: number, r: number): V2[] => [
-  ...arc(x1 - r, y1 - r, r, 0, Math.PI / 2, 3), ...arc(x0 + r, y1 - r, r, Math.PI / 2, Math.PI, 3),
-  ...arc(x0 + r, y0 + r, r, Math.PI, Math.PI * 1.5, 3), ...arc(x1 - r, y0 + r, r, Math.PI * 1.5, Math.PI * 2, 3)]
+/** the stone that's thrown: a pebble from the beach, like the ones on the ledge beside the program (dev/small.ts) */
+const PEBBLE = Array.from({ length: 18 }, (_, k): V2 => { const a = (k / 18) * Math.PI * 2, x = Math.cos(a), y = Math.sin(a); return [0.19 * Math.sign(x) * Math.abs(x) ** 0.8 + 0.012 * Math.sin(y * 4 + x), 0.125 * Math.sign(y) * Math.abs(y) ** 0.9 + 0.01 * Math.sin(x * 2.6 + 1)] })
 
 /** drawn once and used again on every gate: the wings alone take a while to paint */
-let mats: { own: RawShaderMaterial; body: RawShaderMaterial } | null = null
+let mats: { ink: RawShaderMaterial; body: RawShaderMaterial } | null = null
 let drawn: GreatMoth | null = null
 
 export class Gate {
@@ -72,12 +75,11 @@ export class Gate {
   readonly ledges: Ledge[] = []
   /** the moth on it, or null when it's gone or there never was one */
   moth: GreatMoth | null = null
-  private bright: Mesh[] = []
-  private dull: Mesh[] = []
+  private row: Lanterns
   private shine: Lamp[] = []
   /** the stone in the air */
-  private stone: { mesh: Mesh; p: Vector3; v: Vector3; age: number; hit: number; then: () => void; low: number } | null = null
-  private ball: Mesh
+  private stone: { mesh: Group; p: Vector3; v: Vector3; age: number; hit: number; then: () => void; low: number } | null = null
+  private ball = new Group()
   /** seconds since it left */
   private away = -1
   private time = 0
@@ -92,52 +94,31 @@ export class Gate {
 
   constructor(private w: World, readonly i: number, withMoth: boolean) {
     const l = w.lot(i), yaw = yawAt(l.s)
-    mats ??= { own: w.ink.worldMaterial(true), body: w.ink.worldMaterial(true) }
-    mats.own.uniforms.uDynZone!.value = LIT; mats.body.uniforms.uDynZone!.value = LIT
-    for (let n = 0; n < LAMPS; n++) for (const lit of [true, false]) {
-      const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); p.flag = 4; this.lamp(new Kit(p, new Notes(), 5), String(n), lit)
-      const m = new Mesh(s.build(), mats.own); m.frustumCulled = false; m.position.set(...w.out(l, lampX(n), 0, 0)); m.rotation.y = yaw; m.visible = !lit
-      this.group.add(m); (lit ? this.bright : this.dull)[n] = m
-      if (lit) { const g: Ledge = { id: `g${i}.${n}`, x0: l.s + lampX(n) - PITCH / 2, x1: l.s + lampX(n) + PITCH / 2, y: l.y + TOP, lit: false }; this.ledges.push(g); w.carry(i, g); g.lit = false }
-    }
+    if (!mats) { mats = { ink: w.ink.worldMaterial(), body: w.ink.worldMaterial(true) }; mats.ink.side = DoubleSide; mats.body.uniforms.uDynZone!.value = LIT }
+    this.row = new Lanterns(w, w.ink.glyphs, mats.ink); this.row.group.position.set(...w.out(l, 0, 0, 0)); this.row.group.rotation.y = yaw; this.group.add(this.row.group)
+    this.row.hold('gate', put => rack(put, [{ x0: lampX(0) - PITCH / 2, x1: lampX(LAMPS - 1) + PITCH / 2, y: TOP, h: TALL }], 0, () => null))
+    for (let n = 0; n < LAMPS; n++) { const g: Ledge = { id: `g${i}.${n}`, x0: l.s + lampX(n) - PITCH / 2, x1: l.s + lampX(n) + PITCH / 2, y: l.y + TOP, lit: false, thick: TALL }; this.ledges.push(g); w.carry(i, g); g.lit = false }
     // three soft lights for seven lamps, so the wall behind them glows
-    this.shine = [-2.2, 0, 2.2].map(x => ({ p: w.out(l, x, TOP - 0.2, 1.9), r: 0, zone: LIT, s: l.s + x })); w.places[i]?.notes.lamps.push(...this.shine)
-    const s = new Sink(), p = new Pen(s); p.free(0, 0, 0); p.flag = 4; p.ink('paper', PAT.flat); p.ball(0, 0, 0, 0.19, { seg: 12, rings: 8 }); p.ink('iron'); for (const y of [-0.17, 0.17]) p.group(() => { p.move(0, y, 0); p.lathe([[0.09, -0.03], [0.09, 0.03]], 8) })
-    this.ball = new Mesh(s.build(), mats.own); this.ball.frustumCulled = false; this.ball.visible = false; this.group.add(this.ball)
+    this.shine = [-2.2, 0, 2.2].map(x => ({ p: w.out(l, x, TOP - 0.2, 1.9), r: 0, zone: LIT, s: l.s + x })); w.places[i]?.notes.lamps.push(...this.shine); this.hang()
+    prop(w, this.ball, 7, { stone: ['#b3a798 skin', { wear: 0.5, lines: 0.4, ink: 1.6 }] }, put => put('stone', 'stone', loaf(FACE, PEBBLE, -0.085, 0.085, 0.06, { steps: 5 }))); this.ball.visible = false; this.group.add(this.ball)
     if (withMoth) { this.moth = drawn ??= new GreatMoth(mats.body, w.ink.shared); this.moth.group.scale.setScalar(SIZE); this.moth.group.visible = true; for (let e = 0; e < 5; e++) this.moth.lid(e, 1, true); this.group.add(this.moth.group); this.seat() }
     w.scene.add(this.group); w.settle(); this.update(0)
   }
-  private lamp(k: Kit, label: string, lit: boolean): void {
-    const p = k.p, x0 = -WIDE / 2, x1 = WIDE / 2, y0 = TOP - TALL, y1 = TOP, r = 0.12, ring = round(x0, y0, x1, y1, r), size = TALL * 0.92, base = y0 + (TALL - size * 0.7) / 2, g = this.w.ink.glyphs
-    if (lit) {
-      p.ink('paper', PAT.flat); const id = p.id; p.slab(ring, Z0, Z1, { smooth: 0.5 })
-      p.ink('paperTop', PAT.flat); p.quad([x0 + r * 0.7, y1 + 0.004, Z1], [x1 - r * 0.7, y1 + 0.004, Z1], [x1 - r * 0.7, y1 + 0.004, Z0], [x0 + r * 0.7, y1 + 0.004, Z0])
-      p.ink('paperInk'); p.id = id; write(p, g, label, 0, base, Z1 + 0.012, size)
-      return
-    }
-    p.ink('ghostPane', PAT.flat); p.id = 246; p.poly(ring, Z1 - 0.1)
-    const path = ring.map(([x, y]) => [x, y, Z1] as V3); path.push(path[0]!)
-    k.dash = (q: V3[], w = 0.045) => {
-      const L: V3[] = [], R: V3[] = []
-      q.forEach((c, i) => { const a = q[Math.max(0, i - 1)]!, b = q[Math.min(q.length - 1, i + 1)]!, dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, h = w / 2 / m; L.push([c[0] - dy * h, c[1] + dx * h, c[2]]); R.push([c[0] + dy * h, c[1] - dx * h, c[2]]) })
-      p.ink('ghost', PAT.flat); p.id = 248; for (let i = 1; i < q.length; i++) p.quad(R[i - 1]!, R[i]!, L[i]!, L[i - 1]!)
-    }
-    k.dashes(path, 0.2, 0.13, 0.045)
-    p.ink('ghost'); p.id = 247; write(p, g, label, 0, base, Z1 - 0.02, size, { outline: true })
-  }
 
   // ---------------------------------------------------------------- the seven lamps
-  set(n: number, lit: boolean): void {
-    const g = this.ledges[n]; if (!g) return
-    g.lit = lit; this.bright[n]!.visible = lit; this.dull[n]!.visible = !lit
+  /** Shows which of them burn. The first one that changes does so at once, the last one `spread` seconds later. */
+  private hang(spread = 0): void {
+    const w = WIDE, size = Math.min((TALL - 2 * rimOf(w, TALL)) * 0.99, 0.9)
+    this.row.show(this.ledges.map((g, n): Box => ({ row: 0, col: n, x: lampX(n), y: TOP - TALL / 2, w, h: TALL, look: g.lit ? 'lit' : 'want', words: [{ text: String(n), x: 0, y: -size * 0.35, size }], fixed: false })), 0, spread)
     this.shine.forEach((q, k) => { q.r = 1.5 * this.ledges.filter((x, j) => x.lit && Math.abs(j - (1 + k * 2)) < 1.5).length })
     this.w.settle()
   }
-  all(lit: boolean): void { for (let n = 0; n < LAMPS; n++) this.set(n, lit) }
+  set(n: number, lit: boolean): void { const g = this.ledges[n]; if (g && g.lit !== lit) { g.lit = lit; this.hang() } }
+  all(lit: boolean): void { for (const g of this.ledges) g.lit = lit; this.hang(0.5) }
   /** The lamp somebody stands on, or -1. */
   under(): number { const b = this.w.body; return b.on ? this.ledges.indexOf(b.on) : -1 }
   /** Over lamp n, for sparks and words. */
-  at(n: number, up = 0): V3 { return this.w.out(this.w.lot(this.i), lampX(n), TOP + up, Z1) }
+  at(n: number, up = 0): V3 { return this.w.out(this.w.lot(this.i), lampX(n), TOP + up, FACE_Z) }
 
   // ---------------------------------------------------------------- the moth
   private seat(): void { const l = this.w.lot(this.i); this.moth!.group.position.set(...this.w.out(l, 0, SEAT, FRONT)); this.moth!.group.rotation.set(0, yawAt(l.s), 0) }
@@ -160,7 +141,7 @@ export class Gate {
   spent(): void { this.stone = null; this.ball.visible = false }
 
   update(dt: number): void {
-    this.time += dt
+    this.time += dt; this.row.step(dt)
     const m = this.moth, s = this.stone
     if (s) {
       s.age += dt; s.v.y -= G * dt; s.p.addScaledVector(s.v, dt)
@@ -181,7 +162,7 @@ export class Gate {
   }
   gone(): void {
     this.group.removeFromParent(); this.moth?.group.removeFromParent()
-    for (const q of [...this.bright, ...this.dull, this.ball]) q.geometry.dispose()
+    this.row.dispose(); clear(this.ball)
     const all = this.w.places[this.i]?.notes.lamps; if (all) for (const q of this.shine) { const k = all.indexOf(q); if (k >= 0) all.splice(k, 1) }
     for (const g of this.ledges) g.lit = false
   }

@@ -13,15 +13,22 @@ import { Recorder } from './trace.ts'
 import type { Method, Woven } from './weave.ts'
 
 export const MOST_LINES = 10_000_000
+/** Its own ones, see Clock. */
 export const MOST_SECONDS = 4
 const MOST_TEXT = 20_000
 /** Seconds for a watched run, which is slower but has less to do. */
 const STORY_SECONDS = 1.5
+/** Milliseconds between two looks at the clock that still count as the program's own. */
+const GAP = 30
+/** As many times as long it may take by the clock on the wall. */
+const WALL = 4
+/** Milliseconds between two signs of life. */
+const SPEAK = 500
 /** Lines between two looks at the clock. */
 const GLANCE = 4000
-/** Steps, or milliseconds, watched one by one at the end to find the loop that never stops. */
+/** Steps, or seconds, watched one by one at the end to find the loop that never stops. */
 const WATCH = 10_000
-const WATCH_TIME = 400
+const WATCH_SECONDS = 0.4
 
 /** A program that is ready to run. */
 export interface Built {
@@ -55,6 +62,28 @@ export interface Start {
   brief?: boolean
 }
 
+/**
+ * How long the program really ran, as well as a browser can tell: its only clock goes on while a busy laptop does
+ * something else. We look at it every few milliseconds, so a longer gap is the laptop, and only its beginning counts.
+ * The wall has the last word, much later (docs/research/real/busy-laptop.md, and the same in python/limits.py).
+ */
+class Clock {
+  readonly began = performance.now()
+  last = this.began
+  private spent = 0
+  private readonly most: number
+  constructor(seconds: number) {
+    this.most = seconds * 1000
+  }
+  /** Is its time up? */
+  look(): boolean {
+    const now = performance.now()
+    this.spent += Math.min(now - this.last, GAP)
+    this.last = now
+    return this.spent > this.most || now - this.began > this.most * WALL
+  }
+}
+
 /** Ends a program from outside. No Java code can catch it. */
 class Stop extends Error {
   readonly error: RunError | null
@@ -81,21 +110,22 @@ export class Machine {
     this.base = base
   }
 
-  run(built: Built, start: Start): Promise<Outcome> {
-    return this.start(built, start, null)
+  /** `alive` is called twice a second for as long as the program can be stopped from here. */
+  run(built: Built, start: Start, alive: () => void = () => {}): Promise<Outcome> {
+    return this.start(built, start, null, alive)
   }
 
   /** The same again, told step by step. `tell` hears of the steps while they happen. */
-  async story(built: Built, start: Start, tell?: (events: TraceEvent[]) => void): Promise<Story> {
+  async story(built: Built, start: Start, tell?: (events: TraceEvent[]) => void, alive: () => void = () => {}): Promise<Story> {
     const recorder = new Recorder(built.woven, tell)
-    const end = await this.start(built, start, recorder)
+    const end = await this.start(built, start, recorder, alive)
     recorder.flush()
     const truncated = end.error?.kind === 'Full'
     if (truncated) delete end.error
     return { ...end, events: recorder.events, truncated }
   }
 
-  private async start(built: Built, start: Start, recorder: Recorder | null): Promise<Outcome> {
+  private async start(built: Built, start: Start, recorder: Recorder | null, alive: () => void): Promise<Outcome> {
     const { woven } = built
     const site = (n: number) => woven.sites[n]
     let out = ''
@@ -112,16 +142,17 @@ export class Machine {
       else if (kind === 'at') threw.line ||= Math.max(0, Number(rest.split(' ')[0]))
       else if (recorder) {
         recorder.say(text)
-        if (recorder.full || performance.now() > storyEnd) throw new Stop({ kind: 'Full', message: 'the story is long enough' })
+        if (story.look() || recorder.full) throw new Stop({ kind: 'Full', message: 'the story is long enough' })
       }
     }
 
     // ---- time
 
-    const began = performance.now()
-    const storyEnd = began + STORY_SECONDS * 1000
+    const story = new Clock(STORY_SECONDS)
     const [mostLines, seconds] = start.brief ? [200_000, 0.5] : [MOST_LINES, MOST_SECONDS]
+    const clock = new Clock(seconds)
     let laps = 0
+    let spoke = clock.began
     let watcher: Watcher | null = null
     const tick = (): number => {
       if (watcher) {
@@ -130,9 +161,15 @@ export class Machine {
         throw new Stop(watcher.verdict(built))
       }
       laps += GLANCE
-      const late = performance.now() - began > seconds * 1000
+      const late = clock.look()
+      if (clock.last - spoke > SPEAK) {
+        spoke = clock.last
+        alive()
+      }
       if (laps <= mostLines && !late) return GLANCE
-      watcher = new Watcher(`still running after ${late ? `${seconds} seconds` : `${mostLines.toLocaleString('en-US')} lines`}`)
+      // What is said about it later has to be true, so these are the lines that really ran. Few and slow ones are told in seconds.
+      const ran = Math.min(laps - GLANCE, mostLines)
+      watcher = new Watcher(`still running after ${ran >= 1000 ? `${ran.toLocaleString('en-US')} lines` : `${Math.round((clock.last - clock.began) / 1000)} seconds`}`)
       return 0
     }
 
@@ -239,7 +276,7 @@ export class Machine {
 class Watcher {
   private readonly message: string
   private left = WATCH
-  private readonly end = performance.now() + WATCH_TIME
+  private readonly clock = new Clock(WATCH_SECONDS)
   /** the open calls at the step before, the outermost first */
   private last: number[] = []
   /** the outermost call that has moved */
@@ -260,7 +297,7 @@ class Watcher {
     })
     if (now.length < this.last.length) this.lowest = Math.min(this.lowest, now.length - 1)
     this.last = now
-    return --this.left > 0 && (this.left % 64 !== 0 || performance.now() < this.end)
+    return --this.left > 0 && (this.left % 64 !== 0 || !this.clock.look())
   }
 
   verdict({ woven, loops }: Built): RunError {

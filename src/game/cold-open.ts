@@ -29,13 +29,15 @@ export async function coldOpen(g: Game): Promise<void> {
   for (let i = 0; i < n; i++) w.light(i, 5, false)
   sound.music('street', { island: w.island.id, lit: 1, voices: 40 })
 
-  // already running when the picture comes up; the first key takes over
+  // Already running when the picture comes up; the first key takes over. She stops where there's room, in front of the boat that somebody is building.
+  // Two of us run one behind the other and stop side by side there, two steps apart: nobody stands in front of either, and no lantern hangs before a face
+  const stop = w.lot(Math.max(0, w.island.lots.findIndex(l => l.id === 'pier-3'))).s - 2.2 + (g.together.second ? 2.4 : 0)
   g.push = { right: true }
-  await Promise.race([g.until(() => g.input.moved), g.wait(2.6)])
-  g.push = null
+  await Promise.race([g.until(() => g.input.moved || body.x > stop - 0.3), g.wait(8)])
+  g.push = g.input.moved ? null : {}
   if (!g.input.moved) g.hints.show('run', () => { const p = w.kid.group.position; return [p.x, p.y, p.z] }, ['←', '→', 'space'], '', true)
-  await g.until(() => g.input.moved)
-  g.hints.hide('run')
+  await g.until(() => g.input.moved); g.push = null
+  g.hints.hide('run'); g.together.burns = false // what was lit before our own first step belongs to somebody else's evening
 
   const end = w.island.lots.findIndex(l => l.id === 'pier-5'), tower = w.island.lots.findIndex(l => l.kind === 'house')
   await g.until(() => !!w.places[end]?.lift)

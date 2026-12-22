@@ -7,17 +7,20 @@ import { runDemo, runTask } from '../../src/engine/python/session'
 import type { Check, Task, TraceEvent } from '../../src/engine/types'
 
 // Python takes a moment to start, and some tests let a program run into its limits. A busy machine needs far longer.
-vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 400_000 })
 
 export async function start() {
-  const driver = install(await loadPyodide({
+  const machine = await loadPyodide({
     stdLibURL: fileURLToPath(new URL('../../public/assets/pyodide/python_stdlib.zip', import.meta.url)),
     env: { PYTHONHASHSEED: '0' },
     stdout: () => {},
     stderr: () => {},
-  }))
+  })
+  const driver = install(machine)
   return {
     driver,
+    /** Python itself, for tests that change something in it */
+    machine,
     /** Runs a task. The text of a program is the first thing one wants to read, so it comes first. */
     run: (code: string, task: Partial<Task> & { checks: Check[] }, files?: Record<string, string>) =>
       runTask(driver, { id: 'test', mode: task.checks.some(check => check.call) ? 'function' : 'stdout', ...task }, { code, files }, true),

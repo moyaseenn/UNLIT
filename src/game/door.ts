@@ -12,7 +12,7 @@ import { shapeOf } from '../world/shape'
 import { spots } from '../world/shot'
 import { both, sig } from './both'
 import type { Game } from './game'
-import { around, faceOf, faces, lamps, mouthOf, mouthOfGlim, names } from './mouth'
+import { around, ends, faceOf, faces, lamps, mouthOf, mouthOfGlim, names } from './mouth'
 import { hangSign } from './sign'
 
 const STEPS: readonly StepName[] = ['floor0', 'floor1', 'floor2', 'beacon']
@@ -36,9 +36,10 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
   stage.fit()
   // the page says how much room the sign needs, and the camera takes the rest (stage/plan.ts, world/shot.ts)
-  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.high } } }
+  const above = climb ? [] : ends(w, i, spots(climb, plan.flip).you[0])
+  const frame = (): void => { const p = stage.plan, b = stage.board(); w.frame = { names: above, w: p.w, h: p.h, x0: p.front.x0, x1: p.front.x1, floor: p.floor, text: { x0: b.x, y0: b.y, x1: b.x + b.wide, y1: b.y + b.high } } }
   stage.onPlan = frame; stage.expect(needOf(spec))
-  const board = w.answer(i, climb), down = hangSign(g, board)
+  const board = w.answer(i, climb), down = hangSign(g, board, i)
   w.quiet(i); w.go({ k: 'stage', lot: i, climb }, 1.05)
   sound.music('code', { lit: g.lit(), voices: g.voices() })
   const spot = l.s + spots(climb, plan.flip).you[0]
@@ -66,14 +67,15 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
         bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
       }
     },
-    names: () => names(w, i),
+    names: () => [i - 1, i, i + 1].flatMap(n => names(w, n)),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     sign: down => { w.haul(!down); return g.wait(0.72) },
     home: () => {
-      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
+      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true
+      w.raise = side === theirs && Math.abs(where.owner[0] - mine) < 1.3 ? 0 : 0.55 // (up on the roof the two stand so close that a lantern held up would hang right in front of that face)
       if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
       if (climb === 3 && !back && place.far) void g.wait(1.6).then(() => w.fleet?.say(place.far!)) // somebody far out has read it, and answers
       return g.wait(1.3)

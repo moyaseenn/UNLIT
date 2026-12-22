@@ -17,9 +17,11 @@ export function written(v: Json): string {
   return Array.isArray(v) ? `[${v.map(written).join(', ')}]` : `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${written(x)}`).join(', ')}}`
 }
 
+/** Too long for its place. A row is cut between two things and keeps its bracket: `["Bo", "Wen", …]`. */
 export const short = (r: string, max = 26): string => {
-  const s = shown(r)
-  return s.length > max ? `${s.slice(0, max - 1)}…` : s
+  const s = shown(r); if (s.length <= max) return s
+  const cut = /^[[({]/.test(s) ? s.slice(0, max - 2).lastIndexOf(', ') : -1, whole = cut > 0 && (s.slice(0, cut).split('"').length - 1) % 2 === 0
+  return whole ? `${s.slice(0, cut)}, …${s.at(-1)}` : `${s.slice(0, max - 1)}…`
 }
 
 /**

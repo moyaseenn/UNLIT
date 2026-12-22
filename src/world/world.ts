@@ -36,6 +36,7 @@ import { Gulls } from './birds'
 import type { Extra, Island } from './island'
 import { brought, Raiser } from './raise'
 import { geometry, solids, type Ready } from './ready'
+import type { Wall } from './life/moth/seats'
 import { under } from './roost'
 import type { Halo, Notes } from './kit'
 import { nameMesh, paintedNames } from './letters'
@@ -161,6 +162,8 @@ export class Lift {
   brace = 0
   /** somebody else decides: 'up', 'down', or nobody */
   order: 'up' | 'down' | 'stay' | null = null
+  /** The other one of us rides it alone, over there: so high above the ground are their boots, and so high is the platform here (game/together.ts) */
+  theirs: number | null = null
   private wait = 0
   private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
@@ -189,7 +192,10 @@ export class Lift {
     this.shone = light
     // down on the ground it carries everybody, like the street, and while it falls it takes along whoever stands on it
     this.ledge.lit = light || !!this.slips || this.y < lo + 0.01
-    if (this.slips) { this.fall(dt, this.slips); this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return }
+    if (this.slips || this.theirs !== null) {
+      if (this.slips) this.fall(dt, this.slips); else { const to = Math.max(lo, Math.min(hi, this.theirs!)); this.y += (to - this.y) * (1 - Math.exp(-14 * dt)); this.v = 0 }
+      this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return
+    }
     this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
     const go = !light ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
     const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))
@@ -484,7 +490,9 @@ export class World {
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
-  guest: { x: number; y: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  guest: { x: number; y: number; vx: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  /** a small paper that hangs in the picture for a few seconds while somebody writes (together.ts), on the page: nobody's words go there */
+  slip: { x0: number; y0: number; x1: number; y1: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }
@@ -560,6 +568,8 @@ export class World {
 
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** How deep in the street she is right now: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. The other laptop draws her there (game/friend.ts) */
+  get deep(): number { return this.lane }
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
   private between(x: number, y: number): boolean {
     const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
@@ -612,7 +622,7 @@ export class World {
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
-    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
+    this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, nook: this.nook(), lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
@@ -700,12 +710,16 @@ export class World {
   }
 
   /** What an owner does with themselves: shiver in the dark, call you over, watch you work, and get back to it once the light is on. */
-  /** Where whoever waits at this spot stands right now. Nobody stands in front of a face: if she stops that close they make a step of room, back or past her, as long as there's floor. Whoever only runs by leaves them where they are. */
+  /**
+   * Where whoever waits at this spot stands right now. Nobody stands in front of a face: if one of us stops that close they make a step of room, back or past her, as long as
+   * there's floor and the other one of us isn't there. Whoever only runs by leaves them where they are. The one from the other laptop counts like ours, or whoever makes room for
+   * her over there would stand in front of her here.
+   */
   room(s: number, y: number): number {
-    const b = this.body, d = b.x - s; if (Math.abs(d) >= ROOM || Math.abs(b.y - y) > 1 || Math.abs(b.vx) > 3) return s
-    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => !on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)
-    const away = d > 0 ? -1 : 1, back = b.x + away * ROOM, past = b.x - away * ROOM
-    return free(back) ? back : free(past) ? past : s
+    const b = this.body, g = this.guest, at = (q: { x: number; y: number; vx: number }, x: number): boolean => Math.abs(q.x - x) < ROOM - 1e-6 && Math.abs(q.y - y) <= 1 && Math.abs(q.vx) <= 3
+    const taken = (x: number): boolean => at(b, x) || (!!g && at(g, x)); if (!taken(s)) return s
+    const on = this.ground.ledges(s, 2).find(q => (q.lit || q.stone) && Math.abs(topAt(q, s) - y) < 0.4 && q.x0 < s && q.x1 > s), free = (x: number): boolean => (!on || (x > on.x0 + 0.3 && x < on.x1 - 0.3)) && !taken(x)
+    return (g ? [b, g] : [b]).flatMap(q => [q.x + ROOM, q.x - ROOM]).filter(free).sort((p, q) => Math.abs(p - s) - Math.abs(q - s) || q - p)[0] ?? s
   }
   private keeper(p: Place, level: number, dt: number): void {
     if ((this.alarms.get(p.i) ?? 0) > this.clock) { p.owner!.pose = 'startle'; return }
@@ -731,10 +745,18 @@ export class World {
     const p = this.kid.light, m = this.moths.nearest(p), s = this.shot; if (m && m.far < 0.5) return SEEN.set(m.moth.x, m.moth.y, m.moth.z)
     const o = s.k === 'stage' && !s.lens ? this.places[s.lot]?.owner : null; return o ? SEEN.copy(o.at).setY(o.at.y + o.tall * 0.9) : null
   }
+  /** The wall behind her while she writes: left of the board and over everybody's heads. There the small moths sit down (life/moth/seats.ts) */
+  private nook(): { id: string; wall: () => Wall } | null {
+    const s = this.shot, p = s.k === 'stage' && !s.lens ? this.places[s.lot] : null; if (s.k !== 'stage' || !p?.parts.length || p.thing) return null
+    return { id: `${this.island.id}/${s.lot}/${s.climb}`, wall: () => {
+      const l = this.lot(s.lot), { owner, you } = spots(s.climb, this.island.lots[s.lot]!.flip), [x, y, z] = this.out(l, 0, you[1], 0)
+      return { solid: p.parts.map(m => ({ p: m.geometry.getAttribute('position').array, i: m.geometry.index!.array })), at: { x, y, z }, right: { x: l.tx, y: 0, z: l.tz }, out: { x: -l.tz, y: 0, z: l.tx }, x0: owner[0] - 0.45, x1: you[0] + 0.5, y0: 1.5, y1: 3.1, z0: -0.7, z1: 0.75, best: 2.15, free: (at, up) => up > 2.15 || (up > 1.65 && at > owner[0] + 1.1) } // (what the owner says hangs beside or right over their head)
+    } }
+  }
   /** Where the small moths gather: at the flame. In the first picture they stay in the street, or they'd fly right in front of the name of the game. While somebody reads they stay behind her, close to the wall, or they'd fly right through the code. */
   private gather(dt: number): Vector3 {
     const s = this.shot, m = this.swarm
-    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.05, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
+    if (s.k === 'stage' && !s.lens) { const [x, y] = spots(s.climb, this.island.lots[s.lot]!.flip).you; P1.set(...this.out(this.lot(s.lot), x - 0.95, y + 2.35, 0.3)) } else if (this.hung) P1.copy(this.kid.group.position).setY(this.kid.group.position.y + 1); else P1.copy(this.glim.moths)
     return m.distanceToSquared(P1) > 400 ? m.copy(P1) : m.lerp(P1, s.k === 'stage' ? Math.min(1, dt * 2.5) : 1)
   }
   private readonly swarm = new Vector3()

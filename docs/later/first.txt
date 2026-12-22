@@ -1,0 +1,16 @@
+first, December 22, about 11:20 AM. My copy is live/first, my page is docs/research/real/first-minutes.md, the moths' page is docs/research/real/moth.md (number 9 there is new).
+
+In the real game: the opening from the title to the first door (gate, lift with the old man, last lamp, the fall, moths that fly home, the voice in the dark), the owner who climbs ahead, the thank-you and the next swinging lamp for houses 1 to 10, a saved game in the middle of a house, two at one door.
+
+In the piece "two of us" (see docs/TEAM.md whether it's in): one lift on both laptops, a free place for each on every floor, nobody walks to a place they can't reach, each small moth sits on a spot of its own while she writes, Glim says its name the first time it talks, N.'s first paper says who N. is.
+
+How to look at two without a second laptop: node .cache/pair.mjs <out> 1366 768 both|wait|alone|first (two real games side by side in one browser from the title on, the port is in PORT4). node .cache/seats.mjs <out> 1366 768 65-strings:1,65-names:2 (two at one board, and the moths behind them). Both scripts lie in docs/later/tools/first as well.
+
+What's left, the most important first:
+
+1. The opening when only one of the two goes to the lift. "wait": the second one looks around for ten seconds first, the platform has to wait and the old man says so. "alone": the second one never comes, after 30 seconds (a minute while they still run about) it goes with one, and both get the moths, the dark and the voice. The code is there, nobody has seen it as a film yet.
+2. When the other one has lit everything ahead of me (tools: .cache/two.mjs … ahead) my robot once stood 20 seconds without a key and never got to the next house. It kept walking against the end of a ledge, a person would have let go. Judge it again with a robot that lets go when no key shows.
+3. All ten houses once more from door to door with the new boards for the keys and the new bubbles: node .cache/next.mjs. Seen with them so far: houses 1, 2, 8 and 9.
+4. Somebody on the ferry should call when the last house of Saltwick is lit. Until then nothing calls there.
+5. The match that's struck has no sound of its own yet (docs/later/sound.txt).
+6. Right after Play the picture once stood still for 4 to 8 seconds on the full Mac. Seen once, never again.

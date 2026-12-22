@@ -230,7 +230,9 @@ void main() {
   float asleepNow = 1. - held;
   c = mix(c, vec3(.165, .180, .400), p.g * .55 * asleepNow * vT.z); // asleep, a line is lighter than what it lies on: that is all we see of things
   #ifdef WORDS
-    c = mix(c, mix(vec3(.43, .48, .74) * (.80 + .40 * p.r), vec3(.020, .022, .070), p.g), .82 * asleepNow); // asleep, the pale letters take what light the moon has: a shop's name is the first thing one can read, by night too
+    float quiet_ = abs(float(vZi) - uMine) < .5 ? 0. : uHush; // while somebody works on a sign the other houses' names are quiet: half a name behind the lanterns would only get in the way
+    c = mix(c, mix(vec3(.43, .48, .74) * (.80 + .40 * p.r), vec3(.020, .022, .070), p.g), .82 * asleepNow * (1. - quiet_)); // asleep, the pale letters take what light the moon has: a shop's name is the first thing one can read, by night too
+    c *= 1. - .62 * quiet_ * asleepNow; cover *= (1. - .55 * quiet_ * asleepNow) * (1. - dot(uGoneBy, step(abs(uGone - vec4(float(vZi))), vec4(.5)))); // (and half a name beside the sign isn't one: the whole of it goes)
   #endif
   // ---- an edge that holds you right now is worn pale by boots and hands: one line, but painted, wider here and thinner there, and no brighter than wood in the light of a lamp
   float carries = vHold;

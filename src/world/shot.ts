@@ -27,6 +27,8 @@ export interface Frame {
   x1: number
   /** their feet stand this high on the screen */
   floor: number
+  /** both ends of the words over the door, in the building's own metres: neither the sign nor the edge of the picture may cut one of them */
+  names?: readonly (readonly [V3, V3])[]
   /** the face of the sign */
   text: Box
 }
@@ -92,12 +94,22 @@ function eyeFor(p: V3, x: number, y: number, s: number, turn: number, w: number,
 
 /** The two of them and the lantern fill the part of the picture that the sign leaves. */
 export function close(climb: Climb, flip: number, f: Frame): Lens {
+  if (last?.f !== f || last.climb !== climb || last.flip !== flip) last = { f, climb, flip, lens: closest(climb, flip, f) } // (the same picture is asked for sixty times a second)
+  return last.lens
+}
+let last: { f: Frame; climb: Climb; flip: number; lens: Lens } | null = null
+function closest(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), turn = TURN.close
   // from his back to the far side of her lantern, as wide as it looks from here
   const wide = (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK + LANTERN + 0.1
-  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), spare = f.x1 - f.x0 - wide * s
-  // what is left over stays mostly behind them, so she and the sign belong together
-  return eyeFor(you, f.x1 - spare * 0.42 - LANTERN * Math.cos(turn) * s, f.floor, s, turn, f.w, f.h)
+  const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), names = f.names ?? []
+  // what is left over stays mostly behind them, so she and the sign belong together. Where a name wouldn't be in the picture from its first letter to its last they move a little to the side, and only then a little further away.
+  // A name that's too long for all of that keeps its end: people see from its beginning that it goes on
+  const at = (size: number, part: number): Lens => eyeFor(you, f.x1 - (f.x1 - f.x0 - wide * size) * part - LANTERN * Math.cos(turn) * size, f.floor, size, turn, f.w, f.h)
+  for (const all of [true, false]) for (let size = s; size > s * 0.84; size *= 0.98) for (const part of [0.42, 0.5, 0.34, 0.6, 0.25, 0.7, 0.15, 0.82, 0.95]) {
+    const lens = at(size, part); if (names.every(([a, b]) => lens.see(b).x <= f.x1 && (!all || lens.see(a).x >= f.x0))) return lens
+  }
+  return at(s, 0.42)
 }
 
 /** The whole answer, and the two of them beside it, with the same air on both sides. */
