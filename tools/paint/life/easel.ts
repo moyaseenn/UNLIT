@@ -38,8 +38,8 @@ export class Easel {
   private put(l: V2[], colour: string, alpha: number, blur: number, over = false): void { const c = colour === 'ink' ? this.black : this.paint; c.globalAlpha = alpha; c.filter = blur ? `blur(${blur * this.p.k}px)` : 'none'; c.fillStyle = colour === 'ink' ? '#000' : colour; this.path(c, l); c.fill(); c.filter = 'none'; c.globalAlpha = 1
     if (over) { this.black.globalCompositeOperation = 'destination-out'; this.path(this.black, l); this.black.fill(); this.black.globalCompositeOperation = 'source-over' } }
 
-  /** an area filled with one colour ('ink' = the black sheet). round: a soft outline through the points, otherwise cut straight like with scissors */
-  area(points: V2[], colour: string, o: { alpha?: number; blur?: number; round?: boolean } = {}): void { this.put(o.round === false ? points : round(points, 10, true), colour, o.alpha ?? 1, o.blur ?? 0) }
+  /** an area filled with one colour ('ink' = the black sheet). round: a soft outline through the points, otherwise cut straight like with scissors. over: it also covers the ink that is already there */
+  area(points: V2[], colour: string, o: { alpha?: number; blur?: number; round?: boolean; over?: boolean } = {}): void { this.put(o.round === false ? points : round(points, 10, true), colour, o.alpha ?? 1, o.blur ?? 0, o.over) }
   /** a round dab. over: it also covers the ink that is already there, like white from a tube */
   spot(at: V2, r: V2, colour: string, o: { alpha?: number; blur?: number; turn?: number; over?: boolean } = {}): void { const a = ((o.turn ?? 0) * Math.PI) / 180; this.put(Array.from({ length: 40 }, (_, i) => { const t = (i / 40) * Math.PI * 2, x = Math.cos(t) * r[0], y = Math.sin(t) * r[1]; return [at[0] + x * Math.cos(a) - y * Math.sin(a), at[1] + x * Math.sin(a) + y * Math.cos(a)] as V2 }), colour, o.alpha ?? 1, o.blur ?? 0, o.over) }
   /** One stroke. Its width swells and shrinks as the hand presses, its edges are never quite even. */
