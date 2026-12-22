@@ -10,10 +10,12 @@ import type { Spot } from './room'
 export type Voice = 'owner' | 'glim' | 'moth' | 'none'
 const INK = '#120a2a'
 /** the paint, a lighter and two darker strokes of it, and its shade */
-const PAINT: Record<'owner' | 'glim' | 'moth', { base: string; strokes: string[]; shade: string }> = {
+const PAINT: Record<'owner' | 'glim' | 'moth' | 'wood' | 'dark', { base: string; strokes: string[]; shade: string }> = {
   owner: { base: '#fbecca', strokes: ['#fff9e8', '#f4dcae', '#fff3d6', '#edcf9b'], shade: '#b9793c' },
   glim: { base: '#ffd470', strokes: ['#ffe9a6', '#f8bd4e', '#ffde88', '#f1a93c'], shade: '#c4591c' },
   moth: { base: '#d6cefc', strokes: ['#ece8ff', '#bfb2f2', '#ded7ff', '#a99be6'], shade: '#4b3c9a' },
+  wood: { base: '#a8693a', strokes: ['#c08048', '#8b5230', '#b3733f', '#7a4527'], shade: '#4a2716' },
+  dark: { base: '#4a3b4c', strokes: ['#574658', '#3b2f42', '#514053', '#332839'], shade: '#1d1430' },
 }
 const WIDE = 900, HIGH = 320
 
@@ -40,7 +42,7 @@ function sheetOf(voice: keyof typeof PAINT, seed: number): string {
 }
 let defs: SVGSVGElement | null = null
 /** Painted once, then every balloon and every slip is cut out of it. */
-export function paintOf(voice: Voice): string {
+export function paintOf(voice: Voice | 'wood' | 'dark'): string {
   const v = voice === 'none' ? 'owner' : voice
   if (!defs) {
     defs = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); defs.setAttribute('aria-hidden', 'true'); defs.style.cssText = 'position:absolute;width:0;height:0;pointer-events:none'

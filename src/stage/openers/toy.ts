@@ -39,7 +39,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     if (repo) s.album!.draw(repo, true)
     const out = run.error ? '' : s.album ? onWall(moments.at(-1)?.screen ?? '') : run.out.trimEnd()
     host.board.got(out ? shapeOf(out, true) : null)
-    if (run.error) s.glim('I cannot read that. Turn it on.', 'down')
+    if (run.error) s.glim('I cannot read that. Turn it on.')
     if (mine === asked && !run.error && out === o.goal.trimEnd()) done()
   }
   const turn = (d: number): void => {
@@ -47,7 +47,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
     if (next === at[on]) return
     at[on] = next
     host.sound('dial', next)
-    if (++turns === 1) s.glim(o.ask, 'down')
+    if (++turns === 1) s.glim(o.ask)
     void show()
   }
   const step = (d: number): void => {
@@ -88,7 +88,7 @@ export async function toy(s: Scene, o: Extract<Opener, { kind: 'toy' }>): Promis
   ])
   // Git's answers have very different sizes, so there is no outline to lay them on.
   if (!s.album) host.board.want(shapeOf(o.goal, true))
-  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '), 'down')
+  s.glim([spec.tell[0], o.ask].filter(Boolean).join(' '))
   try {
     await show()
     await s.until(won)

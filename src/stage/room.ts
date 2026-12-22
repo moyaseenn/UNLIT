@@ -33,15 +33,26 @@ const over = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x1, b.x1) - Ma
 const grown = (r: Rect, by: number): Rect => ({ x0: r.x0 - by, y0: r.y0 - by, x1: r.x1 + by, y1: r.y1 + by })
 const inside = (p: Spot, r: Rect): boolean => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1
 
-/** From where to where the tail goes: out of the balloon's edge, towards the mouth, and it stops before it touches it. */
-export function tail(b: Rect, mouth: Spot, longest: number, gap: number): { from: Spot; to: Spot } {
+/** How far along the way from a to b the box begins, 1 when it's never met. */
+function meets(a: Spot, b: Spot, r: Rect): number {
+  let t0 = 0, t1 = 1
+  for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.x0, r.x1], [a.y, b.y - a.y, r.y0, r.y1]] as const) {
+    if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return 1; continue }
+    const u = (lo - p) / d, v = (hi - p) / d
+    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v))
+  }
+  return t0 <= t1 ? t0 : 1
+}
+
+/** From where to where the tail goes: out of the balloon's edge, towards the mouth, and it stops before it touches the face. */
+export function tail(b: Rect, mouth: Spot, longest: number, gap: number, face?: Rect): { from: Spot; to: Spot } {
   const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, w = b.x1 - b.x0, h = b.y1 - b.y0
   // It leaves the long side as near to the mouth as it can without sitting on a corner.
   const above = mouth.y < b.y0, under = mouth.y > b.y1
   const from = above || under
     ? { x: Math.max(b.x0 + w * 0.2, Math.min(b.x1 - w * 0.2, mouth.x + (cx - mouth.x) * 0.25)), y: above ? b.y0 : b.y1 }
     : { x: mouth.x < cx ? b.x0 : b.x1, y: Math.max(b.y0 + h * 0.3, Math.min(b.y1 - h * 0.3, mouth.y + (cy - mouth.y) * 0.4)) }
-  const dx = mouth.x - from.x, dy = mouth.y - from.y, far = Math.hypot(dx, dy) || 1, long = Math.max(0, Math.min(longest, far - gap))
+  const dx = mouth.x - from.x, dy = mouth.y - from.y, far = Math.hypot(dx, dy) || 1, long = Math.max(0, Math.min(longest, far * (face ? meets(from, mouth, face) : 1) - gap))
   return { from, to: { x: from.x + (dx / far) * long, y: from.y + (dy / far) * long } }
 }
 

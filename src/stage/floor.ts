@@ -102,14 +102,6 @@ export class Floor extends Desk {
     }
   }
 
-  private hung = false
-  /** The sign comes down with its first program on it. After that it hangs there. */
-  private async hang(): Promise<void> {
-    if (this.hung) return
-    this.hung = true
-    await this.s.until(this.s.host.sign?.(true) ?? Promise.resolve())
-  }
-
   private async open(): Promise<boolean> {
     const { s } = this
     const { stage, spec, host } = s
@@ -123,12 +115,12 @@ export class Floor extends Desk {
     stage.picture.set(spec.openPicture)
     e.write(codeOf(o))
     stage.code.classList.add('fixed')
-    await this.hang()
+    await s.lower()
     await this.unfold(spec.folder)
     await s.arrive()
     const well = await playOpener(s, o)
     // The other games have said why themselves, and waited for you there.
-    if (spec.tell[1]) s.glim(spec.tell[1], 'down')
+    if (spec.tell[1]) s.glim(spec.tell[1])
     if (spec.tell[1] || !('why' in o)) await s.stay()
     host.board.got(null)
     stage.glim.hide()
@@ -173,16 +165,23 @@ export class Floor extends Desk {
       if (!this.busy) this.look(i)
     }
     stage.onScrap = () => this.help()
-    stage.order(spec.job)
-    s.lanterns(0)
-    await this.hang()
+    // Without a small game before it, Glim says the one new thing first. Then the paper with the job comes down, and it's your turn.
+    const first = spec.opener ? undefined : spec.tell[0]
+    if (!first) { stage.order(spec.job); s.lanterns(0) }
+    await s.lower()
     await this.unfold(spec.task.exercise)
     await s.arrive()
+    if (first) {
+      s.glim(first)
+      await s.stay()
+      stage.glim.hide()
+      stage.order(spec.job)
+      s.lanterns(0)
+    }
     this.busy = false
     // The first two nights take turns until the first key, so it shows what moves and what stays.
     if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
     if (!well && spec.scrap) this.help()
-    if (!spec.opener && spec.tell[0]) s.glim(spec.tell[0], 'down')
     e.focus(!spec.holes)
     e.settle()
     this.prompts()
@@ -273,7 +272,7 @@ export class Floor extends Desk {
     const n = spec.task.checks.length
     clearInterval(this.flip)
     if (!code.trim() || (spec.holes && e.gap)) {
-      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.', 'down')
+      s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.')
       stage.flame.mood = 'flat'
       return false
     }
@@ -372,7 +371,7 @@ export class Floor extends Desk {
     stage.slipAway(false)
     if (bad instanceof Stopped) stage.machine(`${ran.error!.kind}: ${ran.error!.message}`)
     stage.flame.mood = 'wide'
-    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says, 'down')
+    s.glim(bad instanceof Stopped ? 'I stopped on this night. It never came up before.' : bad.says)
     return false
   }
 
@@ -396,7 +395,7 @@ export class Floor extends Desk {
       stage.nights.set(0)
       const lamp = host.lamp()
       void stage.flame.go(lamp.x, lamp.y, 420).then(() => stage.flame.show(false))
-      await this.s.until(host.home())
+      await this.s.home()
     }
     stage.listening = true
     this.s.owner(spec.done)

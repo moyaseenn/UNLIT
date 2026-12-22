@@ -4,11 +4,15 @@ import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
 import { Floor, type Host, type Outcome } from '../stage/floor'
 import { needOf } from '../stage/openers'
+import type { Rect } from '../stage/plan'
 import { specOf, type StepName } from '../stage/spec'
 import type { Answer } from '../world/answers'
 import { BEACON, boardOf, type Climb } from '../world/lot'
+import type { V3 } from '../world/pen'
+import type { Folk } from '../world/people'
 import { shapeOf } from '../world/shape'
 import { spots } from '../world/shot'
+import type { World } from '../world/world'
 import type { Game } from './game'
 import { hangSign } from './sign'
 
@@ -48,7 +52,14 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   const host: Host = {
     board, engine, notes: sound.notes,
     sound: (name, n) => sound.stage(name, n),
-    owner: () => w.project([owner.at.x, owner.at.y + owner.tall + 0.1, owner.at.z]),
+    owner: () => { const R = owner.shape.head, a = owner.yaw + turnTo(owner); return w.project([owner.at.x + Math.sin(a) * R * 0.95, owner.at.y + owner.tall - R * 1.42, owner.at.z + Math.cos(a) * R * 0.95]) },
+    people: () => {
+      const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, b = w.kid.lamp
+      return {
+        owner: { face: around(w, [o.x, y, o.z], R * 1.2, R * 1.35, R * 1.05) }, you: around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2), lamp: around(w, [b[3], b[7], b[11]], 0.2, 0.06, 0.64),
+        bodies: [around(w, [o.x, y, o.z], 0.36, 0, y - o.y), around(w, [k.x, k.y + 1.1, k.z], 0.36, 0, 1.1)],
+      }
+    },
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
     keep: (id, code) => { last = code; g.book.keep(id, code) },
@@ -93,4 +104,16 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   } else board.want(null)
   w.settle(); w.go({ k: 'walk' }, 1.15); g.mood()
   return how
+}
+
+/** A box on the page round a place in the world: so far to both sides, up and down, in metres. */
+function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
+  const at = w.project([x, y, z]), m = at.y - w.project([x, y + 1, z]).y
+  return { x0: at.x - side * m, y0: at.y - up * m, x1: at.x + side * m, y1: at.y + down * m }
+}
+/** How far they have turned their head towards what they look at (people.ts turns it the same way). */
+function turnTo(o: Folk): number {
+  if (!o.look) return 0
+  const a = Math.atan2(o.look.x - o.at.x, o.look.z - o.at.z) - o.yaw
+  return Math.max(-1, Math.min(1, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.72
 }
