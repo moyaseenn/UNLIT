@@ -8,7 +8,7 @@ import { paintHand } from './hand'
 
 export interface TownPaint { face: FaceInk; /** the hat's or the scarf's cloth and what trims it, as paint */ hat: string; trim: string; /** 0 a kid .. 1 very old */ old: number }
 /** skins as they look in the light of a lamp: plain, light, red, deep */
-const SKINS: Record<string, [string, string, string, string]> = { skin: ['#f0b78a', '#fbd3a8', '#dd7f64', '#c07658'], skinMid: ['#d39664', '#eab484', '#c06247', '#9c5b3f'], skinDark: ['#a96a43', '#c98d5f', '#9a4a36', '#754029'], skinDeep: ['#82503a', '#a06c4c', '#84392f', '#532f25'] }
+const SKINS: Record<string, [string, string, string, string]> = { skin: ['#f0b78a', '#fbd3a8', '#dd7f64', '#c07658'], skinMid: ['#d39664', '#eab484', '#c06247', '#9c5b3f'], skinDark: ['#b0714a', '#d09566', '#9f4d38', '#7a442c'], skinDeep: ['#8f5b42', '#b27c58', '#8f4033', '#5a3428'] }
 /** hair: plain, light, and the ink that lies between the strands */
 const HAIRS: Record<string, [string, string]> = { hair: ['#41302f', '#6d5148'], wood: ['#7a4a30', '#b0744a'], redDark: ['#b04f29', '#e58a45'], cloth: ['#cdbb9c', '#f1e4c8'], mustard: ['#d29a45', '#f3cb7c'], white: ['#ddd3c2', '#fbf4e2'], iron: ['#8f8a86', '#bfb8ae'] }
 export function townPaint(q: Features, c: { skin: string; hair: string }, hat: string, trim: string): TownPaint {

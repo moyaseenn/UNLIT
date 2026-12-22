@@ -64,7 +64,7 @@ if (what === 'town') {
 // ---- every sheet of the town as a picture, for tools/paint/town.mjs: colour above, ink below
 if (what === 'sheets') {
   const { CAST } = await import('./cast'), { paintTown, townPaint } = await import('../tools/paint/life/town'), { featuresOf, OWN } = await import('../src/world/life/town/looks')
-  Object.assign(window, { names: CAST.map(p => p.name), sheet: async (name: string): Promise<string> => {
+  Object.assign(window, { names: CAST.map(p => p.name), list: CAST.map(p => [p.name, p.look.build, p.look.head, p.look.extra ?? '', p.seed, p.colours.skin]), sheet: async (name: string): Promise<string> => {
     const p = CAST.find(x => x.name === name)!, looks = { ...featuresOf(p.look, p.seed), ...OWN[name] }, e = paintTown(looks, townPaint(looks, p.colours, p.hat, p.trim)), { data, width, height } = e.texture().image as unknown as { data: Uint8Array; width: number; height: number }, n = width * height * 4, all = new ImageData(width, height * 2)
     for (let i = 0; i < n; i += 4) { all.data[i] = data[i]!; all.data[i + 1] = data[i + 1]!; all.data[i + 2] = data[i + 2]!; all.data[n + i] = all.data[n + i + 1] = all.data[n + i + 2] = data[i + 3]!; all.data[i + 3] = all.data[n + i + 3] = 255 }
     const c = new OffscreenCanvas(width, height * 2); c.getContext('2d')!.putImageData(all, 0, 0); const b = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer()); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(t)
