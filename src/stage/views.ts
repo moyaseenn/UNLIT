@@ -503,7 +503,8 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
   const says = (c: Call): string => {
     const up = known.get(c.up)
     const own = c.args.filter(([n, v]) => n !== 'self' && !(v.id !== undefined && up?.args.some(([m, w]) => m === n && w.id === v.id)))
-    return own.map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
+    const plain = own.filter(([, v]) => !(v.xs ?? v.kv))
+    return (plain.length ? plain : own).map(([, v]) => shown(v.r)).join(', ').replace(/^(.{11}).{2,}$/, '$1…')
   }
   const all = mine.map(c => ({ c, s: says(c), kids: [] as number[], x: 0, y: 0 }))
   const by = new Map(all.map(a => [a.c.k, a]))
@@ -511,10 +512,23 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
   const w = Math.max(38, ...all.map(a => wide(a.s, 12.5) + 16))
   const dx = w + 34
   const line = all.every(a => a.kids.length < 2)
+  // Calls that split up grow to the side or hang down, whichever leaves the houses bigger on a cloth that is wider than it is high.
+  const size = (a: (typeof all)[number]): { deep: number; ends: number } => {
+    const kids = a.kids.map(k => size(by.get(k)!))
+    return { deep: 1 + Math.max(0, ...kids.map(k => k.deep)), ends: kids.reduce((n, k) => n + k.ends, 0) || 1 }
+  }
+  const all0 = roots.map(size), deepest = Math.max(1, ...all0.map(r => r.deep)), ends = all0.reduce((n, r) => n + r.ends, 0)
+  const down = !line && Math.min(1.75 / (ends * (w + 14)), 1 / (deepest * 62 + 20)) > Math.min(1.75 / (deepest * dx), 1 / (ends * 45 + 20))
   let rowAt = 0
   const place = (a: (typeof all)[number], deep: number): void => {
-    a.x = deep * dx + w / 2 + 6
     const kids = a.kids.map(k => by.get(k)!)
+    if (down) {
+      kids.forEach(k => place(k, deep + 1))
+      a.x = kids.length ? (kids[0]!.x + kids[kids.length - 1]!.x) / 2 : rowAt++ * (w + 14) + w / 2 + 12
+      a.y = 40 + deep * 62
+      return
+    }
+    a.x = deep * dx + w / 2 + 6
     if (!kids.length) a.y = line ? 44 + deep * 9 : 40 + rowAt++ * 45
     else {
       kids.forEach(k => place(k, deep + 1))
@@ -540,6 +554,11 @@ function calls(s: Seen, d: Extract<Picture, { as: 'calls' }>): View {
       continue
     }
     const [from, to] = [`c${up.c.k}`, `c${a.c.k}`]
+    if (down) {
+      lines.push({ k: `way ${to}`, cls: a.c.open ? 'rope lit' : 'rope', d: at => { const p = at(from), q = at(to); return `M${f(p.x)} ${f(p.y + 12)}C${f(p.x)} ${f(p.y + 26)} ${f(q.x)} ${f(q.y - 40)} ${f(q.x)} ${f(q.y - 24)}` } })
+      if (a.c.value && a.c.value.t !== 'none') things.push({ k: `v${a.c.k}`, x: a.x + (up.x - a.x) * 0.16, y: a.y - 33, z: 5, from: { x: a.x, y: a.y }, html: `<g transform="scale(.82)">${lamp(label(a.c.value, 7)).html}</g>` })
+      continue
+    }
     lines.push({ k: `way ${to}`, cls: a.c.open ? 'rope lit' : 'rope', d: at => { const p = at(from), q = at(to); return `M${f(p.x + w / 2)} ${f(p.y + 4)}C${f(p.x + w / 2 + 14)} ${f(p.y + 4)} ${f(q.x - w / 2 - 14)} ${f(q.y + 4)} ${f(q.x - w / 2)} ${f(q.y + 4)}` } })
     if (a.c.value && a.c.value.t !== 'none') things.push({ k: `v${a.c.k}`, x: a.x - w / 2 - 17, y: a.y + 4 + (line ? 0 : (up.y - a.y) * 0.3), z: 5, from: { x: a.x, y: a.y }, html: `<g transform="scale(.82)">${lamp(label(a.c.value, 7)).html}</g>` })
   }
