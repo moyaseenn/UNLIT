@@ -260,7 +260,7 @@ export interface Asked {
   /** for the board, `fare(6, 3)` or `self == other` */
   text: string
   /** names of the night that were handed over, and hang under the program's own names now */
-  handed: string[]
+  used: string[]
 }
 
 /** What the machine really calls when somebody writes `a == b`, `len(a)` or `x in a`, and in which order the two sides go in. */
@@ -297,7 +297,7 @@ export function askedOf(call: string | undefined, lang: Lang = 'python', code = 
       const args = (turned ? sides.reverse() : sides) as Val[]
       const [a = '', b = ''] = names
       const told = fn === '__contains__' ? `${b} in ${a}` : args.length === 2 ? text.replace(m[1]!, a).replace(m[2]!, b) : text.replace(m[1]!, a)
-      return { fn, args, names, text: told, handed: [] }
+      return { fn, args, names, text: told, used: [] }
     }
   }
   let m = CALL.exec(text)
@@ -306,8 +306,8 @@ export function askedOf(call: string | undefined, lang: Lang = 'python', code = 
   if (!m) return null
   const inside = literal(`[${m[2]}]`, known)
   const own = namesOf(code, m[1]!)
-  const handed = [...givenNames({ setup }, lang).keys()].filter(n => m[2]!.split(',').some(p => p.trim() === n))
-  return { fn: m[1]!, args: inside?.xs && inside.n === inside.xs.length ? inside.xs : null, names: own.length ? own : namesOf(setup, m[1]!), text: m[0], handed }
+  const used = [...givenNames({ setup }, lang).keys()].filter(n => m[2]!.split(',').some(p => p.trim() === n))
+  return { fn: m[1]!, args: inside?.xs && inside.n === inside.xs.length ? inside.xs : null, names: own.length ? own : namesOf(setup, m[1]!), text: m[0], used }
 }
 
 /** The names a function gives to what it is asked with, from its first line. In Java each one has its kind in front. */
