@@ -36,9 +36,16 @@ const finished = (code: string): boolean => {
   const row = (code.trimEnd().split('\n').at(-1) ?? '').replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
   return /\w\(.*\)\s*$|=\s*\S/.test(row) && !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
 }
+/** Is everything closed again that this line opens? */
+const closed = (line: string): boolean => {
+  const row = line.replace(/\\./g, '').replace(/"[^"]*"|'[^']*'/g, 'x'), count = (all: RegExp): number => row.match(all)?.length ?? 0
+  return !/["']/.test(row) && count(/[([{]/g) === count(/[)\]}]/g)
+}
 const oneLine = (code: string): boolean => !code.includes('\n')
 /** The owner may thank you for one night's words ("Cloud Bay. How pretty that sounds.", "That last one. Say it again."). Then that's the night the house shows, and else it's the first one. */
-const about = (spec: Spec): number => /\blast one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
+const about = (spec: Spec): number => /\bthat last one\b/i.test(spec.done) ? spec.task.checks.length - 1 : Math.max(0, spec.task.checks.findIndex(c => typeof c.want === 'string' && c.want.split('\n').some(l => l.length > 3 && spec.done.includes(l))))
+/** So long one of n nights is there to be read, in ms. Few of them get more than a second each, and many together never take much longer than those. */
+const each = (n: number): number => Math.max(450, Math.min(1300, 8000 / n))
 
 export class Floor extends Desk {
   protected s: Scene
@@ -147,8 +154,8 @@ export class Floor extends Desk {
     await s.arrive()
     const well = await playOpener(s, o)
     if (o.kind !== 'toy' && !s.album && forks(e.code)) await this.dark(e.code)
-    // The other games have said why themselves, and waited for you there.
-    if (spec.tell[1]) s.glim(spec.tell[1])
+    // The other games have said why themselves, and waited for you there. It talks from beside the code, where the question hung too: below the sign its words would hang on the letters they are about.
+    if (spec.tell[1]) { await s.back(); s.glim(spec.tell[1]) }
     if (spec.tell[1] || !('why' in o)) await s.stay()
     host.board.solid(false)
     host.board.want(null) // and with it goes what was said
@@ -245,12 +252,32 @@ export class Floor extends Desk {
     const { s } = this, { stage, host } = s, lines = code.trimEnd().split('\n').length
     clearTimeout(this.soon)
     if (this.hint) { this.hint = false; stage.glim.hide() }
+    const out = this.outer(code)
+    if (out !== null && !stage.glim.up) {
+      this.soon = window.setTimeout(() => {
+        if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.('edge')) return
+        this.hint = true
+        s.glim(`\`Backspace\` takes this line ${out ? 'one step back out' : 'back to the edge'}.`)
+      }, 1100)
+      return
+    }
     if (!this.many || !finished(code)) return
+    // whoever has fewer lines than it takes is only thinking, and hears it much later
+    const all = lines >= Math.min(...s.spec.answers.map(a => a.trimEnd().split('\n').length))
     this.soon = window.setTimeout(() => {
       if (s.signal.aborted || this.busy || this.last || stage.glim.up || stage.editor.code !== code || !host.once?.(lines > 1 ? 'light' : 'enter')) return
       this.hint = true
       s.glim(lines > 1 ? `Is it all there? Then hold \`${runKey().split('+')[0]}\` and press \`Enter\`.` : '`Enter` makes a new line.')
-    }, lines > 1 ? 1700 : 600)
+    }, lines === 1 ? 600 : all ? 1700 : 14000)
+  }
+
+  /** An empty line stands further in than the next one in the answer: how far in that one belongs. Null when there is nothing to say about it. */
+  private outer(code: string): number | null {
+    const { spec, stage } = this.s; if (spec.lang !== 'python' || spec.holes) return null
+    const rows = code.split('\n'), k = code.slice(0, stage.editor.view.state.selection.main.head).split('\n').length - 1, here = rows[k] ?? '', above = rows[k - 1] ?? ''
+    if (here.trim() || here.length < 4 || !above.trim() || /:\s*$/.test(above)) return null
+    const to = spec.answers[0]!.split('\n').filter(l => l.trim())[rows.slice(0, k).filter(l => l.trim()).length]?.search(/\S/) ?? here.length
+    return to < here.length ? to : null
   }
 
   /** What the corner says Enter does: true while it goes to another gap. */
@@ -265,8 +292,14 @@ export class Floor extends Desk {
     this.corner()
     this.enters(code)
     stage.regrow()
-    // What Glim said about the last run stays up while you act on it.
+    // What Glim said about the last run stays up while you act on it. Only when it was about a line that couldn't work, and that line is another one now, it's no longer true: then it goes.
     if (stage.glim.up) s.glimAgain()
+    clearTimeout(this.eased)
+    const { fault } = this, line = fault && stage.editor.lineText(fault.line)
+    if (fault && stage.glim.up && line !== fault.text && closed(line!)) this.eased = window.setTimeout(() => {
+      if (s.signal.aborted || this.busy || this.fault !== fault || stage.editor.code !== code) return
+      this.fault = null; this.said = null; stage.glim.hide(); stage.flame.mood = 'calm'; this.prompts()
+    }, 900)
     if (spec.any) host.board.want(s.goal(0))
     if (!this.last) return
     this.last = null
@@ -278,6 +311,10 @@ export class Floor extends Desk {
     stage.slipAway(false)
     s.lanterns(Math.min(s.night, 1, spec.task.checks.length - 1))
   }
+
+  /** the line that couldn't work in the last run, as it was then */
+  private fault: { line: number; text: string } | null = null
+  private eased = 0
 
   /** Look at one night: its lanterns, its goal, and what your program last said there. */
   protected look(i: number): void {
@@ -401,7 +438,7 @@ export class Floor extends Desk {
         return false
       }
       // The nights before the one worth watching go by quickly.
-      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.max(450, Math.min(900, 3000 / f)))
+      if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
       perf.load(moments, new Set(stage.wire.names))
       const first = this.tries === 1
@@ -409,7 +446,7 @@ export class Floor extends Desk {
       s.here()
       await this.answer(report, f)
       // Git runs once for all of its windows, so the ones that are right light up after it.
-      if (!ok && s.album) for (let i = 0; i < f; i++) await this.pass(report, i, 230)
+      if (!ok && s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(420, each(n)))
       if (!ok) {
         await s.rest(260)
         if (!report.rule) stage.nights.put(f, 'fail')
@@ -420,10 +457,10 @@ export class Floor extends Desk {
         return false
       }
       // The one that has just been played first, it hangs there already. The house is going to say the last one.
-      const last = about(spec), each = Math.max(450, Math.min(1300, 8000 / n))
+      const last = about(spec)
       await this.pass(report, f, 0)
-      for (let i = 0; i < n; i++) if (i !== f && i !== last) await this.pass(report, i, each)
-      if (last !== f) await this.pass(report, last, each)
+      for (let i = 0; i < n; i++) if (i !== f && i !== last) await this.pass(report, i, each(n))
+      if (last !== f) await this.pass(report, last, each(n))
       await this.light(report)
       return true
     } finally {
@@ -571,6 +608,8 @@ export class Floor extends Desk {
       const row = diff.findIndex(r => r.some(x => x !== 'same'))
       if (row >= 0) host.board.moth({ row, col: diff[row]!.findIndex(x => x !== 'same') })
     }
-    await this.sit(said, report.error ?? (night === null ? undefined : report.checks[night]?.error))
+    const error = report.error ?? (night === null ? undefined : report.checks[night]?.error)
+    this.fault = said.line && !said.file ? { line: said.line, text: s.stage.editor.lineText(said.line) } : null
+    await this.sit(said, error)
   }
 }

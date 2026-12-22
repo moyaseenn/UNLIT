@@ -11,7 +11,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type Perspective
 import { PAPER } from '../render/ink'
 import { PAINT } from '../render/paint/names'
 import type { Rect } from '../stage/plan'
-import { along, OUT, type Side, type Spot, type Tongue } from '../stage/room'
+import { along, OUT, type Side, type Tongue } from '../stage/room'
 import { Pen, rng, Sink } from './pen'
 import { LIT } from './prop'
 import type { World } from './world'
@@ -20,16 +20,16 @@ import type { World } from './world'
 const DOTS = 62
 /** Metres in front of the lens. Nothing else in the picture is as near, and the pen knows that (render/paint/ink.ts). */
 const HELD = 2.3
-/** ... and where the tongue passes behind something that hangs from the sign: behind that, and still in front of every house */
-const BACK = 4.2
 const THICK = 0.03, ROLL = 0.15
 /** The pen draws a line where two numbers meet, and there are only 255 of them. Nothing else in town has this one, so the paper has its outline on whatever it lies. (3 is the sea, the houses begin at 6.) */
 const OWN = 5
 /** rows of the tongue from its tip to where it lies on the sheet, and corners across */
-const TN = 33, TM = 4
+const TN = 17, TM = 4
+/** and so many steps along it, to find out what hides it */
+const WAY = 48
 
-/** How it lies in this picture. x, y: its upper left corner on the page. grow: 0 it's still in the mouth, 1 it's as big as it gets. open: how far it is unrolled, 0 to 1. foot: half as wide as the tongue is where it leaves the paper, in dots. */
-export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; /** the tongue passes behind these boards, or their names would be under it */ behind?: readonly Rect[] }
+/** How it lies in this picture. x, y: its upper left corner on the page. grow: 0 it's still in the mouth, 1 it's as big as it gets. open: how far it is unrolled, 0 to 1. behind: a box on the page with something in it that hangs in front of the tongue. foot: half as wide as the tongue is where it leaves the paper, in dots. */
+export interface Lie { x: number; y: number; t: Tongue; grow: number; open: number; foot: number; behind?: Rect | null }
 export interface Corner { x: number; y: number; s: number; off: number; nx: number; ny: number; nz: number; z: number; gx: number; gy: number }
 /** A sheet of the town's paper. flat: every corner of it, lying flat, from its middle. idx: which three make a face. uv: its place in the paint. lift: it isn't quite flat, it was folded once, one corner has curled up, and it bends a little. */
 export interface Cut { flat: Corner[]; idx: number[]; uv: number[]; lift: (x: number, y: number) => number }
@@ -110,25 +110,22 @@ export class Scrap {
     const c = cutPaper(this.w, this.h, side, seed), f = (this.flat = c.flat), { idx, uv } = c; this.lift = c.lift
     // the tongue is laid anew for every picture (lay), here it only gets its corners
     const first = f.length
-    for (let i = 0; i < 2 * TN * (TM + 1); i++) uv.push(0, 0)
-    for (const back of [0, 1]) for (let i = 0; i + 1 < TN; i++) for (let j = 0; j < TM; j++) { const a = first + (back * TN + i) * (TM + 1) + j, b = a + 1, c = a + TM + 2, d = a + TM + 1; if (back) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c) }
+    for (let i = 0; i < 4 * TN * (TM + 1); i++) uv.push(0, 0)
+    for (const part of [0, 1, 2, 3]) for (let i = 0; i + 1 < TN; i++) for (let j = 0; j < TM; j++) { const a = first + (part * TN + i) * (TM + 1) + j, b = a + 1, c = a + TM + 2, d = a + TM + 1; if (part % 2) idx.push(a, b, c, a, c, d); else idx.push(a, c, b, a, d, c) }
     this.mesh.geometry.dispose(); this.mesh.geometry = dressed(uv, idx, seed)
   }
 
   /** Lay it like this, for one picture. */
   lay(o: Lie): void {
-    const { t, grow, behind = [] } = o, key = [o.x, o.y, t.tip.x, t.tip.y, t.root.x, t.root.y, grow * 200, o.open * 400, ...behind.flatMap(b => [b.x0, b.y0, b.y1])].map(v => v.toFixed(1)).join(); this.mesh.visible = grow > 0.02
+    const { t, grow } = o, key = [o.x, o.y, t.tip.x, t.tip.y, t.root.x, t.root.y, grow * 200, o.open * 400, ...(o.behind ? [o.behind.x0, o.behind.y0, o.behind.x1, o.behind.y1] : [])].map(v => v.toFixed(1)).join(); this.mesh.visible = grow > 0.02
     this.box = this.mesh.visible ? { x0: Math.min(o.x, t.tip.x), y0: Math.min(o.y, t.tip.y), x1: Math.max(o.x + this.w * DOTS, t.tip.x), y1: Math.max(o.y + this.h * DOTS, t.tip.y) } : null
     if (key === this.last || !this.mesh.visible) return
     this.last = key
     const at = this.mesh.geometry.attributes, P = at.position!.array as Float32Array, N = at.normal!.array as Int8Array, U = at.aUV!.array as Float32Array, wide = innerWidth / 2, high = innerHeight / 2
     // in its own metres: the tip, the middle of the sheet, which way it runs from the edge with the tongue (y up), and how far it is unrolled
     const tx = (t.tip.x - wide) / DOTS, ty = (high - t.tip.y) / DOTS, cx = (o.x - wide) / DOTS + this.w / 2, cy = (high - o.y) / DOTS - this.h / 2, ax = -OUT[this.side].x, ay = OUT[this.side].y, L = ax ? this.w : this.h, F = o.open >= 1 ? 1e6 : L * o.open
-    // how far behind the boards a place of the tongue has to be, 0 to 1. Further away on the same line of sight, so on the page it stays where it is
-    const under = (x: number, y: number): number => Math.max(0, ...behind.map(b => { const px = wide + x * DOTS, py = high - y * DOTS; return 1 - Math.max(b.x0 - px, px - b.x1, b.y0 - py, py - b.y1) / 8 }))
-    const set = (i: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, tail = false): void => {
-      const X = tx + (x - tx) * grow, Y = ty + (y - ty) * grow, k = tail && behind.length ? 1 + (BACK / HELD - 1) * Math.min(1, under(X, Y)) : 1
-      P[i * 3] = X * k; P[i * 3 + 1] = Y * k; P[i * 3 + 2] = z * grow * k - (HELD * (k - 1)) / this.group.scale.x
+    const set = (i: number, x: number, y: number, z: number, nx: number, ny: number, nz: number): void => {
+      P[i * 3] = tx + (x - tx) * grow; P[i * 3 + 1] = ty + (y - ty) * grow; P[i * 3 + 2] = z * grow
       const l = 127 / (Math.hypot(nx, ny, nz) || 1); N[i * 4] = nx * l; N[i * 4 + 1] = ny * l; N[i * 4 + 2] = nz * l
     }
     for (let i = 0; i < this.flat.length; i++) {
@@ -137,19 +134,32 @@ export class Scrap {
       const nx = v.nx - v.gx * v.nz * k, ny = v.ny - v.gy * v.nz * k, na = nx * ax + ny * ay, more = -v.nz * si + na * (co - 1)
       set(i, cx + v.x + ax * (move - si * v.off), cy + v.y + ay * (move - si * v.off), v.z * k + up + co * v.off, nx + ax * more, ny + ay * more, v.nz * co + na * si)
     }
-    // the tongue: a horn that bends from the edge to the mouth, a little hollow like a leaf. Its last two rows lie on the sheet
-    const from = this.flat.length, half = o.foot / DOTS, rx = (t.root.x - wide) / DOTS, ry = (high - t.root.y) / DOTS, zr = this.lift(rx - cx, ry - cy) * Math.min(1, F / 0.35); let run = 0, was: Spot | null = null
-    for (let i = TN - 1; i >= 0; i--) {
-      const q = i / (TN - 3), c1 = Math.min(1, q), on = along(t, c1), e = 0.02, n0 = along(t, Math.max(0, c1 - e)), n1 = along(t, Math.min(1, c1 + e)), dx = n1.x - n0.x, dy = n0.y - n1.y, l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l
-      const more = q > 1 ? 0.05 * (i - TN + 3) : 0, x = (on.x - wide) / DOTS + ax * more, y = (high - on.y) / DOTS + ay * more, fat = 0.012 + (half - 0.012) * c1 ** 1.15 + half * 0.8 * Math.max(0, (c1 - 0.66) / 0.34) ** 2.2
-      run -= more ? 0 : was ? Math.hypot(x - was.x, y - was.y) : 0; if (!more) was = { x, y }
-      for (let j = 0; j <= TM; j++) {
-        const c = (j / TM) * 2 - 1, free = 1 - c1, X = x + sx * fat * c, Y = y + sy * fat * c, z = zr * c1 + 0.05 * c * c * free + 0.006, tilt = c * 0.55 * Math.min(1, free * 3)
-        for (const back of [0, 1]) {
-          const k = from + (back * TN + i) * (TM + 1) + j, d = back ? -1 : 1; set(k, X, Y, z + (d * THICK) / 2, -sx * tilt * d, -sy * tilt * d, d, true)
-          // the paint goes on from the sheet without a seam, and belongs to the paper: when the tongue gets longer it doesn't slide
-          U[k * 2] = rx - cx + 7 + ax * (more + run) - ay * fat * c; U[k * 2 + 1] = ry - cy + 3 + ay * (more + run) + ax * fat * c
-        }
+    // The tongue: a horn that bends from the edge to the mouth, a little hollow like a leaf. Its last two rows lie on the sheet.
+    const from = this.flat.length, half = o.foot / DOTS, rx = (t.root.x - wide) / DOTS, ry = (high - t.root.y) / DOTS, zr = this.lift(rx - cx, ry - cy) * Math.min(1, F / 0.35)
+    /** how far it is from the sheet to here, along its middle: the paint goes on from there */
+    const way: number[] = Array.from({ length: WAY + 1 }, () => 0); for (let i = WAY - 1, was = along(t, 1); i >= 0; i--) { const p = along(t, i / WAY); way[i] = way[i + 1]! + Math.hypot(p.x - was.x, p.y - was.y) / DOTS; was = p }
+    /** a corner of it: c1 along it (0 the mouth, 1 the edge of the sheet), so much further onto the sheet, c across (-1 to 1) */
+    const horn = (c1: number, more: number, c: number): { X: number; Y: number; sx: number; sy: number; fat: number } => {
+      const on = along(t, c1), e = 0.02, n0 = along(t, Math.max(0, c1 - e)), n1 = along(t, Math.min(1, c1 + e)), dx = n1.x - n0.x, dy = n0.y - n1.y, l = Math.hypot(dx, dy) || 1, sx = -dy / l, sy = dx / l
+      const fat = 0.012 + (half - 0.012) * c1 ** 1.15 + half * 0.8 * Math.max(0, (c1 - 0.66) / 0.34) ** 2.2; return { X: (on.x - wide) / DOTS + ax * more + sx * fat * c, Y: (high - on.y) / DOTS + ay * more + sy * fat * c, sx, sy, fat }
+    }
+    // What hangs in front of it (the boards of the nights) hides a piece of it: it goes in behind them on one side and comes out on the other. For every lane, where that is
+    const box = o.behind, hid = (c1: number, c: number): boolean => { const { X, Y } = horn(c1, 0, c), x = wide + (tx + (X - tx) * grow) * DOTS, y = high - (ty + (Y - ty) * grow) * DOTS; return !!box && x > box.x0 && x < box.x1 && y > box.y0 && y < box.y1 }
+    const lanes = Array.from({ length: TM + 1 }, (_, j) => (j / TM) * 2 - 1), cuts = lanes.map((c): [number, number] | null => {
+      if (!box) return null; let a = -1, b = -1
+      for (let i = 0; i <= WAY; i++) if (hid(i / WAY, c)) { if (a < 0) a = i / WAY; b = i / WAY }
+      if (a < 0) return null
+      const edge = (free: number, under: number): number => { for (let n = 0; n < 9; n++) { const m = (free + under) / 2; if (hid(m, c)) under = m; else free = m } return free }
+      return [a ? edge(a - 1 / WAY, a) : 0, b < 1 ? edge(b + 1 / WAY, b) : 1]
+    }), cut = cuts.filter(q => q !== null), mid = cut.length ? cut.reduce((n, q) => n + q[0] + q[1], 0) / cut.length / 2 : 0
+    for (const part of [0, 1]) for (let i = 0; i < TN; i++) for (let j = 0; j <= TM; j++) {
+      // the first part is the end at the mouth, as long as something hides the middle. The second one is all the rest
+      const [a, b] = cuts[j] ?? [mid, mid], q = i / (TN - 3), more = part && q > 1 ? 0.05 * (i - TN + 3) : 0, c1 = part ? b + (1 - b) * Math.min(1, q) : a * (i / (TN - 1)), c = lanes[j]!
+      const { X, Y, sx, sy, fat } = horn(c1, more, c), free = 1 - c1, z = zr * c1 + 0.05 * c * c * free + 0.006, tilt = c * 0.55 * Math.min(1, free * 3), n = c1 * WAY, n0 = Math.min(WAY - 1, Math.floor(n)), run = -(way[n0]! + (way[n0 + 1]! - way[n0]!) * (n - n0))
+      for (const back of [0, 1]) {
+        const k = from + ((part * 2 + back) * TN + i) * (TM + 1) + j, d = back ? -1 : 1; set(k, X, Y, z + (d * THICK) / 2, -sx * tilt * d, -sy * tilt * d, d)
+        // the paint goes on from the sheet without a seam, and belongs to the paper: when the tongue gets longer it doesn't slide
+        U[k * 2] = rx - cx + 7 + ax * (more + run) - ay * fat * c; U[k * 2 + 1] = ry - cy + 3 + ay * (more + run) + ax * fat * c
       }
     }
     for (const name of ['position', 'normal', 'aUV']) at[name]!.needsUpdate = true

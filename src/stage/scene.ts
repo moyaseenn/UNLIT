@@ -17,7 +17,7 @@ import type { Keep, Spot } from './room'
 import { speaking, type Mouth } from './say'
 import { askedOf, givenNames, tonight } from './given'
 import { Performer, type Notes } from './perform'
-import { Left, slide } from './pick'
+import { Left } from './pick'
 import { board, short } from './shown'
 import type { Spec } from './spec'
 import type { Stage } from './stage'
@@ -333,8 +333,9 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : (board.shown ?? this.goal(this.night))?.rows ?? []
-    return rows.flatMap((row, r) => {
+    const { board } = this.host, h = this.stage.plan.tell; if (board.low == null || !h) return []
+    // what it should say, and what it says right now
+    return [this.goal(this.night), board.shown].flatMap(s => s?.rows.map((row, r) => ({ row, r })) ?? []).flatMap(({ row, r }) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
       return [{ x0: a.x - half(from), y0: a.y - h * 0.75, x1: b.x + half(to), y1: a.y + h * 0.75 }]
@@ -351,11 +352,11 @@ export class Scene {
 
   /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
   glim(text: string, clear: readonly Rect[] = []): void {
-    const { stage } = this, { flame } = stage; let stands = 0, waits = 0
+    const { stage } = this, { flame } = stage; let stands = stage.glim.up ? 9 : 0, waits = 0 // (while it's talking it stands there already)
     this.saying = { text, clear }
     stage.owner.hide()
     stage.glim.show(text, this.mouth, {
-      voice: 'glim', clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
+      voice: 'glim', behind: () => stage.nights.box, clear: () => { const { keep, spare } = this.free(); return { keep: [...keep, ...clear], spare } }, within: this.all, begins: () => flame.talk(text),
       ready: () => { stands = flame.shown ? stands + 1 : 0; return stands > 9 || ++waits > 300 }, // (whatever happens to the flame, nobody waits for a sentence forever)
     })
   }
@@ -365,17 +366,6 @@ export class Scene {
     const low = this.below(), air = this.stage.plan.u * 1.5
     this.glim(text, [{ x0: low.x - air, y0: low.y - air, x1: low.x + wide + air, y1: low.y + high + air }])
     return low
-  }
-
-  /** A paper on the page has grown, because more was written on it. Does it lie on anything now, it slides over to where it doesn't. */
-  async aside(el: HTMLElement): Promise<void> {
-    const home = this.stage.el.getBoundingClientRect(), r = el.getBoundingClientRect(), b: Rect = { x0: r.left - home.left, y0: r.top - home.top, x1: r.right - home.left, y1: r.bottom - home.top }, { all } = this, air = this.stage.plan.u
-    const keep = this.free().keep.filter(k => k.y0 < b.y1 && k.y1 > b.y0 && Math.abs(k.x0 - b.x0) + Math.abs(k.y0 - b.y0) > 2) // (all but itself)
-    const free = (by: number): boolean => b.x0 + by >= all.x0 && b.x1 + by <= all.x1 && !keep.some(k => k.x0 < b.x1 + by && k.x1 > b.x0 + by)
-    const by = [0, ...keep.flatMap(k => [k.x0 - air - b.x1, k.x1 + air - b.x0])].filter(free).sort((p, q) => Math.abs(p) - Math.abs(q))[0]
-    if (!by) return
-    this.stage.glim.holds(null)
-    await slide(el, by, 0)
   }
 
   /** The code grew or moved: the same words, in the right place again. */
