@@ -132,7 +132,7 @@ export class Game {
       if (!params.has('go')) await front(this, was)
       const again = this.book.seen('opening')
       // The other laptop had kept our town, and it came back while we met (play/keepsake.ts). So it opens where we stopped.
-      if (again && !known) { const s = this.book.stand(); await this.veil(1, 0.3); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
+      if (again && !known) { const s = this.book.stand(); await Promise.all([this.veil(1, 0.3), this.expect(s?.island ?? 'saltwick', s?.lot)]); this.sail(s?.island ?? 'saltwick', s?.lot, s?.x, s?.y); void this.veil(0, 0.6) }
       if (!again) { await coldOpen(this); this.book.see('opening'); for (const l of this.world.island.lots) this.shine(l.id) }
       if (!this.book.seen('name')) void firstName(this).then(() => this.book.see('name'))
       if (again) void this.doorstep.back()
