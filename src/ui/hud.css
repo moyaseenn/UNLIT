@@ -73,12 +73,6 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 .meet.hung.gone { pointer-events: none; }
 @keyframes held { from { transform: translate(-50%, 340%); } }
 
-/* a paper on a wire: the other one's name above their hood, and who the lift waits for */
-.flag { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .25s; color: #1a1034; font-weight: 760; transform-origin: 50% 100%; }
-.flag.on { opacity: 1; }
-.flag svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-.flag b { position: relative; display: block; padding: .14em .6em .2em; white-space: nowrap; line-height: 1.15; font-weight: inherit; }
-
 /* one line of news on a paper that comes down on two cords: who came, what they lit */
 .news { position: absolute; left: 50%; top: max(var(--edge), 5.4vh); transform: translate(-50%, -15vh); opacity: 0; transition: opacity .3s, transform .45s cubic-bezier(.3, 1.25, .5, 1); font-size: 1.12em; font-weight: 720; white-space: nowrap; color: #1a1034; }
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
