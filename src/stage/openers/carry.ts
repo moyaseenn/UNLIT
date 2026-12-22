@@ -13,6 +13,7 @@ import { pickLine } from '../line'
 import { whyNot, type Line } from '../whynot'
 import { ask as askFor, type Asked } from './ask'
 import { ticketSize } from './tickets'
+import { Roads, unwalked } from '../untaken'
 
 type Carry = Extract<Opener, { kind: 'carry' }>
 type Stop = Carry['stops'][number]
@@ -24,7 +25,12 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
   const [demo] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
   await s.hush()
   const moments = toMoments(demo.trace)
-  const lines = o.code.split('\n')
+  const lines = o.code.split('\n'), never = unwalked(o.code, demo.trace), roads = new Roads(stage.editor)
+  /** It went from one line to another, and what stands between them stays dark if nobody ever gets there. */
+  const passed = (line: number, next: number): void => {
+    const by = never.filter(n => n > line && (!next || n < next))
+    if (by.length) roads.to([...new Set([...stage.editor.dim.keys(), ...by])])
+  }
   perf.load(moments)
   stage.wire.clear()
   let from = 1
@@ -49,10 +55,11 @@ export async function carry(s: Scene, o: Carry): Promise<boolean> {
       s.here()
       from = at + 1
     }
-    if (await ask(s, stop, moments, at, lines)) hits++
+    if (await ask(s, stop, moments, at, lines, passed)) hits++
   }
   await perf.play({ from, standing, arrived: from === stood, first: 640, budget: 6000 })
   s.here()
+  await s.back()
   return hits * 2 >= o.stops.length
 }
 
@@ -62,14 +69,14 @@ function plain(moments: Moment[], at: number, lines: string[]): boolean {
   return !m.effects.some(e => e.k === 'test') && (!next || next.kind === 'line') && !/^\s*(async\s+)?(for|while|if|elif|else|return|def|class|with|try|except)\b/.test(lines[m.line - 1] ?? '')
 }
 
-function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
-  if (stop.pick === 'road' || stop.pick === 'out') return askRoad(s, stop, moments, at, lines)
+function ask(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[], passed: (line: number, next: number) => void): Promise<boolean> {
+  if (stop.pick === 'road' || stop.pick === 'out') return askRoad(s, stop, moments, at, lines, passed)
   if (stop.pick === 'lantern') return askLantern(s, moments[at]!)
   return askValue(s, moments, at)
 }
 
 /** You carry it there yourself: one line after the other, and Enter where you think it goes. */
-async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[]): Promise<boolean> {
+async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, lines: string[], passed: (line: number, next: number) => void): Promise<boolean> {
   const { stage, perf } = s
   const e = stage.editor
   const m = moments[at]!
@@ -85,6 +92,7 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   await s.hush()
   // It goes back to where it was, because that line still has to do its work. The right one stays lit until then.
   if (home) await stage.flame.go(home.x, home.y, 240)
+  passed(m.line, truth)
   if (ok) await s.rest(420)
   else await because(s, whyRoad(lines, m, moments[at + 1], truth, s.spec.lang))
   e.mark([{ line: m.line, class: 'l-now' }])

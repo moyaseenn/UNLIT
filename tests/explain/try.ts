@@ -12,6 +12,8 @@ export interface Try {
   checks: Check[]
   /** the way of working that the job asks for besides the answer */
   way?: Pick<Task, 'recursive' | 'method' | 'list' | 'form' | 'memberRule'>
+  /** a program that does the job, when what's missing can only be seen next to it */
+  answer?: string
 }
 
 /** The same program on several nights: what is set before it, and what the sign needs. */

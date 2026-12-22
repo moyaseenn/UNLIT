@@ -14,6 +14,7 @@ import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tool
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
 import { chalk, setLight } from './chalk'
+import { edgeOf } from './edge'
 import { FACE, LETTER } from './plan'
 import { typed } from './typed'
 
@@ -46,6 +47,17 @@ function newLine(view: EditorView, lang: Lang | undefined): boolean {
   // The rest of the line goes along, without the spaces that stood between the two.
   const gap = before.trim() ? /^ */.exec(after)![0].length : 0
   view.dispatch({ changes: { from, to: to + gap, insert: closes ? `${under}\n${edge}` : under }, selection: { anchor: from + under.length }, scrollIntoView: true, userEvent: 'input' })
+  return true
+}
+
+/** `:` ends an `else` or an `elif`: it goes back to where its `if` starts (edge.ts). */
+function joins(view: EditorView, from: number, to: number, text: string, lang: Lang | undefined): boolean {
+  if (text !== ':' || (lang ?? 'python') !== 'python' || view.state.field(holesField)) return false
+  const { doc } = view.state, line = doc.lineAt(from), before = line.text.slice(0, from - line.from)
+  if (to > line.to || line.text.slice(to - line.from).trim()) return false
+  const at = edgeOf(Array.from({ length: line.number - 1 }, (_, i) => doc.line(i + 1).text), before), was = before.search(/\S/)
+  if (at === null) return false
+  view.dispatch({ changes: [{ from: line.from, to: line.from + was, insert: ' '.repeat(at) }, { from, to, insert: ':' }], selection: { anchor: from - was + at + 1 }, scrollIntoView: true, userEvent: 'input.type' })
   return true
 }
 
@@ -146,6 +158,10 @@ class Room extends WidgetType {
   override eq(other: Room): boolean {
     return other.wide === this.wide && other.end === this.end
   }
+  /** a click on the bare wood of a gap is a click into that gap (left alone, the editor doesn't hear it) */
+  override ignoreEvent(): boolean {
+    return false
+  }
   toDOM(): HTMLElement {
     const el = document.createElement('span')
     el.className = 'c-room'
@@ -238,6 +254,7 @@ export class Editor {
         ]),
       ),
       keymap.of([...(opts.closing ? closeBracketsKeymap : []), ...defaultKeymap, ...historyKeymap]),
+      EditorView.inputHandler.of((view, from, to, text) => joins(view, from, to, text, this.opts.lang)),
       EditorView.scrollHandler.of((view, range) => { if (this.page.rows) this.turn(view.state.doc.lineAt(range.head).number); return !!this.page.rows }),
       EditorView.updateListener.of(u => {
         if (u.selectionSet && !u.docChanged) this.opts.onMove?.()
@@ -281,6 +298,7 @@ export class Editor {
     this.swapped = true
     this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: code }, annotations: fromGame.of(true), effects: setHoles.of(null) })
     this.holes(holes)
+    this.unlit = new Map()
     this.mark([])
   }
 
@@ -388,12 +406,20 @@ export class Editor {
     this.view.dispatch({ selection: { anchor: at } })
   }
 
+  private marked: Mark[] = []
+  private unlit: ReadonlyMap<number, number> = new Map()
+  /** The lines nobody has walked, and how dark each of them is, from 1 to 3 (untaken.ts). They stay like that whatever else gets marked, until another program hangs here. */
+  get dim(): ReadonlyMap<number, number> { return this.unlit }
+  set dim(lines: ReadonlyMap<number, number>) { this.unlit = lines; this.mark(this.marked) }
+
   /** Underline parts of the text: where a moth sits, which line is running. */
   mark(list: Mark[]): void {
+    const own = new Set(list.flatMap(m => (m.c0 === undefined ? [m.line] : []))), all: Mark[] = [...[...this.unlit].flatMap(([line, how]) => (own.has(line) ? [] : [{ line, class: how < 3 ? `l-dim d${how}` : 'l-dim' }])), ...list]
+    this.marked = list
     const doc = this.view.state.doc
     const ranges: Range<Decoration>[] = []
     const light = new Map<number, string>()
-    for (const m of list) {
+    for (const m of all) {
       if (m.line < 1 || m.line > doc.lines) continue
       const line = doc.line(m.line)
       if (m.c0 === undefined) {

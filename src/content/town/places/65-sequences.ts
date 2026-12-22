@@ -212,7 +212,7 @@ export const place: Place = {
           { setup: 'points = [5, 9, 1, 6]\nskip = 2\ncount = 3', want: '[1, 6]' },
           { setup: 'points = [2, 2, 6]\nskip = 0\ncount = 2', want: '[2, 2]' },
           { setup: 'points = [1, 2]\nskip = 4\ncount = 1', want: '[]' },
-          { setup: 'points = [4, 8, 8, 3, 9]\nskip = 3\ncount = 2', want: '[3, 9]' },
+          { setup: 'points = [4, 8, 8, 3, 9]\nskip = 1\ncount = 3', want: '[8, 8, 3]' },
         ],
         answers: ['print(points[skip:skip + count])', 'rest = points[skip:len(points)]\nprint(rest[0:count])'],
         wrong: [

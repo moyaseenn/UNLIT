@@ -136,7 +136,7 @@ export const place: Place = {
         { setup: 'views = [9, 4, 5, 2]\nclear = 5', want: '2' },
         { setup: 'views = [5, 5]\nclear = 5', want: '0' },
         { setup: 'views = [0, 0, 1]\nclear = 2', want: '3' },
-        { setup: 'views = [7, 8, 3]\nclear = 7', want: '1' },
+        { setup: 'views = [7, 8, 6]\nclear = 7', want: '1' },
         { setup: 'views = []\nclear = 8', want: '0' },
       ],
       answers: ['foggy = 0\nfor view in views:\n    if view < clear:\n        foggy += 1\nprint(foggy)', 'foggy = 0\nfor view in views:\n    if view < clear:\n        foggy = foggy + 1\nprint(foggy)'],

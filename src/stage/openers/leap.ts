@@ -28,11 +28,14 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
   }
   try {
     const demo = await s.until(s.demo(o.code))
-    // Git says more than fits on a plank, so its own answer comes without an outline.
+    // One thing after the other: the crossed-out card makes room, and then the small boards swing down. Git says more than fits on a plank, so its own
+    // answer comes without an outline.
+    if (!ok && !s.album) await card?.room(o.planks[o.right]!.split('\n').length)
     if (!s.album) host.board.want(shapeOf(o.planks[o.right]!, true))
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()
+    await s.back()
     host.board.solid(true)
     const but = ok || !card ? undefined : o.but?.[card.i > o.right ? card.i - 1 : card.i]
     if (but) { s.glim(but, [card!.paper]); await s.stay() }

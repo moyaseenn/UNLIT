@@ -38,6 +38,8 @@ const times = (a: Bone, b: Bone): Bone => [
 ]
 export const put = (m: Bone, p: V3): V3 => [m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3], m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7], m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11]]
 export const aim = (m: Bone, d: V3): V3 => [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[4] * d[0] + m[5] * d[1] + m[6] * d[2], m[8] * d[0] + m[9] * d[1] + m[10] * d[2]]
+/** b as somebody sees it who moves along with a (a isn't stretched): chain(a, inside(a, b)) is b */
+export const inside = (a: Bone, b: Bone): Bone => [0, 1, 2].flatMap(r => [0, 1, 2, 3].map(c => [0, 4, 8].reduce((o, i) => o + a[i + r]! * (b[i + c]! - (c === 3 ? a[i + 3]! : 0)), 0))) as unknown as Bone
 /** half way between two bones. Good for small differences, like a foot that lets go */
 export const between = (a: Bone, b: Bone, t: number): Bone => a.map((x, i) => mix(x, b[i]!, t)) as Bone
 /** a stick that hangs down from `from` and points at `to`; `front` says which way its front looks */

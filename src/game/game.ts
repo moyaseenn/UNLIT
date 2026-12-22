@@ -28,7 +28,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { Doorstep } from './doorstep'
-import { front, sign } from './front'
+import { front, sign, type Rope } from './front'
 import { Guide } from './guide'
 import { Feel } from './feel'
 import { Hear } from './hear'
@@ -36,6 +36,7 @@ import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { faceOf, lamps, names } from './mouth'
+import { Postcards } from './postcard'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -52,6 +53,9 @@ export interface Spot {
 }
 /** What other files put into a street once it is there: the ferry, the gates, whoever comes back with an old problem. They may be missing. */
 const extras = import.meta.glob<Record<string, unknown>>(['./ferry.ts', './gate.ts', './visits.ts', './site.ts'], { eager: true })
+
+/** The painted night that's there before the game is (index.html): as soon as there's a real picture under it, it goes. */
+const dawn = (): void => { const first = document.getElementById('first'); if (!first) return; if (params.has('film')) first.remove(); else { first.style.opacity = '0'; setTimeout(() => first.remove(), 900) } }
 
 export class Game {
   readonly world: World
@@ -75,6 +79,9 @@ export class Game {
   readonly guide: Guide
   /** hello, thank you, and who is next */
   readonly doorstep: Doorstep
+  readonly postcards: Postcards
+  /** the papers on the first picture, while they hang there */
+  rope: Rope | null = null
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -107,7 +114,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p)); this.hints.taken = () => this.overhead()
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); new Feel(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this); this.doorstep = new Doorstep(this); this.postcards = new Postcards(this); new Feel(this)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
     addEventListener('resize', size); size()
     // How finely it's drawn: like last time, or else a guess from the name of the card, and while the title is up it's measured (render/pace.ts). Pictures and films for looking at are always as fine as it gets
@@ -130,14 +137,14 @@ export class Game {
   async start(): Promise<void> {
     const at = params.get('at'); this.world.ink.early(this.world.scene, !params.has('plain')) // asks for the shaders of the first picture right away, they get built while everything else is on its way
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
-    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); return this.first(at) }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const houses = this.first(at); setTimeout(() => sound.prepare()); return houses }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
     await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')])
-    if (at === null || params.has('save')) this.listen(this.keeper!)
-    const was = this.stopped()
+    if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
+    performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
     if (at !== null) this.skipTo(at)
     else if (was && (!this.titling || was.island === 'saltwick')) this.sail(was.island, was.lot, was.x, was.y)
     else { this.sail('saltwick'); this.world.put(this.world.lot(0).s - 4.4) }
-    if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
+    performance.mark('unlit: the street stands'); if (params.has('film')) Object.assign(window, { tick: (dt: number) => this.step(dt) }); else void this.run()
     void import('../engine/python').then(m => m.python.warm())
     if (at === null) {
       const known = this.book.seen('opening')
@@ -280,7 +287,6 @@ export class Game {
     await null // whoever is called right after this still hangs up what the first picture shows
     const w = this.world, { ink } = w, page = document.body.style; page.visibility = 'hidden'
     ink.look(w.scene); await ink.warm.first() // every shader it needs, without stopping the page (render/warm.ts)
-    sound.prepare()
     let last = performance.now(), turn = 0, work = 0, fine = this.pace.rung, since = 0
     const loop = (now: number): void => {
       requestAnimationFrame(loop)
@@ -290,7 +296,7 @@ export class Game {
       if (!this.looks) this.pace.tick({ dt: gap, work, card: ink.meter?.read() ?? null, ground, still, early: this.titling, odd: this.odd })
       this.odd = false; const from = performance.now(); this.step(dt); work = performance.now() - from
       since = fine === this.pace.rung ? since + dt : 0; fine = this.pace.rung; if (since > 20 && since < 21) { since = 21; this.keepFine() }
-      if (page.visibility) page.visibility = ''
+      if (page.visibility) { page.visibility = ''; performance.mark('unlit: the first picture') }
     }
     requestAnimationFrame(loop)
   }
@@ -298,7 +304,7 @@ export class Game {
   private lastFine(): number | null { try { const [key, n] = (localStorage.getItem('unlit/fine') ?? '').split('|'); return key === this.fineKey && Number(n) >= 0 ? Number(n) : null } catch { return null } }
   private keepFine(): void { try { localStorage.setItem('unlit/fine', `${this.fineKey}|${this.pace.rung}`) } catch { /* then not */ } }
   private step(dt: number): void {
-    this.clock += dt; this.frames++
+    this.clock += dt; this.frames++; if (this.frames === 2) dawn()
     const w = this.world
     this.ears.tick(w.update(dt, this.input.read(this.push ?? (this.busy ? {} : undefined))), dt, this.busy)
     // the street goes on being built a little in every picture: one piece of a place, or one floor of its answers, never both
@@ -351,8 +357,8 @@ export class Game {
   }
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {
-    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt()
-    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
+    const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt(), map = document.querySelector('.map-key.in')?.getBoundingClientRect()
+    return [...(paper ? [paper] : []), ...(map ? [{ x0: map.left, y0: map.top, x1: map.right, y1: map.bottom }] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
   }
   /** A door without a program behind it says so. */
   private closed(): void {

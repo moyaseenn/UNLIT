@@ -15,6 +15,7 @@ import { flyIn, flyOff } from '../moth/lands'
 import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
+import { Keys } from './keys'
 import { seedOf, sheet, words } from './paper'
 import { lay, type Spot } from './lay'
 import type { Written } from '../world/writing'
@@ -64,9 +65,8 @@ export class Stage {
   readonly code = document.createElement('div')
   private slip = document.createElement('div')
   private slipWords = document.createElement('div')
-  private keys = document.createElement('div')
+  private keys = new Keys(() => this.el.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches)
   private scrapEl: HTMLElement | null = null
-  private prompts: Prompt[] = []
   /** what this floor needs: sizes are settled once for all of it, so nothing on the stage ever jumps */
   private need: Need = { lines: 3, cols: 24 }
   plan: Plan = plan(innerWidth, innerHeight)
@@ -106,8 +106,7 @@ export class Stage {
     this.owner = new Say(this.el)
     this.glim = new Say(this.el)
     this.aside = new Say(this.el)
-    this.keys.className = 'keys'
-    this.el.append(this.keys)
+    this.el.append(this.keys.el)
     this.fit()
   }
 
@@ -130,8 +129,9 @@ export class Stage {
     this.nights.el.style.left = `${p.nights.x0}px`
     this.nights.el.style.top = `${p.nights.y0}px`
     this.nights.size(p.nights.x1 - p.nights.x0, Math.max(14.5, p.u * (this.big ? 2.35 : 1.95)))
-    this.keys.style.right = `${p.w - p.keys.x1}px`
-    this.keys.style.top = `${p.keys.y0}px`
+    // as far from the edges as [M] Map in the street, whose place it takes (game/ferry.css)
+    this.keys.el.style.right = `${p.h * 0.024}px`
+    this.keys.el.style.bottom = `${p.h * 0.013}px`
     this.flame.resize()
     this.flame.size = Math.max(20, this.codeSize() * 1.36)
     this.flame.top = this.plan.text.y0
@@ -224,10 +224,6 @@ export class Stage {
       this.slip.style.left = `${this.big || this.need.lamps ? p.slip.x0 : (p.slip.x0 + p.slip.x1 - wide) / 2}px`
       this.slip.style.top = `${p.slip.y0}px`
       this.slip.style.width = `${wide}px`
-      const w = this.slip.offsetWidth
-      const h = this.slip.offsetHeight
-      const pin = (x: number): string => `<path d="M${x - 5} ${-p.u}h10l-1.5 ${p.u * 3}h-7z" fill="#d98a4b" stroke="#120a2a" stroke-width="2.4" stroke-linejoin="round"/>`
-      this.slip.firstElementChild!.innerHTML = sheet(w, h, seedOf(this.slipWords.textContent ?? ''), 'b', Math.max(2, p.u * 0.36)) + pin(w * 0.13) + pin(w * 0.87)
       this.slip.style.transform = this.laid ?? ''
     }
     const busy = !this.slip.hidden && !this.slip.classList.contains('away')
@@ -244,7 +240,7 @@ export class Stage {
   get rope(): Rect | null { return this.need.lamps && !this.big && !this.job ? this.plan.wire : null }
   /** The order, pegged to the rope. null: it's pulled up. `like`: how it could look, as a little sign beside the words. An empty line on it is an empty board. */
   order(text: string | null, like: string | null = null): void {
-    this.next = { text, like }
+    this.next = { text, like }; this.runs = false // (nothing runs any more: it stays, whatever hangs beside it)
     if (this.job && this.job !== text && this.onBoard) { this.job = null; this.onBoard(); return }
     this.paper()
   }
@@ -312,7 +308,8 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    p.append(note, by)
+    note.append(by) // at the end of the last line, or under it when that one is full
+    p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
     this.el.append(el)
@@ -397,35 +394,14 @@ export class Stage {
   }
   private mothEl = document.createElement('div')
 
-  /** What can be pressed right now, as keycaps along the bottom. */
+  /** What can be pressed right now, on the board in the corner. */
   prompt(list: Prompt[]): void {
-    this.prompts = list
-    this.keys.replaceChildren(
-      ...list.map(p => {
-        const b = document.createElement('button')
-        b.type = 'button'
-        b.tabIndex = -1
-        for (const k of p.key ? p.key.split('+') : []) {
-          const cap = document.createElement('span')
-          cap.className = 'cap'
-          cap.textContent = k
-          b.append(cap)
-        }
-        b.append(p.label)
-        b.addEventListener('pointerdown', e => {
-          e.preventDefault()
-          p.run()
-        })
-        return b
-      }),
-    )
+    this.keys.set(list)
   }
 
-  /** Press a key cap by its letter. */
+  /** Press a key by its name. */
   press(key: string): boolean {
-    const p = this.prompts.find(x => x.key.toLowerCase() === key.toLowerCase())
-    p?.run()
-    return !!p
+    return this.keys.press(key)
   }
 
   /** Where Glim waits while you write: in the free strip left of all letters. */
@@ -451,7 +427,7 @@ export class Stage {
     // where it ends up, not where it is while it's still swinging in
     const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
     if (!this.slip.classList.contains('away')) lies(this.slip)
-    for (const el of [this.keys, this.scrapEl]) lies(el)
+    for (const el of [this.keys.el, this.scrapEl]) lies(el)
     // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
     for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer:not([data-held]), .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }

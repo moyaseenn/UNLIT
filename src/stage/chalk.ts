@@ -50,7 +50,7 @@ export const chalk = ViewPlugin.fromClass(
         read: view => {
           const box = view.scrollDOM.getBoundingClientRect(), size = parseFloat(getComputedStyle(view.contentDOM).fontSize), rows: string[] = []
           for (const [n, cls] of this.light) {
-            if (n < 1 || n > view.state.doc.lines) continue
+            if (n < 1 || n > view.state.doc.lines || cls.startsWith('l-dim')) continue // (a dark line has no stroke, it's only dark)
             const l = view.state.doc.line(n), from = l.from + (l.text.length - l.text.trimStart().length), a = view.coordsAtPos(from, 1), b = view.coordsAtPos(l.to, -1)
             if (a && b && l.text.trim()) rows.push([cls, a.left - box.left + view.scrollDOM.scrollLeft, b.right - box.left + view.scrollDOM.scrollLeft, a.bottom - box.top + view.scrollDOM.scrollTop + size * 0.13, size, n].join('|'))
           }
