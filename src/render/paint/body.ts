@@ -91,7 +91,7 @@ void main() {
   // at night a face is the first thing we see of somebody: it never gets less light than this, and keeps its light and its dark side
   float level = dot(uWarm * vec3(.82, .76, .70) * mix(vec3(.40, .34, .34), vec3(1.), max(vShade, uFill)) + o.base, vec3(.3, .55, .15)), seen = mix(1., max(1., uBright * mix(.42, 1., o.held) / max(level, .02)), face); o.L *= seen; o.base *= seen;
   if (abs(vWay - 8.) < .5) { o.L = vec3(2.03, 1.83, 1.4); o.lit = o.amt = o.held = 1.; ink *= .92; } // it shines by itself
-  vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., .3), ink, 0.); float held = o.held;
+  vec3 c = finish(a, o, Place(vW, vec3(uStand.x, vW.y - uGround, uStand.z), N, N, V, vec3(wob, wob, 0.), vec3(0.), 0, 0., .5, 30., 30., .3), ink, 0.); float held = o.held;
 
   // ---- the black: shapes where the skin turns away from the lamp's side. They are ink, no lamp shines on them
   float black = cut(blackAt(Skin(M, key, uToUs, vRest, vPaper, dot(open, key) - vOpen.w, smoothstep(.30, .60, vOpen.w), vRound, dots, uDial, floor(vThing), int(vWay + .5))));

@@ -23,7 +23,7 @@ void main() {
   // vA: colour, kind of thing (0 a thing, 2 and up: no outline), number of the thing, 1 = glass with a lamp behind it
   vec4 par = texelFetch(tPaints, ivec2(int(aA.x + .5), 6), 0); vA = vec4(aA.x, floor(par.x * 255. + .5), aA.z, par.y); vUV = aUV; vS = aS; vSeed = normal.w * 127. + aA.z * .37; vFar = aE.x * .001 - 1.; vEdge = aE.yz * .001; vDrawn = aB.z * .01; vHold = aE.w * .001;
   vLook = vec4(aB.x * .01, step(.5, aE.x), mod(aB.w, 8.), mod(floor(aB.w / 8.), 4.)); vMore = floor(aB.w / 32.); // 1: paving, it shares its neighbours' light. 2: it stands behind the houses
-  int k = int(aA.w + .5) - 64; if (k < 0) { vP = vec4(-1.); vQ = vec4(1., 1., 0., -1.); vR = vec4(1.); vT = vec4(.4, 4., 1., 0.); } else { vP = texelFetch(tStrips, ivec2(k, 0), 0); vQ = texelFetch(tStrips, ivec2(k, 1), 0); vR = texelFetch(tStrips, ivec2(k, 2), 0); vT = texelFetch(tStrips, ivec2(k, 3), 0); }
+  int k = int(aA.w + .5) - 64; if (k < 0) { vP = vec4(-1.); vQ = vec4(1., 1., 0., -1.); vR = vec4(1.); vT = vec4(.4, 4., 1., 4.); } else { vP = texelFetch(tStrips, ivec2(k, 0), 0); vQ = texelFetch(tStrips, ivec2(k, 1), 0); vR = texelFetch(tStrips, ivec2(k, 2), 0); vT = texelFetch(tStrips, ivec2(k, 3), 0); }
   vH = vec4(step(h1(vSeed + 11.), .5) * 2. - 1., h1(vSeed), h1(vSeed + 3.), h1(vSeed + 7.)); // what chance gives every piece: which way its paper runs, which row, how far along
   if (vP.z > 5.5) { vP.z = 2.; vH = vec4(1., 0., 0., 0.); vEdge = vec2(9.); } // a leaf: every corner says itself where it lies on the sheet, chance has no say
   int zi = int(aA.y + .5); vZi = zi; vec4 zone = uZone[zi];
@@ -198,7 +198,7 @@ void main() {
   vec3 nv = (viewMatrix * vec4(N, 0.)).xyz;
 
   // ---- the light (light.ts)
-  float bristle = (p.r - .5) * (1. - p.g); bool pipe = vQ.z > 1.5 && vEdge.y > 46. && vEdge.y < 54.; Place at = Place(vW, vS, N, Ns, V, vec3(wob, wobf, bristle), vec3(vP.z > 1.5 && vP.z < 2.5 ? vec2(vUV.x, pipe ? vEdge.y * .2 : vUV.y) * vec2(.40, .36) : vUV, vSeed), vZi, vMore, vQ.z, vT.y, vT.x);
+  float bristle = (p.r - .5) * (1. - p.g); bool pipe = vQ.z > 1.5 && vEdge.y > 46. && vEdge.y < 54.; Place at = Place(vW, vS, N, Ns, V, vec3(wob, wobf, bristle), vec3(vP.z > 1.5 && vP.z < 2.5 ? vec2(vUV.x, pipe ? vEdge.y * .2 : vUV.y) * vec2(.40, .36) : vUV, vSeed), vZi, vMore, vQ.z, vT.y, vT.w, vT.x);
   Light o = lightOn(at); float worn = vQ.z > 1.5 ? max(p.b, max(smoothstep(.20, .60, p.a) * .996, smoothstep(.50, .68, p.r) * .985)) : p.b;
   #ifdef FINE
     if (pipe && vEdge.x < 35.) { // which way the pipe runs, unpacked again (round.ts, wayOf)

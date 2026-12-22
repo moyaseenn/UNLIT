@@ -39,8 +39,8 @@ vec3 soft(vec3 n) { float a = dot(n, uAway); return vec3(.12, .083, .065) + vec3
 
 /** Where a dot is and what it's like. W: in the world. S: metres along the street, height, how far behind the front of the houses. N: how it faces, Ns: the same with the paint's own ridges. V: to the eye.
     brush: slow noise, quicker noise, the stroke of paint under it: they fray the one border of the light. grain: metres along and across its paper, and a number of its own: the moon paints along it. more: 1 paving (shares its neighbours' light), 2 it stands behind the houses.
-    shine: 0 throws nothing back, up to 1 as lacquer does, 2 bare metal. tight: how narrow, behind: how much of the cool light from behind it takes */
-struct Place { vec3 W, S, N, Ns, V, brush, grain; int zone; float more, shine, tight, behind; };
+    shine: 0 throws nothing back, up to 1 as lacquer does, 2 bare metal. tight: how narrow, near: the same for a lantern carried past right in front of it, behind: how much of the cool light from behind it takes */
+struct Place { vec3 W, S, N, Ns, V, brush, grain; int zone; float more, shine, tight, near, behind; };
 /** What falls on it. L: from the lamps, base: soft light, or the night. dir: where the lamps' light comes from, amt: how much of it gets here. lit: the town's light is there, held: some light is there, so it holds you.
     hue: 1 = a lamp, or the orange of a naked flame, fire: how much of the light is that flame's.
     far, own: the same way once more for the street's lamps alone, and for the lanterns we carry with how much of it all is theirs. A mirror sees every lamp by itself, never one in the middle between two */
@@ -178,7 +178,7 @@ vec3 finish(vec3 paint, inout Light o, Place a, float ink, float rust) {
   // metal: the darker its paint, the more it mirrors, a little lilac. That's why the white streak only shows on the dark patches. Rust and ink mirror nothing
   float bright = dot(alb, vec3(.3333)), dull = (1. - ink) * (1. - rust); vec3 mirror = (a.shine > 1.5 ? vec3(1., .78, .77) * (.045 + .36 * sat(1. - bright / .17)) : vec3(.038 * a.shine)) * dull;
   float f = 1. - sat(dot(N, V)), f2 = f * f; f *= f2 * f2; // everything mirrors more where we look along it instead of onto it
-  if (a.shine > .01) c += mirror * LAMP * o.amt * foot * ((1. - o.own.w) * spot(a.Ns, V, o.far, a.tight) + (o.own.w < .01 ? vec3(0.) : o.own.w * mix(vec3(1.), vec3(1.22, .60, .20), min(o.fire / o.own.w, 1.)) * (a.shine > 1.5 ? mix(1., .3, o.calm) : 1.) * spot(a.Ns, V, o.own.xyz, mix(a.tight, min(a.tight, 7.), o.calm)))) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
+  if (a.shine > .01) c += mirror * LAMP * o.amt * foot * ((1. - o.own.w) * spot(a.Ns, V, o.far, a.tight) + (o.own.w < .01 ? vec3(0.) : o.own.w * mix(vec3(1.), vec3(1.22, .60, .20), min(o.fire / o.own.w, 1.)) * (a.shine > 1.5 ? mix(1., .3, o.calm) : 1.) * spot(a.Ns, V, o.own.xyz, mix(a.near, min(a.near, 7.), o.calm)))) + around(reflect(-V, a.Ns), max(o.lit, o.held * .5)) * (mirror + .2 * min(a.shine, 1.) * f * dull);
   // the cool light from behind the houses, pale lilac: we get it where we look along a thing that faces up, a step, a ledge, the upper edge of a log. It lies on the paint and never on a drawn line
   c += vec3(.80, .86, 1.30) * a.behind * mix(.04, .42, o.lit) * smoothstep(.018, .05, bright) * smoothstep(-.1, .3, R.y) * sat(-dot(R, uFront) * 1.6) * smoothstep(0., .3, N.y) * f * (1. - ink) * foot;
   return srgb(c);
