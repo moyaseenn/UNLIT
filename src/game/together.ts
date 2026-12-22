@@ -77,9 +77,8 @@ export class Together {
   /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
   private lines: { line: string; kind: string; age: number; holds: (() => boolean) | undefined }[] = []
   private reading: { left: number; holds: (() => boolean) | undefined } | null = null
-  /** a paper with their name, on a wire above their hood, and the one on the lift that says who it waits for */
+  /** a paper with their name, on a wire above their hood */
   private flag = paper()
-  private tag = paper()
   private missed = false
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
@@ -92,13 +91,15 @@ export class Together {
   private shared = 0
 
   constructor(private g: Game) {
-    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
+    this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.news, this.slip)
     g.each(dt => this.step(dt))
   }
   /** what this window called itself and its room the last time */
   static get room(): string { return read(tab, ROOM) }
   static get name(): string { return read(disk, NAME) }
   get friendName(): string { return this.peer ? called(this.peer) : '' }
+  /** Two of us, and we are the one in blue. Both laptops know it, so whenever the two need a place of their own the one in red gets the first and the one in blue the second. */
+  get second(): boolean { return !!this.peer && this.coat === 'blue' }
   /** Is somebody there, in any of the rooms? */
   get state(): LinkState { const all = [...this.rooms.values()].map(l => l.state()); return (['together', 'lost', 'waiting'] as const).find(s => all.includes(s)) ?? 'joining' }
   get trouble(): Trouble | null { return this.link?.trouble() ?? [...this.rooms.values()].map(l => l.trouble()).find(t => t) ?? null }
@@ -116,6 +117,7 @@ export class Together {
     link.onPeer(all => { if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
     link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v) }, at)
     link.on('won', m => this.share(m), won)
+    link.on('lamp', () => (this.burns = true), num())
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
   }
   /** Somebody is there. When it's more than one room, both of us take the one that comes first in the alphabet. */
@@ -231,9 +233,7 @@ export class Together {
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
-    // when the lift's paper hangs at the edge of the picture and names them already, a second paper there would only lie on top of it
-    const spot = w.project(f.crown), twice = this.tag.el.classList.contains('on') && this.tag.says.endsWith('→') && spot.x > innerWidth || this.tag.says.startsWith('←') && this.tag.el.classList.contains('on') && spot.x < 0
-    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy && !twice ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
+    this.hang(this.flag, f.crown, 0.3, here && f.drawn && !g.busy ? called(peer) + (this.theirs?.w === 1 ? ', writing' : '') : '')
   }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
@@ -242,29 +242,37 @@ export class Together {
     const s = l.s + (o.at.x - l.x) * l.tx + (o.at.z - l.z) * l.tz; return Math.abs(s - b.x) > 3 ? null : { from: Math.min(s, b.x), to: Math.max(s, b.x), out: b.x > s ? 1 : -1 }
   }
 
-  /** how far the lift of the opening is: it stands and waits, or it has gone up */
+  /** how far the lift of the opening is: it stands and waits for both of us, or it has gone up */
   private up: 'free' | 'held' | 'gone' = 'free'
   /** it waits for one of us right now, so nobody pulls the lever yet */
   get holds(): boolean { return this.up === 'held' }
+  /** The last lamp of the town burns, because one of us has lit it. It's one town, so the moths come for both, wherever each of us is (lift.ts). */
+  burns = false
+  light(): void { this.burns = true; this.link?.send('lamp', 1) }
   private patience = 0
   private two = 0
-  /** In the opening the lift takes the two of us or nobody, so the moths come for both. Whoever doesn't come for half a minute is left behind, because nobody may get stuck. */
-  private lift(dt: number, together: boolean): Ledge | null {
-    const g = this.g, w = g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, at = this.friend?.at
-    if (!lift || this.up === 'gone') { this.hang(this.tag, null, 0, ''); return lift?.ledge ?? null }
-    if (!together) { if (this.up === 'held') { lift.order = null; this.up = 'free' } this.hang(this.tag, null, 0, ''); return lift.ledge }
-    const { ledge } = lift, me = w.body.on === ledge, over = !!at && at.x > ledge.x0 - 0.5 && at.x < ledge.x1 + 0.5, them = over && Math.abs(at.y - ledge.y) < 0.6
+  private apart = 0
+  /**
+   * One lift on both screens. Whoever stands on it carries it, so when they are up there alone it's up there here as well, and when they have left it, it comes back down.
+   * In the opening it takes the two of us or nobody. Whoever doesn't come for half a minute, or a minute while they still run about, is left behind, because nobody may get stuck.
+   * waits: we're both in the opening. Gives back the ledge they stand on, if they stand on it.
+   */
+  private lift(dt: number, waits: boolean): Ledge | null {
+    const { friend } = this, w = this.g.world, i = w.island.lots.findIndex(l => l.id === 'pier-5'), lift = w.places[i]?.lift, spot = friend?.spot; if (!lift) return null
+    const { ledge } = lift, base = w.lot(i).y, me = w.body.on === ledge, over = !!spot && spot[0] > ledge.x0 - 0.5 && spot[0] < ledge.x1 + 0.5, stands = over && spot[3] < 0.5 && spot[1] > base + 0.08
+    if (me || !over || spot[1] < ledge.y - 2.5) lift.theirs = null; else if (stands) lift.theirs = spot[1] - base
+    // our two platforms never start in the very same moment, and nobody floats beside theirs because of that
+    this.apart = stands && Math.abs(spot[1] - ledge.y) > 1.3 ? this.apart + dt : 0
+    const on = stands && this.apart < 2 ? ledge : null; if (friend) friend.brace = on ? lift.brace : 0
+    if (this.up === 'gone') return on
+    if (!waits) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return on }
     lift.order = 'stay'; this.up = 'held'
-    this.two = me && them ? this.two + dt : 0; this.patience = me && !them ? this.patience + dt : 0
-    // they lost their patience and are up there already: then ours goes too
-    if (this.two > 0.35 || this.patience > 30 || (over && at.y > ledge.y + 1)) { lift.order = null; this.up = 'gone' }
-    // a paper on the lift itself says it, above the heads of the two
-    const p = w.lot(i), s = (ledge.x0 + ledge.x1) / 2 - p.s, name = this.friendName
-    this.hang(this.tag, [p.x + s * p.tx, ledge.y + 2.5, p.z + s * p.tz], 0.4, me && !them ? `This lift waits for ${name}` : them && !me && g.input.moved ? `${name} waits at the lift` : '')
-    return ledge
+    this.two = me && on ? this.two + dt : 0; if (me && !on) this.patience += dt * (friend!.pace > 0.5 ? 0.5 : 1)
+    if (this.two > 0.35 || this.patience > 30 || (on && !me && lift.high > 0.1)) { lift.order = null; this.up = 'gone' }
+    return on
   }
 
-  /** A paper on a thin stick, `tall` meters above a place in the street: the name over their hood, the word on the lift. When the place is further along the street the paper hangs on a rope at the edge of the picture and says which way. */
+  /** A paper on a thin stick, `tall` meters above a place in the street: the name over their hood. When the place is further along the street the paper hangs on a rope at the edge of the picture and says which way. */
   private hang(note: Paper, at: [number, number, number] | null | undefined, tall: number, says: string): void {
     const { el } = note, w = this.g.world, from = at && w.project(at), over = at && w.project([at[0], at[1] + tall, at[2]])
     // far away, when the camera has gone out over the water, nobody can read a paper

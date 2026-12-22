@@ -159,6 +159,8 @@ export class Lift {
   brace = 0
   /** somebody else decides: 'up', 'down', or nobody */
   order: 'up' | 'down' | 'stay' | null = null
+  /** The other one of us rides it alone, over there: so high above the ground are their boots, and so high is the platform here (game/together.ts) */
+  theirs: number | null = null
   private wait = 0
   private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
@@ -187,7 +189,10 @@ export class Lift {
     this.shone = light
     // down on the ground it carries everybody, like the street, and while it falls it takes along whoever stands on it
     this.ledge.lit = light || !!this.slips || this.y < lo + 0.01
-    if (this.slips) { this.fall(dt, this.slips); this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return }
+    if (this.slips || this.theirs !== null) {
+      if (this.slips) this.fall(dt, this.slips); else { const to = Math.max(lo, Math.min(hi, this.theirs!)); this.y += (to - this.y) * (1 - Math.exp(-14 * dt)); this.v = 0 }
+      this.wait = 0; this.ledge.y = base + this.y; this.group.position.y = base + this.y; return
+    }
     this.wait = here ? this.wait + dt : Math.max(0, this.wait - dt * 0.4)
     const go = !light ? 0 : this.order === 'stay' ? 0 : this.order === 'up' || (this.order !== 'down' && here && this.wait > 0.3) ? 1 : this.y > lo && (this.order === 'down' || this.wait <= 0) ? -1 : 0
     const left = go > 0 ? hi - this.y : this.y - lo, top = go > 0 ? 3.7 : 2.8, want = go * Math.min(top, Math.sqrt(Math.max(0, 2 * 3.2 * left)))

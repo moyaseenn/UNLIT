@@ -108,6 +108,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
     if (was.island !== w.island.id) g.sail(was.island, was.lot, was.x, was.y)
     w.go({ k: 'walk' }, 0.001); await g.wait(0.1); void g.veil(0, 0.6)
   } else {
+    if (fresh && g.together.second) w.put(w.body.x + 3) // two of us come in one behind the other, not one inside the other
     w.go({ k: 'walk' }, 1.6); void g.glide(1.4, u => { w.moon.az = ASIDE + (moon - ASIDE) * u * u * (3 - 2 * u); home(u) })
   }
   title?.lantern(then.some(k => k > 0))
