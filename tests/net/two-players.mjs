@@ -28,6 +28,8 @@ const say = (what, ok = true) => { if (!ok) bad.push(what); console.log(`${ok ? 
 /** A process and everything it started. */
 const tree = pid => { let kids = []; try { kids = execFileSync('pgrep', ['-P', String(pid)]).toString().trim().split('\n').map(Number) } catch { /* none */ } return [pid, ...kids.flatMap(tree)] }
 const open = new Set()
+/** The last window of the scene before. It closes when the next scene has one, because a script without any goes to the end of the line (tools/turnstile.cjs). */
+let holds = null
 
 /** Somebody with a laptop. home: the folder their save lives in, to come back to. */
 async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unlit-two-')), before, file = FILE } = {}) {
@@ -61,7 +63,7 @@ async function person(name, { flags = [], home = mkdtempSync(join(tmpdir(), 'unl
     /** What hangs on a floor: every line, and whose it is. */
     wall: (id, n = 0) => page.evaluate(([i, c]) => { const w = game.world, k = w.island.lots.findIndex(l => l.id === i), s = w.answer(k, c).shown; return (s?.rows ?? []).map(r => `${r[0]?.coat ?? ''}:${r.map(x => x.text).join('')}`).join(' / ') }, [id, n]),
   }
-  open.add(me); await page.goto(file); await me.until(() => !!document.querySelector('.note'), 60_000); await wait(500)
+  open.add(me); if (holds) { const h = holds; holds = null; await h.close() } await page.goto(file); await me.until(() => !!document.querySelector('.note'), 60_000); await wait(500)
   return me
 }
 /** Past the opening already, as on any later evening. */
@@ -81,9 +83,9 @@ const HELLO = async (p, text = 'HELLO') => { await door(p, '65-strings'); await 
 const back = p => p.through(() => !game.busy && !game.scene)
 
 /** What somebody has done themselves, to compare it later: every light and every program. */
-const town = p => p.ask(() => { const me = game.book.keeper.player(); return { id: me.id, name: me.name.v, lights: Object.entries(me.buildings).flatMap(([id, b]) => Object.keys(b.lights).map(l => `${id} ${l}`)).sort(), programs: Object.entries(me.buildings).flatMap(([id, b]) => Object.values(b.work).flatMap(w => Object.entries(w.draft ?? {}).map(([l, d]) => `${id} ${l} ${d?.code?.v ?? d?.code ?? JSON.stringify(d)}`))).sort(), opening: !!me.beats.opening } })
+const town = p => p.ask(() => { const me = game.book.keeper.player(), all = Object.entries(me.buildings); return { id: me.id, name: me.name.v, lights: all.flatMap(([id, b]) => Object.keys(b.lights).map(l => `${id} ${l}`)), programs: all.flatMap(([id, b]) => Object.entries(b.work).flatMap(([l, w]) => (w.draft ? [`${id} ${l} ${w.draft.v.code}`] : []))), opening: !!me.beats.opening } })
 /** Three houses and a half, with programs, as after an evening. */
-const evening = p => p.ask(async () => { for (const [id, n] of [['65-strings', 4], ['65-names', 4], ['65-variables', 4], ['65-first', 2]]) for (let c = 0; c < n; c++) { game.book.draft?.(id, c, `print("${id} ${c}")`); game.book.win(id, c, { kind: 'text', rows: [[{ text: String(c) }]] }, `print("${id} ${c}")`) } await game.book.keeper.flush() })
+const evening = p => p.ask(async () => { for (const [id, n] of [['65-strings', 4], ['65-names', 4], ['65-variables', 4], ['65-first', 2]]) for (let c = 0; c < n; c++) { game.book.keep(`${id}/${['floor0', 'floor1', 'floor2', 'beacon'][c]}`, `print("${id} ${c}")`); game.book.win(id, c, { kind: 'text', rows: [[{ text: String(c) }]] }) } await game.book.keeper.flush() })
 /** What lies in the drawer for the other one: whose town, and how many houses are lit in it. */
 const drawer = p => p.ask(() => new Promise(done => { const asked = indexedDB.open('unlit-friends'); asked.onerror = () => done([]); asked.onsuccess = () => { const db = asked.result; if (!db.objectStoreNames.contains('towns')) { db.close(); return done([]) } const all = db.transaction('towns').objectStore('towns').getAll(); all.onsuccess = () => { db.close(); done(all.result.map(t => `${t.name} ${t.lit}`)) } } }))
 /** The paper with a question on it. */
@@ -213,9 +215,9 @@ const scenes = {
     const older = join(OUT, 'an older UNLIT.html'), now = readFileSync(fileURLToPath(FILE), 'utf8'), made = now.match(/<meta name="made" content="(\d+)"/)?.[1]; if (!made) { say('the file knows when it was made', false); return [] }
     writeFileSync(older, now.replace(`content="${made}"`, 'content="202612210900"'))
     const { sam, mia } = await pair({ mia: { file: pathToFileURL(older).href }, first: async (s, m) => { await evening(m); await s.ask(() => game.book.win('65-loops', 0, null, 'x')) } })
-    const [reads, told] = await sam.reads('older|newer', 20_000); say(`Sam has the newer file and reads "${reads}"`, told && /Mia/.test(reads)); await sam.shot('files')
-    const [hers, knows] = await mia.reads('older|newer', 20_000); say(`Mia has the older one and reads "${hers}"`, knows && /Sam/.test(hers)); await mia.shot('files')
-    say('and still nobody lost a light', !(await Promise.all([sam, mia].map(p => p.until(() => game.book.level('65-names') === 4 && game.book.level('65-loops') === 1, 20_000)))).includes(false))
+    const [[reads, told], [hers, knows]] = await Promise.all([sam, mia].map(async p => { const read = await p.reads('older|newer', 30_000); await p.shot('files'); return read }))
+    say(`Sam has the newer file and reads "${reads}"`, told && /Mia has an older/.test(reads)); say(`Mia has the older one and reads "${hers}"`, knows && /Sam has a newer/.test(hers))
+    say('and still nobody lost a light', !(await Promise.all([sam, mia].map(p => p.until(() => game.book.level('65-names') === 5 && game.book.level('65-loops') === 1, 20_000)))).includes(false))
     // the next evening she opens the new one, over the same save, and after that the old one once more by mistake
     const was = await town(mia), { home } = mia; await mia.close(); const next = await person('Mia', { home }); say('the newer file opens her town with everything in it', more((await town(next)).lights, was.lights).length === 0 && !(await next.news())); await next.close()
     const back = await person('Mia', { home, file: pathToFileURL(older).href }); const [line, ok] = await back.reads('older', 20_000); say(`the older one says so: "${line}"`, ok); await back.shot('files-old'); say('and has everything in it as well', more((await town(back)).lights, was.lights).length === 0); return [sam, back]
@@ -230,7 +232,7 @@ const scenes = {
     say('she’s in the street, without a question and without the opening', await again.until(() => !game.scene && !game.titling && !document.querySelector('.asks'), 30_000)); console.log(`     after ${Date.now() - from} ms`); await again.shot('empty-1')
     const [line, ok] = await again.reads('kept a copy', 20_000); say(`Mia reads "${line}"`, ok); await again.shot('empty-2'); const now = await town(again)
     say(`every light is back (${now.lights.length} of ${all.lights.length})`, more(now.lights, all.lights).length === 0); say(`and every program (${now.programs.length} of ${all.programs.length})`, all.programs.length > 0 && more(now.programs, all.programs).length === 0); say('the opening isn’t played again', now.opening)
-    say('the town is lit in front of her', await again.until(() => game.book.level('65-strings') === 4 && game.world.level(game.world.island.lots.findIndex(l => l.id === '65-strings')) === 4, 10_000)); await again.close()
+    say('the town is lit in front of her', await again.until(() => game.book.level('65-strings') === 5 && game.world.level(game.world.island.lots.findIndex(l => l.id === '65-strings')) === 5, 10_000)); await again.close()
     // and it stays there: the next day, alone
     const next = await person('Mia', { home: again.home }); say('the next day, alone, it’s all still there', more((await town(next)).lights, all.lights).length === 0 && was.lights.length > 0); return [sam, next]
   },
@@ -247,7 +249,7 @@ const scenes = {
     const { sam, mia } = await pair({ first: async (s, m) => { await evening(m) } }); await kept(sam, 'Mia 3'); await mia.close(); await sam.reads('went home|hear Mia', 20_000)
     const second = await person('Mia'); await paper(second); await call(second, 'Mia'); await type(second, (await sam.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(second); await second.reads('kept a copy', 15_000); await sam.close(); await second.ask(() => game.book.win('65-loops', 0, null, 'print("second")')); await second.reads('went home|hear Sam', 20_000)
     const first = await person('Mia', { home: mia.home }); await first.ask(() => game.book.win('65-booleans', 0, null, 'print("first")')); await paper(first); await type(first, (await second.ask(() => game.together.link.code)).replaceAll('-', ' ')); await street(first)
-    say('both of her laptops have both', !(await Promise.all([first, second].map(p => p.until(() => game.book.mine('65-loops') === 1 && game.book.mine('65-booleans') === 1 && game.book.mine('65-strings') === 4, 20_000)))).includes(false)); await first.shot('twice'); const [a, b] = [await town(first), await town(second)]; say(`and she's one person (${a.id} and ${b.id})`, a.id === b.id); return [first, second]
+    say('both of her laptops have both', !(await Promise.all([first, second].map(p => p.until(() => game.book.mine('65-loops') === 1 && game.book.mine('65-booleans') === 1 && game.book.mine('65-strings') === 5, 20_000)))).includes(false)); await first.shot('twice'); const [a, b] = [await town(first), await town(second)]; say(`and she's one person (${a.id} and ${b.id})`, a.id === b.id); return [first, second]
   },
 }
 
@@ -255,7 +257,8 @@ for (const [name, scene] of Object.entries(scenes)) {
   if (wanted.length && !wanted.includes(name)) continue
   console.log(`\n${name}`)
   try { for (const p of await scene()) if (p.errors.length) say(`${p.name}’s console: ${[...new Set(p.errors)].slice(0, 3).join(' | ')}`, false) } catch (e) { say(`the script broke: ${String(e).split('\n')[0]}`, false) }
-  await Promise.all([...open].map(p => p.close()))
+  const [last, ...others] = [...open]; await Promise.all(others.map(p => p.close())); holds = last ?? null
 }
+await holds?.close()
 console.log(bad.length ? `\n${bad.length} things went wrong.` : '\nEverything worked.')
 process.exit(bad.length ? 1 : 0)
