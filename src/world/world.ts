@@ -557,6 +557,8 @@ export class World {
     for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
     return false
   }
+  /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
+  private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
   /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
   private lands(soon: number): { y: number; stone: boolean } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, stone: !!q.on.stone } : null }
   /** gulls went up this frame */
@@ -576,7 +578,7 @@ export class World {
     // on the pavement you walk out in the street, on anything else close to the wall
     // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
     const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
-    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)

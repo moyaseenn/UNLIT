@@ -55,7 +55,7 @@ export abstract class Desk {
 
   /** The keys everybody has with the hands off the code. */
   protected steps(): Prompt[] {
-    return this.moments.length ? [{ key: '←', label: 'One step back', run: () => this.step(-1) }, { key: '→', label: 'One step on', run: () => this.step(1) }] : []
+    return this.moments.length ? [{ key: '←', label: '', run: () => this.step(-1) }, { key: '→', label: 'One step', run: () => this.step(1) }] : []
   }
 
   protected handsOff(): void {

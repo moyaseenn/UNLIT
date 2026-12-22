@@ -13,7 +13,7 @@ import { type Letter, spell } from './spell'
 import type { World } from './world'
 
 /** A piece of the program. row: its line from 1. at: how many letters it stands from the left edge of the program. ink: its colour, 0xrrggbb. on: it stands on a pale strip. dim: 1 = as always, less = paler, 2 = it glows */
-export interface Run { row: number; at: number; text: string; ink: number; on: boolean; dim: number }
+export interface Run { row: number; at: number; text: string; ink: number; on: boolean; dim: number; /** smaller than the code: the number of a line */ size?: number }
 /** A strip let into the plank of a line, from here to there, in letters. */
 export interface Strip { row: number; from: number; to: number }
 /** The line where one types, in front of this letter. now: here the next letter comes. In every other gap that is still empty one stands too, paler, and waits. */
@@ -58,7 +58,7 @@ export class Writing {
   }
   private spelled(runs: readonly Run[]): Letter[] {
     const { x, y, letter, size } = this.lines
-    return runs.flatMap(r => [...r.text].map((ch, i): Letter => ({ ch, x: x(r.at + i), wide: letter, y: y(r.row) - FOOT * size, z: r.on ? OUT + 0.004 : 0.004, size, ink: r.ink, dim: r.dim })))
+    return runs.flatMap(r => { const k = r.size ?? 1; return [...r.text].map((ch, i): Letter => ({ ch, x: x(r.at) + i * letter * k, wide: letter * k, y: y(r.row) - FOOT * size, z: r.on ? OUT + 0.004 : 0.004, size: size * k, ink: r.ink, dim: r.dim })) })
   }
 
   /** Painted with the same brush as the letters, and it stands still while somebody types. */
