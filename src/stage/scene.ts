@@ -323,7 +323,7 @@ export class Scene {
   }
   /** The small boards under the sign, a box on the page for each line of them. Glim often talks about what they say, so not even its tail goes over a letter. */
   private small(): Rect[] {
-    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : this.goal(this.night)?.rows ?? []
+    const { board } = this.host, h = this.stage.plan.tell, rows = board.low == null || !h ? [] : (board.shown ?? this.goal(this.night))?.rows ?? []
     return rows.flatMap((row, r) => {
       const from = row.findIndex(c => c.text.trim()), to = row.findLastIndex(c => c.text.trim()); if (from < 0) return []
       const a = board.spot(r, from), b = board.spot(r, to), half = (i: number): number => row[i]!.text.length * h * 0.42 + h * 0.1
@@ -335,6 +335,9 @@ export class Scene {
 
   /** A whole program fills the sign. So before Glim talks about it, it goes down to the lower beam and stays there. */
   async stoop(): Promise<void> { if (this.stage.whole) { this.stage.flame.speed = 1; await this.until(this.perf.stoop()) } }
+
+  /** The program has ended, and Glim is going to talk about it. First it goes back beside the code: there its words hang next to the sign, and their tail runs over no letter. */
+  async back(): Promise<void> { if (this.stage.whole) await this.stoop(); else { this.stage.flame.speed = 1; await this.until(this.perf.back()) } }
 
   /** Glim talks. It jumps out of the lantern, lands and looks at you first. `clear`: what else has to stay free, for instance the answers to its question. */
   glim(text: string, clear: readonly Rect[] = []): void {

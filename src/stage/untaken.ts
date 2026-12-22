@@ -26,19 +26,17 @@ const DARK = 3, STEP = 45
 /** The light on the lines goes from one road over to the other: in three small steps, because no light goes out all at once. */
 export class Roads {
   /** how dark each line is, 0 to 3 */
-  private now = new Map<number, number>()
+  private now: Map<number, number>
   private goal: readonly number[] = []
   private timer = 0
-  constructor(private editor: Editor) {}
+  constructor(private editor: Editor) { this.now = new Map(editor.dim) }
 
   to(lines: readonly number[]): void {
     this.goal = lines
     if (!this.timer) this.step()
   }
   /** The program was written anew. Its lines are as dark as before until somebody has walked it again. */
-  again(): void {
-    this.editor.mark([...this.now].map(([line, how]) => ({ line, class: how < DARK ? `l-dim d${how}` : 'l-dim' })))
-  }
+  again(): void { this.editor.dim = new Map(this.now) }
   /** Nobody comes back to it: all of it at once. */
   stop(): void {
     clearTimeout(this.timer)

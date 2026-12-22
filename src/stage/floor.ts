@@ -461,7 +461,7 @@ export class Floor extends Desk {
     stage.flame.mood = 'wide'
     if (lazy) await this.sit(this.said)
     else {
-      await s.stoop() // from wherever the program ended down to where it always talks: nothing it says lies on the nights or the code
+      await s.back() // from wherever the program ended to where it always talks: nothing it says lies on the nights or the code
       this.tell(this.said.say, this.said.more ?? readOut(s.spec.scrap?.notes[0]), ran.error, this.said.story, !this.said.more)
     }
     return false

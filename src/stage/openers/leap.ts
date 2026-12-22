@@ -35,6 +35,7 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     perf.load(toMoments(demo.trace))
     await perf.play({ first: 520, budget: 4200 })
     s.here()
+    await s.back()
     host.board.solid(true)
     const but = ok || !card ? undefined : o.but?.[card.i > o.right ? card.i - 1 : card.i]
     if (but) { s.glim(but, [card!.paper]); await s.stay() }

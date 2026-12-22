@@ -15,14 +15,19 @@ const uses = (row: string, name: string): boolean => new RegExp(`(?<![\\w.])${na
 const known = (k: Look): string[] => [...new Set([...k.given.map(g => g.name), ...rows(k).flatMap(r => /^\s*([A-Za-z_]\w*)\s*(?:[-+*/%]|\/\/)?=(?!=)/.exec(r)?.[1] ?? [])])]
 const and = (names: string[]): string => (names.length < 2 ? names.map(tick).join('') : `${names.slice(0, -1).map(tick).join(', ')} and ${tick(names.at(-1)!)}`)
 
-/** `bag and box <= 20`, read out loud, is a sum. For the program it's a question about the box. */
+/** `bag and box <= 20`, read out loud, is a sum. For the program it's a question about the box. And `bag <= 20 and box <= 20` asks about each of them alone. */
 export const andAdds: Rule = k => {
   if (k.c.lang !== 'python') return undefined
+  const add = ['Two numbers together need a `+` between them.', 'The two belong together with a `+` between them.'], fix = 'print(tea + milk < 9)'
+  const summed = (a: string, b: string): boolean => new RegExp(`\\b(?:${a}\\s*\\+\\s*${b}|${b}\\s*\\+\\s*${a})\\b`).test(k.c.answer ?? '')
   for (const [i, row] of rows(k).entries()) {
+    const [, one, mark, limit, two_] = /(?<![\w.])([A-Za-z_]\w*)\s*(<=|>=|<|>)\s*(\d+)\s+and\s+([A-Za-z_]\w*)\s*\2\s*\3(?![\w.])/.exec(noText(row)) ?? []
+    const num = (name?: string): number => Number(k.given.find(g => g.name === name)?.text ?? NaN), both = num(one) + num(two_)
+    if (one && two_ && mark && limit && !Number.isNaN(both) && summed(one, two_)) return finding(k, 'crossed-sign', `Line ${i + 1} asks about \`${one}\` alone, and then about \`${two_}\` alone. Together they are \`${both}\`.`, add, { line: i + 1, fix })
     const [, a, word, b] = /(?:^|\(|=|\b(?:and|or|if|elif|while|return))\s*([A-Za-z_]\w*)\s+(and|or)\s+([A-Za-z_]\w*)\s*(?:<=|>=|<|>|==|!=)/.exec(noText(row)) ?? []
     const value = (name?: string): string | undefined => k.given.find(g => g.name === name)?.text, two = value(b)
-    if (!a || !b || !two || !isNumber(value(a) ?? '') || !isNumber(two) || !new RegExp(`\\b(?:${a}\\s*\\+\\s*${b}|${b}\\s*\\+\\s*${a})\\b`).test(k.c.answer ?? '')) continue
-    return finding(k, 'crossed-sign', `\`${word}\` never adds. Line ${i + 1} only asks about \`${b}\`, and that is \`${two}\` tonight.`, ['Two numbers together need a `+` between them.', 'The two belong together with a `+` between them.'], { line: i + 1, fix: 'print(tea + milk < 9)' })
+    if (!a || !b || !two || !isNumber(value(a) ?? '') || !isNumber(two) || !summed(a, b)) continue
+    return finding(k, 'crossed-sign', `\`${word}\` never adds. Line ${i + 1} only asks about \`${b}\`, and that is \`${two}\` tonight.`, add, { line: i + 1, fix })
   }
   return undefined
 }

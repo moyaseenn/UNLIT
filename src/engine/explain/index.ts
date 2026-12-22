@@ -42,6 +42,8 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
+  /** names that hang there tonight and stand in none of the job's own nights */
+  given?: readonly string[]
   /** a program that does this job. It is never told, it only shows what kind of thing is wanted here */
   answer?: string
   /** does a sentence only use what the game has shown by now? (content/taught.ts) Of several ways to say it the first of those is taken */
@@ -74,10 +76,10 @@ export interface Explanation {
 /** What these say is the cause, and there is no second one. */
 const PROVED = new Set(['shouter', 'silent-bell', 'name-tag', 'dead-end', 'dropped-result', 'half-quote', 'paper-number', 'bare-word'])
 
-export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [], answer, clear = () => true }: Question): Explanation {
+export function explain({ task, code, report, lang, history = [], files = {}, given = [], known: slips = [], answer, clear = () => true }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
-  const finding = report.error ? stopped({ task, code, report, lang, files: all, answer }, report.error)
-    : bad ? wrong({ lang, task, code, files: all, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function', ...(answer !== undefined && { answer }) })
+  const finding = report.error ? stopped({ task, code, report, lang, files: all, given, answer }, report.error)
+    : bad ? wrong({ lang, task, code, files: all, given, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function', ...(answer !== undefined && { answer }) })
     : report.rule ? ruleFinding(task, report.rule)
     : { species: PLAIN.id, say: 'Every night came out right. There is nothing here to fix.' }
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
@@ -123,9 +125,9 @@ const OURS: Record<string, Finding> = {
 }
 
 /** The program could not be read, or an error ended it. `at` is what is known about the piece that failed. */
-function stopped({ task, lang, code, report, files = {}, answer = 'print("tea")' }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
+function stopped({ task, lang, code, report, files = {}, given = [], answer = 'print("tea")' }: Question, error: RunError, at: Culprit = { parts: [] }, replies: string[] = []): Finding {
   const text = error.file ? files[error.file] ?? '' : code, rows = rowsOf(text), line = error.line ?? 0
-  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: task.checks.flatMap(n => settings(n.setup ?? '').map(g => g.name)), answer }))
+  return OURS[error.kind] ?? (lang === 'git' ? gitError(error, code, report.trace) : lang === 'java' ? javaError({ error, rows, line, piece: at.at ? source(text, at.at) : '', parts: at.parts, file: task.mode === 'java-file' }) : pythonError({ error, code, rows, line, parts: at.parts, typed: replies, known: [...task.checks.flatMap(n => settings(n.setup ?? '').map(g => g.name)), ...given], answer }))
 }
 
 function wrong(c: Case): Finding {

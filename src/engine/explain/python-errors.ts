@@ -142,7 +142,7 @@ const SIGN: Record<string, string> = { '=>': '>=', '=<': '<=', '=!': '!=', '<>':
 const KIND = /^\s*(if|elif|else|while|for|def|class|try|except|finally|with)\b/
 const WORD = /^(?:False|None|True|and|as|assert|break|class|continue|def|del|elif|else|except|finally|for|from|global|if|import|in|is|lambda|nonlocal|not|or|pass|raise|return|try|while|with|yield)$/
 /** What people say where Python writes a sign. */
-const SPOKEN: Record<string, string> = { more: '>', greater: '>', bigger: '>', higher: '>', above: '>', less: '<', smaller: '<', lower: '<', below: '<', equals: '==', equal: '==', plus: '+', minus: '-', times: '*', x: '*', X: '*' }
+const SPOKEN: Record<string, string> = { more: '>', greater: '>', bigger: '>', higher: '>', above: '>', less: '<', smaller: '<', lower: '<', below: '<', equals: '==', equal: '==', plus: '+', minus: '-', times: '*', x: '*', X: '*', twice: '* 2', double: '* 2', doubled: '* 2', half: '/ 2', halved: '/ 2' }
 const prints = (k: Trouble): boolean => /\bprint\s*\(/.test(k.answer)
 /** Nothing has a name yet, not tonight and not in this program. Then nobody can have meant one. */
 const nameless = (k: Trouble): boolean => !k.known.length && !k.rows.some(r => /^\s*[A-Za-z_]\w*\s*=(?!=)/.test(r))
@@ -395,7 +395,7 @@ const ROWS: Row[] = [
     const head = (x: { r: string }) => tick(x.r.trim().split(/\W/)[0]!), level = above.findLast(x => x.at === at && opener.test(x.r)), cut = level && above.find(x => x.l > level.l && x.at <= at), other = above.findLast(x => opener.test(x.r))
     if (level && cut && word === 'else' && /^\s*else\b/.test(cut.r)) return { species: 'second-question', say: `Line ${level.l} has an \`else\` already, on line ${cut.l}. Line ${k.line} is a second one.`, more: '`else` takes everything that is left, so there is only one. A question of its own needs `elif`.' }
     if (level && cut) return { say: `Line ${cut.l} stands between the ${head(level)} on line ${level.l} and the \`${word}\` on line ${k.line}.`, more: `\`${word}\` comes right after the lines that stand further in. Anything else between them cuts it off.` }
-    if (other && other.at !== at) return { say: `${k.L} says \`${word}\`, ${at} spaces in. The ${head(other)} on line ${other.l} starts ${other.at} spaces in.`, more: `\`${word}\` starts in the same column as the line it belongs to.` }
+    if (other && other.at !== at) return { say: `${k.L} says \`${word}\`, ${at} spaces in. The ${head(other)} on line ${other.l} starts ${other.at ? `${other.at} spaces in` : 'at the edge'}.`, more: [`\`${word}\` starts in the same column as the line it belongs to. ${other.at < at ? '`Backspace` at its start takes it back' : 'Four spaces at its start push it in'}.`, `\`${word}\` starts in the same column as the line it belongs to.`] }
     return { say: `${k.L} says \`${word}\`, and there is no \`${/else|elif/.test(word) ? 'if' : 'try'}\` above it.`, more: `\`${word}\` is the other road of a question. The question itself comes first.` }
   }],
   [/^SyntaxError$/, /invalid syntax/, 'wide-gap', k => {
