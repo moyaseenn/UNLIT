@@ -108,7 +108,7 @@ export const stamped = <T>(readValue: (raw: unknown) => T | undefined): Kind<Sta
       if (!isObject(raw)) return undefined
       const v = readValue(raw.v)
       // A value whose date is damaged is still worth having, but any dated one beats it.
-      return v === undefined ? undefined : { v, t: readDate(raw.t) ?? 0 }
+      return v === undefined ? undefined : { ...rest(raw, 'v', 't'), v, t: readDate(raw.t) ?? 0 }
     },
     (a, b) => a.t - b.t,
   )
@@ -172,6 +172,20 @@ function readJson(raw: unknown, depth = 0): Json | undefined {
 export const anything: Kind<Json> = {
   read: readJson,
   join: (a, b) => (isObject(a) && isObject(b) ? joinKeys(a, b, () => anything as Kind<unknown>) : order(a, b) >= 0 ? a : b),
+}
+
+/**
+ * What a newer version of the game wrote beside the fields this one knows. The
+ * small values that are read as a whole take it along with this, so an older
+ * game that writes the row again does not lose it.
+ */
+export function rest(raw: Record<string, unknown>, ...known: string[]): object {
+  const out: Record<string, Json> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    const clean = known.includes(key) || !isKey(key) ? undefined : readJson(value)
+    if (clean !== undefined) out[key] = clean
+  }
+  return out
 }
 
 /** A fixed set of fields, each with its own kind. Fields it does not know are carried along as they are. */

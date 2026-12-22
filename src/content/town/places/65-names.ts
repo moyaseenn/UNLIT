@@ -35,7 +35,7 @@ const labelled: Test = async (run, code) => {
   if (names[thing]) return no(`The sign says ${thing}. That is the name, and not what hangs there.`, LOOK(thing))
   if (lines[3] !== thing) return no('The two things are not the same. Did you find two?', 'Both times the same name goes into the `print`. Then the same thing goes up twice.')
   const name = Object.keys(names).find(n => names[n]!.includes(thing))
-  if (!name) return no('It hangs nowhere. Tomorrow you write both lines again.', 'Hang the thing up under a name, above the first `print`. Then both lines only ask for that name.')
+  if (!name) return no('It is typed twice and hangs nowhere. Tomorrow you have to change both lines.', 'Hang the thing up under a name, above the first `print`. Then both lines only ask for that name.')
   if (typed(code, thing) > 1) return no('It stands there twice. Tomorrow one of them is wrong.', 'The thing itself stands in the line with the `=`, and nowhere else. Every `print` only says the name.')
   if (name.length < 3) return no(`The label says \`${name}\`. Tomorrow nobody knows what that is.`, 'Take a word that people understand and that fits everything they could forget. Change it everywhere it stands.')
   const same = (a: string, b: string): boolean => a.length > 2 && b.length > 2 && (a.startsWith(b) || b.startsWith(a))

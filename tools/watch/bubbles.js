@@ -40,14 +40,15 @@
     if (open) {
       const e = st.editor, code = st.el.querySelector('.cm-scroller')?.getBoundingClientRect(), hauled = (w.easel?.up ?? 1) > 0.05
       if (!hauled) e.code.split('\n').forEach((t, n) => { const b = t.trim() ? e.box(n + 1) : null; if (b && code && b.y1 > code.top && b.y0 < code.bottom) list.push([`line ${n + 1}`, b]) })
-      for (const el of st.el.querySelectorAll('.slip, .machine, .scrap, .answer, .ticket, .nights > *, .wire > *')) if (seen(el) && el.getBoundingClientRect().width > 4) list.push([String(el.className?.baseVal ?? el.className ?? el.tagName).split(' ')[0] || el.tagName.toLowerCase(), rect(el)])
+      for (const el of st.el.querySelectorAll('.slip, .machine, .scrap, .answer, .ticket, .nights > .night, .wire > *')) if (seen(el) && el.getBoundingClientRect().width > 4) list.push([String(el.className?.baseVal ?? el.className ?? el.tagName).split(' ')[0] || el.tagName.toLowerCase(), rect(el)])
       if (st.flame.shown && q.voice !== 'glim') { const v = w.glim.mouth(w.kid.group.position.clone()); list.push(['Glim', round(v.x, v.y, v.z, 0.08)]) }
     }
     for (const el of document.querySelectorAll('.keys button, .hint.on')) if (seen(el)) list.push(['a key', rect(el)])
     for (const [what, r] of list) {
       const n = both(q, r); if (n) { const o = (one.on[what] ??= { dots: 0, seconds: 0 }); o.dots = Math.max(o.dots, Math.round(n)); o.seconds += dt }
       // and the tail, but for its last bit, which ends at the face it belongs to
-      if (what !== 'own face') { const k = q.line.slice(2, -1).filter(p => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1).length; if (k) { const o = (one.line[what] ??= { steps: 0, seconds: 0 }); o.steps = Math.max(o.steps, k); o.seconds += dt } }
+      if (what !== 'own face' && what !== 'night') { // (the boards of the nights hang in front of it)
+        const k = q.line.slice(2, -1).filter(p => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1).length; if (k) { const o = (one.line[what] ??= { steps: 0, seconds: 0 }); o.steps = Math.max(o.steps, k); o.seconds += dt } }
     }
   }
   const start = () => { const b = window.game?.world?.ink?.before; if (b) b.add(look); else setTimeout(start, 200) }

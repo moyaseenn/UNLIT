@@ -20,6 +20,7 @@ import type { Written } from '../world/writing'
 import { written } from './written'
 import { Fold } from './fold'
 import { FACE, LETTER, letters, LINE, plan, type Need, type Plan, type Rect } from './plan'
+import type { Keep } from './room'
 import { Say } from './say'
 import { Wire } from './wire'
 
@@ -258,7 +259,7 @@ export class Stage {
   }
 
   /** A piece of N.'s old paper, stuck to the wall by the code. */
-  scrap(o: { note: string; code?: string } | null): void {
+  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string } | null): void {
     this.scrapEl?.remove()
     this.scrapEl = null
     if (!o) return
@@ -274,8 +275,8 @@ export class Stage {
     const note = document.createElement('div')
     note.append(words(o.note))
     const by = document.createElement('span')
-    by.className = 'by'
-    by.textContent = 'N.'
+    by.className = o.who ? 'by whole' : 'by'
+    by.textContent = o.who ?? 'N.'
     p.append(note, by)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
@@ -364,13 +365,14 @@ export class Stage {
   }
 
   /** What hangs or lies on the page right now, apart from the sign: nobody's words may cover it. */
-  taken(): Rect[] {
-    const all: Rect[] = [], add = (x: number, y: number, w: number, h: number): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h }))
+  taken(): Keep[] {
+    const all: Keep[] = [], add = (x: number, y: number, w: number, h: number, front = false): void => void (w > 2 && h > 2 && all.push({ x0: x, y0: y, x1: x + w, y1: y + h, front }))
     // where it ends up, not where it is while it's still swinging in
     const lies = (el: HTMLElement | null): void => { if (el && !el.hidden) add(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight) }
     if (!this.slip.classList.contains('away')) lies(this.slip)
     for (const el of [this.keys, this.scrapEl]) lies(el)
-    if (this.nights.count > 1) lies(this.nights.el)
+    // the boards of the nights hang in front of the paper: the tail to Glim passes behind them
+    for (const el of this.el.querySelectorAll('.nights:not([hidden]) .night')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height, true) }
     for (const el of this.el.querySelectorAll('.wire:not(.behind) .lantern .body, .wire:not(.behind) .room, .answer, .album')) { const r = el.getBoundingClientRect(); add(r.left, r.top, r.width, r.height) }
     if (this.picture.up) add(this.plan.over.x0, this.plan.over.y0, this.plan.over.x1 - this.plan.over.x0, this.picture.bottom - this.plan.over.y0)
     return all

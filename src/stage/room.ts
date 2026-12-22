@@ -11,6 +11,8 @@
 import type { Rect } from './plan'
 
 export interface Spot { x: number; y: number }
+/** Something nobody's words may cover. front: it hangs nearer to us than the paper, so a tail may pass behind it */
+export interface Keep extends Rect { front?: boolean }
 /**
  * Whose words they are: the middle of their mouth. looks: how much they look to the right on the page, -1 to 1, and 0 means at us.
  * head: the round of their face. The tongue ends on its edge, or `far` dots from the mouth where the edge is further away, and never nearer than `near`.
@@ -23,7 +25,7 @@ export interface Room {
   /** the part of the screen it may use */
   within: Rect
   /** never covered */
-  keep: readonly Rect[]
+  keep: readonly Keep[]
   /** better not covered: a price for lying on all of it */
   spare?: readonly { box: Rect; price: number }[]
   /** size of its letters. Everything else is measured in them */
@@ -100,8 +102,8 @@ export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: 
   for (const k of BENDS) {
     const t = tongue(b, m, letter, undefined, k); let more = (k - BENDS[0]) * 6
     for (let i = 1; i < 12; i++) {
-      const p = along(t, i / 12)
-      for (const q of r.keep) if (inside(p, q) && !inside(t.tip, q)) { more += 60; break }
+      const p = along(t, i / 12), half = (letter * 0.55 * i) / 12 // it gets wider towards the paper
+      for (const q of r.keep) if (p.x > q.x0 - half && p.x < q.x1 + half && p.y > q.y0 - half && p.y < q.y1 + half && !inside(t.tip, q)) { more += q.front ? 4 : 60; break }
       if (h2 && i > 1 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r * 1.12) more += 40
     }
     if (more < least) { least = more; bend = k }

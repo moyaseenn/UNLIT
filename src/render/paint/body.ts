@@ -176,7 +176,7 @@ export class Body {
     const T = s.uTown!.value as number, key = s.uKey!.value as Vector3, near: [Vector4, number][] = []; let sum = 0
     const soft = (l: Vector4) => { const f = clamp(1 - off(l) / Math.max(l.w, 0.01)); return f * f * (3 - 2 * f) }
     const dusk = (s.uDusk!.value as number) > 0.5, lamp = (l: Vector4) => { if (!dusk) return soft(l); const r = off(l) ** 2, k = l.w * l.w, e = 1 - r / (k * 3.6); return e < 0 ? 0 : 0.85 * e * e / (1 + r / (k * 0.145)) } // the evening: every lamp by itself, as in light.ts
-    if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) if (w.s === undefined || (w.s >= only[i]!.x && w.s <= only[i]!.y)) { const f = lamp(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, dusk ? f * 2 : f * 0.55]) } }
+    if (lit) for (let i = 0; i < (s.uLampN!.value as number); i++) { const end = w.s === undefined ? 1 : clamp(Math.min(w.s - only[i]!.x, only[i]!.y - w.s) / 1.9); if (end > 0) { const f = end * end * (3 - 2 * end) * lamp(lamps[i]!); if (f > 0) { sum += f; near.push([lamps[i]!, dusk ? f * 2 : f * 0.55]) } } }
     const mine = s.uLantern!.value as Vector4, hers = s.uOther!.value as Vector4, own = off(hers) * mine.w < off(mine) * hers.w ? hers : mine, reach = 1 - off(own) / Math.max(own.w, 0.01); this.held = fresh ? reach > 0.05 : reach > (this.held ? 0.02 : 0.08)
     const amt = lit * (dusk ? Math.max(0.17, T + 1.25 * (1 - 2 ** (-2.9 * sum ** 1.7))) : T + (1.12 - T) * (1 - 2 ** (-2.2 * sum))), lan = this.held && own.w > 0.02 ? (lit ? (dusk ? 1.8 / (1 + off(own) ** 2 * 0.16) : 0.34) * soft(own) : 0.34 + 0.8 * soft(own)) : 0, // nobody in a lit street ever quite disappears (.17)
       some = amt + lan > 0.01, warm = this.u.uWarm!.value as Vector3

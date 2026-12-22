@@ -257,7 +257,11 @@ async function playHouse(browser, id) {
         if (!way.ok) await wrong('no way up', `from ${way.from.map(v => v.toFixed(1)).join(', ')} the feet get ${way.high.toFixed(1)} m high, the next light is at ${way.need.toFixed(1)} m (${way.tried} jumps tried)`)
         await page.evaluate(([x, y, h]) => { const g = window.game, i = g.world.island.lots.findIndex(l => l.id === h), l = g.world.lot(i), f = g.world.island.lots[i].flip; g.world.put(l.s + x * f, l.y + y) }, [X, climb * H, id])
         // whoever lives here climbs ahead of you. With --say they have to be there, or their words come from below
-        if (has('say')) for (const t = Date.now(); Date.now() - t < 12000 && !(await page.evaluate(h => { const w = window.game.world, i = w.island.lots.findIndex(l => l.id === h), o = w.places[i]?.owner, was = o?.was; if (!o) return true; o.was = `${o.at.x.toFixed(2)} ${o.at.y.toFixed(2)}`; return Math.abs(o.at.y - w.body.y) < 1 && was === o.was }, id)); ) await wait(350)
+        if (has('say')) {
+          const there = () => page.evaluate(([h, c]) => { const g = window.game, w = g.world, i = w.island.lots.findIndex(l => l.id === h), o = w.places[i]?.owner, l = w.lot(i); return !o || g.guide.going ? `${(o.along - l.s).toFixed(2)} along, ${(o.at.y - l.y).toFixed(2)} m up, ${g.guide.going?.state}, hop ${g.guide.going?.k} of ${g.guide.going?.hops.length}` : Math.abs(o.at.y - w.body.y) < 1 ? '' : `${(o.at.y - l.y).toFixed(2)} m up, nobody on the way, floor ${c + 1}` }, [id, climb])
+          let still = 'x'; for (const t = Date.now(); Date.now() - t < 15000 && (still = await there()); ) await wait(350)
+          if (still) await wrong('the owner never came up', still)
+        }
       }
       s = await until(q => q.open || q.busy || q.on, 4000, 'never stood on the ledge')
       for (let k = 0; k < 12 && !s.busy; k++) { await press('Enter'); await wait(180); s = await look() }

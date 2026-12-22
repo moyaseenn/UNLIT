@@ -29,9 +29,11 @@ import { Glim, wickOf, type Lamp } from './life/flame-glim'
 import { frontOf } from './fronts'
 import { TowerAnimals } from './life/tower'
 import { Gulls } from './birds'
-import { build, type Built, type Extra, type Island } from './island'
+import { type Built, type Extra, type Island } from './island'
+import { Raiser } from './raise'
+import { under } from './roost'
 import type { Halo, Notes } from './kit'
-import { nameMesh } from './letters'
+import { nameMesh, paintedNames } from './letters'
 import { BEACON, boardOf, CLIMBS, DOOR, H, HIGH, LOW, PERCH, ROOF, spanOf, type Climb } from './lot'
 import { Pen, Sink, SIZES, wedges, type V3 } from './pen'
 import { Folk, type Colours, type Holds } from './people'
@@ -98,7 +100,7 @@ class Place {
       const m = new Mesh(h, mat); m.renderOrder = order; if (!order) m.userData.s = l.s; this.group.add(m); this.parts.push(m)
     }
     if (w.paint && b.notes.veils.length) { const v = veilMesh(b.notes.veils, w.paint.veil); v.renderOrder = 4; this.group.add(v) }
-    const names = nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
+    const names = w.paint ? paintedNames(b.notes.words, ink.glyphs, w.paint.words) : nameMesh(b.notes.words, ink.glyphs, w.sheet); if (names) { this.group.add(names); this.letters = new Theft(names, i + 3) }
     if (b.notes.halos.length) { const h = haloMesh(b.notes.halos, ink.halo); h.renderOrder = 5; this.group.add(h) }
     if (b.notes.smoke.length) this.group.add(smokeMesh(b.notes.smoke, w.sheet))
     if (q.kind === 'house') {
@@ -115,7 +117,7 @@ class Place {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
       for (const m of set.moves ?? []) { const v = new Mover(this.mat(), i, { pos: pos(...m.at), yaw: yawAt(l.s) }, m.draw, m.move); this.movers.push(v); this.group.add(v.group) }
       for (const one of set.people ?? []) { const e = { ...one, at: [one.at[0], one.at[1], Math.min(one.at[2], BEHIND)] as V3 }, f = w.person(e.look, e.seed, e.colours, e.holds); f.zone = i; w.stand(f, l, ...e.at); f.yaw = yawAt(l.s + e.at[0]) + (e.face ?? 0); this.extras.push([f, e]) }
-      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls); this.group.add(this.gulls.mesh) }
+      if (set.gulls?.length) { this.gulls = w.gulls(l, set.gulls.map(([x, y, z]): V3 => { const h = under([b.paint, b.sink], pos(x, y, z)); return [x, h === null ? y : h - l.y, z] })); this.group.add(this.gulls.mesh) }
       if (set.lift) this.lift = new Lift(w, l, set.lift, this)
     }
   }
@@ -208,12 +210,12 @@ export class World {
   private cast: { at: number } | null = null
   moon = { az: -14, el: 8.5, size: 1 }
   /** the painted town: null as long as the old look is on */
-  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
+  paint: { solid: RawShaderMaterial; marks: RawShaderMaterial; words: RawShaderMaterial; veil: RawShaderMaterial; own: OwnSheets } | null = null
 
   /** Turns the painted look on. Before `open`, because it decides how the houses are built. half: a quarter of the memory, for weak computers. */
   async usePaint(strips: Blob | string, half = false, night?: Blob | string): Promise<void> {
     const ink = this.ink, own = new OwnSheets(ink.gl, 6, half ? 2 : 1); ink.setPaint(await loadPaint(ink.gl, strips, half ? 2 : 1)); ink.setOwn(own)
-    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
+    this.paint = { solid: ink.paintMaterial(), marks: ink.paintMaterial({ mark: true }), words: ink.paintMaterial({ mark: true, words: true }), veil: veilMaterial(ink.shared), own }; ink.painted = true; ink.shared.uDusk!.value = 1; ink.shared.uTown!.value = 0.07 // an evening: the lamps do the work
     if (night) try { ink.ink.tNight!.value = await loadNight(night); (ink.ink.uBelt!.value as Vector4).w = 1; this.sky.group.visible = false; this.sea.material = ink.paintSea; this.sea.geometry = seaGeometry() } catch (e) { console.warn('no painted night, the old sky stays:', e) }
     const glow = this.lampHalo.geometry.getAttribute('aH'); for (let q = 0; q < 4; q++) glow.setXY(q, 2.3, 1.4) // and ours is the brightest: its glow hangs in the air for two metres round it
   }
@@ -295,22 +297,30 @@ export class World {
   out(l: Lot, x: number, y: number, z: number): V3 { const r = FACADE - z; return [l.x + l.tx * x + l.tz * r, l.y + y, l.z + l.tz * x - l.tx * r] }
   lot(i: number): Lot { return this.island.strip.lots[i]! }
 
+  private raiser: Raiser | null = null
+  private get half(): Raiser { return (this.raiser ??= new Raiser(this.island, !!this.paint)) }
   /** Build one place now if it isn't there yet. True when something was built. */
-  raiseLot(i: number): boolean {
+  raiseLot(i: number, built?: Built): boolean {
     if (i < 0 || i >= this.places.length || this.places[i]) return false
     useStrip(this.island.strip)
-    const p = new Place(this, i, build(this.island, i, !!this.paint))
+    const p = new Place(this, i, built ?? this.half.all(i))
     this.places[i] = p; this.town.add(p.group); this.ink.freshShadows()
-    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 15.5 : undefined })
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
     this.near.clear()
     return true
   }
-  /** The nearest place that is still missing gets built, one at a time. */
-  buildSome(s: number, n = 1): boolean {
-    const at = this.island.strip.lotAt(s).i
-    let made = false
-    for (let d = 0; d < this.places.length && n > 0; d++) for (const i of d ? [at + d, at - d] : [at]) if (n > 0 && this.raiseLot(i)) { made = true; n-- }
-    return made
+  /**
+   * The next place that is missing goes up, a few milliseconds of work in every picture, long before anybody can see it: the street bends away, so
+   * from the pavement one sees the neighbour and no further. What lies ahead of her comes before what lies behind, and the nearer the gap, the longer
+   * the work in a picture may take. True when one was finished.
+   */
+  buildSome(s: number, dir = 1): boolean {
+    const at = this.island.strip.lotAt(s).i, n = this.places.length, gone = (i: number): boolean => i >= 0 && i < n && !this.places[i]
+    let i = -1, far = 0, best = 1e9; for (let d = 0; d < n && d < best; d++) for (const [q, late] of [[at + dir * d, d], [at - dir * d, d < 2 ? d + 0.5 : d + 1.5]] as const) if (late < best && gone(q)) { i = q; far = d; best = late }
+    if (i < 0) return false
+    if (far > 1 && gone(this.half.at)) i = this.half.at // what was begun gets finished, unless something is missing right here
+    const built = this.half.some(i, far <= 1 ? 16 : far === 2 ? 9 : far === 3 ? 6 : 4)
+    return built ? this.raiseLot(i, built) : false
   }
 
   // ---------------------------------------------------------------- light
@@ -406,6 +416,8 @@ export class World {
   readonly led = new Set<Folk>()
   /** a hoist one of them stands on, so that it carries them */
   rider: Ledge | null = null
+  /** where the second player's feet are: a hoist goes up for them as well */
+  guest: { x: number; y: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
@@ -476,8 +488,21 @@ export class World {
     this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
   }
 
+  /** The board under somebody whose own game only tells us where their feet are. Their hoist is a little ahead of ours. null: they stand on the street */
+  private board(p: { x: number; y: number }): Ledge | null {
+    let best: Ledge | null = null, far = p.y - this.island.strip.ground(p.x) < 0.3 ? 0 : 0.9
+    for (const l of this.ground.ledges(p.x, 1)) { const off = Math.abs(topAt(l, p.x) - p.y); if ((l.lit || l.stone) && p.x > l.x0 && p.x < l.x1 && off < far) { best = l; far = off } }
+    return best
+  }
+
   // ---------------------------------------------------------------- one frame
   private lane = 0.9
+  /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
+  private between(x: number, y: number): boolean {
+    const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
+    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
+    return false
+  }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -488,10 +513,11 @@ export class World {
     this.scared = false
     for (const p of this.places) p?.lift?.update(dt, body.on, this.lot(p.i).y)
     this.motions = body.move(dt, keys, this.ground)
-    for (const all of this.answers.values()) for (const a of all) a?.update(dt, this.rider ?? body.on)
+    const feet = [body.on, this.rider, this.guest && this.board(this.guest)]
+    for (const all of this.answers.values()) for (const a of all) a?.update(dt, feet)
     const b = body.drawn(), i = strip.lotAt(b.x).i
     // on the pavement you walk out in the street, on anything else close to the wall
-    const lane = body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
+    const lane = this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane
     this.lane += (lane - this.lane) * Math.min(1, dt * 9)
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
@@ -501,7 +527,7 @@ export class World {
     // the spot of shade falls on whatever is under the feet
     let under = strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
-    this.spot.position.set(k.group.position.x, under, k.group.position.z); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
+    const deep = under > strip.ground(b.x) + 0.3 ? Math.max(this.lane, 1.42) : this.lane; this.spot.position.set(f.x + f.tz * deep, under, f.z - f.tx * deep); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is

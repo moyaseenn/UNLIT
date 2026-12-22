@@ -20,9 +20,10 @@ export async function leap(s: Scene, o: Extract<Opener, { kind: 'leap' }>): Prom
     stage.glim.hide()
   } else {
     // First what it's about, until it has been read, and then the question with its cards. Cards without a question are only cards.
-    const tell = spec.tell[0] ?? '', ask = tell.includes('?') ? tell : s.album ? 'What will Git say?' : 'What will the sign say?'
-    if (tell && tell !== ask) { s.glim(tell); await s.stay() }
-    card = await choices(s, ask, [...o.planks], o.right, o.code.length)
+    // Where the sentence ends in a question of its own, that's the one.
+    const tell = spec.tell[0] ?? '', cut = tell.search(/[^.!?]*\?\s*$/), about = (cut < 0 ? tell : tell.slice(0, cut)).trim()
+    if (about) { s.glim(about); await s.stay() }
+    card = await choices(s, cut < 0 ? (s.album ? 'What will Git say?' : 'Which one will be on the sign?') : tell.slice(cut).trim(), [...o.planks], o.right, o.code.length)
     ok = card.ok
   }
   try {

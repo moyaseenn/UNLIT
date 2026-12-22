@@ -10,9 +10,9 @@ import type { Folk } from '../world/people'
 import { yawAt, type Lot } from '../world/strip'
 import type { World } from '../world/world'
 
-/** One hop: walk to `from`, jump, land at `to`. Metres along the street and above the sea. a, b: off this ledge and on to that one. on: a hoist that has to carry them up to `from` first */
-export interface Hop { from: { x: number; y: number }; to: { x: number; y: number }; a: Ledge; b: Ledge; on?: Ledge }
-/** A hoist goes up as long as somebody stands on it: from y0 to y1. */
+/** One hop: walk to `from`, jump, land at `to`. Metres along the street and above the sea. a, b: off this ledge and on to that one. on: a hoist that has to carry them up to `from` first. waits: a hoist they get on, which may still be on its way down */
+export interface Hop { from: { x: number; y: number }; to: { x: number; y: number }; a: Ledge; b: Ledge; on?: Ledge; waits?: Ride }
+/** A hoist goes up as long as somebody stands on it, from y0 to y1, and comes down again for the next one. */
 export interface Ride { ledge: Ledge; y0: number; y1: number }
 
 /** How far over somebody gets while they go up by dy, with a step to spare: as our own body does it (move/reach.ts) */
@@ -22,12 +22,12 @@ const CLEAR = 0.5, ON = 0.4
 
 const topOf = (l: Ledge, x: number): number => l.y + ((l.y1 ?? l.y) - l.y) * Math.max(0, Math.min(1, (x - l.x0) / Math.max(0.01, l.x1 - l.x0)))
 
-/** Where to take off from a and where to land on b, or null if nobody gets across. lift: how far a has gone up by then */
-function hop(a: Ledge, x: number, b: Ledge, lift = 0): Hop | null {
-  const at = (from: number, to: number): Hop => ({ from: { x: from, y: topOf(a, from) + lift }, to: { x: to, y: topOf(b, to) }, a, b, ...(lift ? { on: a } : {}) })
+/** Where to take off from a and where to land on b, or null if nobody gets across. lift: how far a has gone up by then. low: how far b still comes down */
+function hop(a: Ledge, x: number, b: Ledge, lift = 0, low = 0): Hop | null {
+  const at = (from: number, to: number): Hop => ({ from: { x: from, y: topOf(a, from) + lift }, to: { x: to, y: topOf(b, to) - low }, a, b, ...(lift ? { on: a } : {}) })
   const on = Math.min(ON, (b.x1 - b.x0) / 2), lo = a.x0 + 0.15, hi = a.x1 - 0.15, all: Hop[] = []
   if (a.x1 <= b.x0) all.push(at(Math.max(lo, hi), b.x0 + on)); else if (b.x1 <= a.x0) all.push(at(Math.min(lo, hi), b.x1 - on)); else {
-    const up = topOf(b, Math.max(a.x0, b.x0)) > topOf(a, Math.max(a.x0, b.x0)) + lift, off = up ? CLEAR : -0.2
+    const up = topOf(b, Math.max(a.x0, b.x0)) - low > topOf(a, Math.max(a.x0, b.x0)) + lift, off = up ? CLEAR : -0.2
     if (b.x0 - off >= lo && b.x0 - off <= hi) all.push(at(b.x0 - off, b.x0 + on))
     if (b.x1 + off >= lo && b.x1 + off <= hi) all.push(at(b.x1 + off, b.x1 - on))
     if (!all.length) { const m = Math.max(Math.max(a.x0, b.x0) + 0.1, Math.min(Math.min(a.x1, b.x1) - 0.1, x)); all.push(at(m, m)) } // right through it from below, as we can
@@ -36,7 +36,7 @@ function hop(a: Ledge, x: number, b: Ledge, lift = 0): Hop | null {
   return ok.sort((p, q) => Math.abs(p.from.x - x) - Math.abs(q.from.x - x))[0] ?? null
 }
 
-/** The hops from here to there over everything that holds, the shortest way. null: there is none. */
+/** The hops from here to there over everything that holds, the shortest way. null: there is none. A hoist counts from the bottom, wherever it hangs right now: that's where you get on. */
 export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to: { x: number; y: number }, rides: readonly Ride[] = []): Hop[] | null {
   const all = ledges.filter(l => l.lit || l.stone), under = (p: { x: number; y: number }): number => {
     let best = -1, far = 0.6
@@ -54,7 +54,7 @@ export function way(ledges: readonly Ledge[], from: { x: number; y: number }, to
     done.add(i)
     all.forEach((b, k) => {
       if (done.has(k)) return
-      const r = rides.find(q => q.ledge === all[i]), h = hop(all[i]!, come[i]!.x, b, r ? r.y1 - r.ledge.y : 0); if (!h) return
+      const r = rides.find(q => q.ledge === all[i]), q = rides.find(q => q.ledge === b), h = hop(all[i]!, come[i]!.x, b, r ? r.y1 - r.ledge.y : 0, q ? q.ledge.y - q.y0 : 0); if (!h) return; if (q) h.waits = q
       const c = cost[i]! + Math.abs(h.from.x - come[i]!.x) + 1.2 + Math.abs(h.to.x - h.from.x) + (h.to.y < h.from.y - 0.4 ? 3 : 0) + (k === z ? Math.abs(h.to.x - to.x) : 0) + (b.id.startsWith('x') ? 9 : 0) // over the letters, that's what they are there for, and not round them over somebody's wall
       if (c < cost[k]!) { cost[k] = c; come[k] = { x: h.to.x, hops: [...come[i]!.hops, h] } }
     })
@@ -67,13 +67,17 @@ const RISE = 30, FALL = 44, OVER = 0.32
 const DIP = 0.17, LAND = 0.16
 /** higher than this nobody jumps with both feet: they hop up to the edge, hold on to it and pull themselves over */
 const HOLD = 0.8
+/** is it still up there? Then nobody gets on yet */
+export const away = (h: Hop | undefined): boolean => !!h?.waits && h.waits.ledge.y > h.waits.y0 + 0.08
+/** nobody waits for a hoist longer than this */
+const QUEUE = 6
 /** where they stand: on the pavement in front of the letters, on top of them, and on a terrace */
 const LANE = { street: 0.95, front: 1.5, letters: 1.02, terrace: 0.72 }
 const ease = (u: number): number => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t) }
 
 /** Somebody on the way up. */
 export class Climber {
-  private k = 0; private t = 0; private state: 'wait' | 'walk' | 'ride' | 'dip' | 'air' | 'pull' | 'land' = 'wait'
+  private k = 0; private t = 0; private state: 'wait' | 'walk' | 'queue' | 'ride' | 'dip' | 'air' | 'pull' | 'land' = 'wait'
   private x: number; private y: number; private z: number; private pace = 0
   /** this hop: straight up over the front of the letters, or over their end. Where the hands hold on, and where the feet hang then */
   private front = false; private hang = { x: 0, y: 0 }; private pulls = false
@@ -99,18 +103,19 @@ export class Climber {
       this.face(yaw, dt, 7); if (this.t > this.rest) this.go('walk'); return false
     }
     who.look = null
-    // what they stand on may be a hoist, and then it carries them
-    const on = h?.on; if (this.state !== 'air' && this.state !== 'pull' && on) { this.y = topOf(on, this.x); this.w.rider = on }
-    if (this.state === 'ride') { who.pose = 'idle'; if (h && this.y > h.from.y - 0.06) this.go('dip') } else if (this.state === 'walk') {
+    // what they stand on may be a hoist, and then it carries them. Once they have jumped off it's free for the next one
+    const on = this.state === 'air' || this.state === 'pull' || this.state === 'land' ? undefined : h?.on
+    if (on) { this.y = topOf(on, this.x); this.w.rider = on } else if (h?.on && this.w.rider === h.on) this.w.rider = null
+    if (this.state === 'queue') { who.pose = 'idle'; if (!away(h) || this.t > QUEUE) this.go('dip') } else if (this.state === 'ride') { who.pose = 'idle'; if (h && (this.y > h.from.y - 0.06 || this.t > QUEUE)) this.go('dip') } else if (this.state === 'walk') {
       const left = goal - this.x, dir = Math.sign(left), want = Math.abs(left) < 0.04 ? 0 : dir * Math.min(fast, Math.sqrt(6 * Math.abs(left)) + 0.1)
       this.pace += Math.max(-5 * dt, Math.min(5 * dt, want - this.pace)); this.x += this.pace * dt; turn = Math.abs(this.pace) > 0.1 ? Math.sign(this.pace) * 1.2 : 0
-      if (Math.abs(goal - this.x) < 0.05) { this.x = goal; this.pace = 0; if (h) this.go(on ? 'ride' : 'dip'); else over = true }
+      if (Math.abs(goal - this.x) < 0.05) { this.x = goal; this.pace = 0; if (h) this.go(on ? 'ride' : away(h) ? 'queue' : 'dip'); else over = true }
       who.pose = 'walk'
     } else if (h) {
       const dir = Math.sign(h.to.x - h.from.x) || 1; turn = this.front ? Math.PI - 0.5 * dir : this.pulls ? dir * 1.35 : dir * 0.8
       // to where the hands hold on, or all the way over
       const to = this.pulls ? this.hang : h.to, from = { x: this.start, y: h.from.y }
-      if (this.state === 'dip') { who.pose = 'crouch'; if (this.t > DIP) { this.w.rider = null; this.go('air') } } else if (this.state === 'air') {
+      if (this.state === 'dip') { who.pose = 'crouch'; if (this.t > DIP) this.go('air') } else if (this.state === 'air') {
         const top = Math.max(this.pulls ? 0.1 : OVER, to.y - from.y + (this.pulls ? 0.04 : OVER)), v = Math.sqrt(2 * RISE * top), t1 = v / RISE, t2 = Math.sqrt((2 * (from.y + top - to.y)) / FALL), all = t1 + t2, t = Math.min(this.t, all)
         this.x = from.x + ((to.x - from.x) * t) / all; this.y = t < t1 ? from.y + v * t - (RISE / 2) * t * t : from.y + top - (FALL / 2) * (t - t1) ** 2
         if (this.pulls) { who.pose = 'climb'; who.edge = h.to.y } else who.pose = 'leap'
