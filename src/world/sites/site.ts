@@ -22,6 +22,8 @@ export type Kept = [at: V3, side: number, up: number, low: number, price?: numbe
 /** What moves on a site. It belongs to the place and is asked once a picture. Everything in the place's own metres: x along the street, y up, z to the reader */
 export interface Thing {
   readonly mesh: Group
+  /** how many pieces of its program are right already, and 5 for all of it. The game keeps it up to date. (The light of the place is something else: whoever works here gets a lamp first) */
+  done?: number
   /** the camera for the coding screen, in the part of the picture the sign leaves free */
   lens(f: Frame): Lens
   /** where the player stands while they write, along the street, and where the owner stands */

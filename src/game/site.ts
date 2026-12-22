@@ -132,7 +132,7 @@ export function sites(g: Game): void {
     const l = w.lot(i), level = (): number => g.book.level(b.id), here = (x: number, far: number): boolean => Math.abs(w.body.x - (l.s + x)) < far && Math.abs(w.body.y - l.y) < 1.2
     const plays = (): boolean => level() >= slicesOf(b).length - 1 && !!w.places[i]?.thing?.plays
     let shut = false
-    offs.push(g.spot({
+    offs.push(g.each(() => { const t = w.places[i]?.thing; if (t) t.done = level() }), g.spot({
       id: b.id, near: () => !shut && !!w.places[i]?.thing && (plays() ? here(0.1, 1.6) : here(0.2, 3)),
       at: () => w.out(l, 0.2, 2.05, 1.2),
       get label() { const n = level(); return n >= 5 ? 'Change the program' : g.book.draft(b.id) ? 'Go on writing' : 'Write it' },
@@ -163,7 +163,7 @@ export function sites(g: Game): void {
     for (const p of w.places[i]?.thing?.plays ?? []) {
       offs.push(g.spot({
         id: `${b.id} ${p.name}`, label: p.label, near: () => plays() && !busy && here(p.x, 0.9), at: () => w.out(l, p.x, 1.5, 0.8),
-        go: () => { const turns = b.given[p.name]?.turns ?? [], k = turns.findIndex(v => v === now[p.name]); now[p.name] = turns[(k + 1) % turns.length]!; w.places[i]?.thing?.night(now); void g.wait(0.9).then(speak) },
+        go: () => { const turns = b.given[p.name]?.turns ?? [], k = turns.findIndex(v => JSON.stringify(v) === JSON.stringify(now[p.name])); now[p.name] = turns[(k + 1) % turns.length]!; w.places[i]?.thing?.night(now); void g.wait(0.9).then(speak) },
       }))
     }
   })

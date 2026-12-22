@@ -27,10 +27,12 @@ const STEP = 0.3
 /** the stairs: how many there are, where the middle of the first one is, how far apart, how wide, how deep they lie, and the highest number they can do */
 const N = 6, X0 = -0.9, PITCH = 0.56, WIDE = 0.53, NEAR = 2.06, FAR = 1.16, MIDZ = (NEAR + FAR) / 2, MOST = 14
 const at = (k: number): number => X0 + k * PITCH
+/** a stair catches whoever has their middle a bit less than a hand beyond its edge. The body itself reaches 32 cm further than a ledge (move/body.ts), and with that nobody stands in the air over the next stair */
+const EDGE = PITCH / 2 - 0.2
 /** the case behind them, the poles beside them, the roll with the tune, where the pipes stand, and the lantern */
 const L = -1.5, R = 2.52, MID = (L + R) / 2, BACK = -1.5, ROLL = [3.22, 3.94] as const, FEET = 4.6, POLE = [-1.34, 2.36] as const, MAST: V3 = [2.14, 6.42, -0.95]
 /** the wheel Kofi turns, and the bellows over his head */
-const WHEEL: V3 = [-2.26, 1.12, -0.34], RIM = 0.6, CRANK = 0.2, LOFT = 2.72, BAG: V3 = [-2.36, LOFT + 0.09, -0.95]
+const WHEEL: V3 = [-2.26, 1.12, -0.34], RIM = 0.6, CRANK = 0.26, LOFT = 2.72, BAG: V3 = [-2.36, LOFT + 0.09, -0.95]
 /** the house behind the bellows, where Kofi's aunt lives: its corners, the floor of her balcony, and the middle of her door */
 const HOME = { x0: -4.75, x1: -1.64, z: -1.74, deep: -3.4, eaves: 6.42 }, FLOOR = 4.22, DOOR = -2.72, HALF = 0.47, SPRING = FLOOR + 1.46, RAIL = -0.8
 const DEG = Math.PI / 180, OPEN: [false, false] = [false, false]
@@ -88,6 +90,8 @@ function draw(k: Kit): void {
     add('paper-wound', lathe([[0.12, ROLL[0] - 0.02], [0.12, ROLL[1] + 0.02]], 12, 0, x, -0.2))
     for (const [a, b] of [[ROLL[0] - 0.13, ROLL[0] - 0.02], [ROLL[1] + 0.02, ROLL[1] + 0.13]] as const) add('brass-cap', lathe([[0.15, a], [0.165, (a + b) / 2], [0.15, b]], 12, 0, x, -0.2, { capTop: true, capBottom: true }))
   }
+  // two little lamps on bent arms over the board, so its name can be read from the other end of the street
+  for (const s of [-1, 1]) { const x = MID + s * 0.86; add('brass-arm', rod([[x, 4.6, -0.22], [x, 4.76, -0.12], [x, 4.8, 0.06], [x, 4.72, 0.2]], 0.017, 6)); add('brass-shade', lathe([[0.03, 4.735], [0.05, 4.72], [0.13, 4.63], [0.135, 4.61]], 10, 0, x, 0.21, { capTop: true })); add('glass', lathe([[0.05, 4.6], [0.06, 4.63], [0.03, 4.68]], 8, 0, x, 0.21, { capBottom: true })) }
   // the board with its name, a carved curl at each end, and the chest the pipes stand in
   const a = 4.06, b = 4.52, z = -0.2; add('board-name', cut(L + 0.3, a, R - 0.3, b, z - 0.05, z + 0.04)); for (const y of [a, b]) add('coral-rail', bar([L + 0.2, y, z], [R - 0.2, y, z], 0.09, 0.13))
   for (const s of [-1, 1]) {
@@ -117,7 +121,7 @@ function draw(k: Kit): void {
   add('oak-bearing', bar([WHEEL[0], 0.12, WHEEL[2] - 0.2], [WHEEL[0], WHEEL[1] + 0.14, WHEEL[2] - 0.2], 0.2, 0.13)); for (const s of [-1, 1]) add('oak-foot', bar([WHEEL[0] + s * 0.42, 0.16, WHEEL[2] - 0.2], [WHEEL[0], 0.72, WHEEL[2] - 0.2], 0.1, 0.1))
   m.pieces(list, RULES)
   m.under(MID, 0.0, -0.1, R - L + 0.6, 1.2); m.under(-2.4, 0.13, -0.9, 2.2, 1.3); for (const x of POLE) m.under(x, 0, MIDZ, 0.5, 0.45); m.foot('moss', [-3.3, 0, 0.0], [-2.4, 0, 0.0]); m.foot('dirt', [R - 1.4, 0, 0.0], [R + 0.2, 0, 0.0])
-  k.lamp(...MAST, 5, 1.2); m.glow(...MAST, 0.62); for (const x of [L + 0.02, R - 0.02]) { k.lamp(x, 3.0, 0.28, 4.4, 0.8); m.glow(x, 3.0, 0.28, 0.36) } k.lamp(MID, 2.3, 4.3, 6.6, 0); k.lamp(-2.2, 2.3, 0.7, 3, 0.35); k.lamp(DOOR + 0.86, FLOOR + 1.5, HOME.z + 0.34, 3.2, 0.5); m.glow(DOOR + 0.86, FLOOR + 1.5, HOME.z + 0.34, 0.24)
+  k.lamp(...MAST, 5, 1.2); m.glow(...MAST, 0.62); for (const x of [L + 0.02, R - 0.02]) { k.lamp(x, 3.0, 0.28, 4.4, 0.8); m.glow(x, 3.0, 0.28, 0.36) } k.lamp(MID, 2.3, 4.3, 6.6, 0); k.lamp(MID, 4.66, 0.62, 2.6, 0); for (const s of [-1, 1]) m.glow(MID + s * 0.86, 4.61, 0.21, 0.2); k.lamp(-2.2, 2.3, 0.7, 3, 0.35); k.lamp(DOOR + 0.86, FLOOR + 1.5, HOME.z + 0.34, 3.2, 0.5); m.glow(DOOR + 0.86, FLOOR + 1.5, HOME.z + 0.34, 0.24)
   k.n.veils.push(...m.veils)
   k.words(MID, 4.19, -0.15, 'THE STAIR ORGAN', 0.24, { mat: 'bone', dark: 'cloth', fit: 2.9 })
 }
@@ -185,8 +189,9 @@ interface Stair { mesh: Group; air: Cushion; /** its number, 0 lies in the groun
 
 class Organ implements Thing {
   readonly mesh = new Group()
+  done?: number
   readonly you = 2.75
-  readonly owner: V3 = [WHEEL[0] - 0.46, 0, 0.12]
+  readonly owner: V3 = [WHEEL[0] - 0.52, 0, 0.12]
   readonly top: V3 = MAST
   readonly voice = 'none' as const
   readonly plays = [{ name: 'tune', label: 'Turn the roll', x: 2.9 }]
@@ -212,7 +217,7 @@ class Organ implements Thing {
     // the number burns in a round lamp on its front, like the values on the sign
     const lamp = piece(w, LIT, 4, m => m.pieces([{ name: 'glass', S: loaf(FACE, Array.from({ length: 20 }, (_, q): [number, number] => [Math.cos(q * 18 * DEG) * 0.12, -0.185 + Math.sin(q * 18 * DEG) * 0.12]), NEAR - 0.03, NEAR - 0.006, 0.012) }], RULES))
     for (let q = 0; q < N; q++) {
-      const g = put(q ? again(box) : box), ledge: Ledge = { id: `o${i}.${q}`, x0: l.s + at(q) - PITCH / 2, x1: l.s + at(q) + PITCH / 2, y: l.y - 9, lit: false }; g.position.x = at(q); g.add(q ? again(lamp) : lamp); w.carry(i, ledge)
+      const g = put(q ? again(box) : box), ledge: Ledge = { id: `o${i}.${q}`, x0: l.s + at(q) - EDGE, x1: l.s + at(q) + EDGE, y: l.y - 9, lit: false }; g.position.x = at(q); g.add(q ? again(lamp) : lamp); w.carry(i, ledge)
       this.stairs.push({ mesh: g, air: new Cushion(), n: 0, plate: new Plate(w, g, [0, -0.185, NEAR + 0.004], 0.165), ledge, under: false })
     }
     // the holes in the paper: a lamp burns behind it, and once a hole has been read its light comes through and stays. A brass frame on rollers does the reading
@@ -229,7 +234,7 @@ class Organ implements Thing {
     this.cuff = put(make(8, [{ name: 'red-ring', S: lathe([[0.07, -0.06], [0.09, -0.04], [0.09, 0.04], [0.07, 0.06]], 12, 0, 0, 0, { capTop: true, capBottom: true }) }, { name: 'red-hand', S: loaf(FACE, [[0.07, -0.04], [0.19, -0.05], [0.31, 0], [0.19, 0.05], [0.07, 0.04]], -0.02, 0.025, 0.01) }]))
     // the wheel with its crank, and the bellows: folds of leather between two boards, stones on top that press the wind out evenly
     const spoke = (a: number, r: number): V3 => [Math.sin(a * DEG) * r, Math.cos(a * DEG) * r, 0]
-    this.wheel = put(make(9, [{ name: 'iron-rim', S: rod(Array.from({ length: 33 }, (_, q): V3 => spoke((q * 360) / 32, RIM)), 0.05, 8, { end: OPEN }) }, ...Array.from({ length: 6 }, (_, q) => ({ name: 'coral-spoke', S: bar(spoke(q * 60, 0.08), spoke(q * 60, RIM - 0.03), 0.085, 0.05) })), { name: 'brass-hub', S: bolt([0, 0, 0.06], [0, 0, 1], 0.13) }, { name: 'iron-arm', S: bar([0, -0.05, 0.05], [0, CRANK + 0.04, 0.05], 0.07, 0.04) }, { name: 'oak-grip', S: rod([[0, CRANK, 0.05], [0, CRANK, 0.4]], 0.03, 8) }]))
+    this.wheel = put(make(9, [{ name: 'iron-rim', S: rod(Array.from({ length: 33 }, (_, q): V3 => spoke((q * 360) / 32, RIM)), 0.05, 8, { end: OPEN }) }, ...Array.from({ length: 6 }, (_, q) => ({ name: 'coral-spoke', S: bar(spoke(q * 60, 0.08), spoke(q * 60, RIM - 0.03), 0.085, 0.05) })), { name: 'brass-hub', S: bolt([0, 0, 0.06], [0, 0, 1], 0.1) }, { name: 'iron-arm', S: bar([0, -0.05, 0.05], [0, CRANK + 0.04, 0.05], 0.07, 0.04) }, { name: 'oak-grip', S: rod([[0, CRANK, 0.05], [0, CRANK, 0.4]], 0.03, 8) }]))
     this.wheel.position.set(...WHEEL); this.crank = put(make(10, [{ name: 'iron-rod', S: rod([[0, 0, 0], [0, 1, 0]], 0.03, 6) }]))
     this.bag = put(make(11, [{ name: 'leather', S: lathe(Array.from({ length: 9 }, (_, q): [number, number] => [q % 2 ? 0.7 : 0.84, q / 8]), 4, 45, 0, 0) }])); this.bag.position.set(...BAG); this.bag.scale.set(1.1, 0.4, 0.66)
     this.lid = put(make(12, [{ name: 'oak-lid', S: bar([-0.74, 0.04, 0], [0.74, 0.04, 0], 0.92, 0.08, [0, 1, 0]) }, { name: 'stone-a', S: lathe([[0.25, 0.08], [0.28, 0.13], [0.26, 0.3], [0.19, 0.34]], 8, 12, -0.32, 0.05, { capTop: true }) }, { name: 'stone-b', S: lathe([[0.22, 0.08], [0.25, 0.12], [0.23, 0.25], [0.16, 0.29]], 7, 40, 0.28, 0, { capTop: true }) }])); this.lid.position.set(BAG[0], 0, BAG[2])
@@ -276,12 +281,12 @@ class Organ implements Thing {
   private blow(q: number, force = 1): void { const n = Math.min(MOST, this.stairs[q]!.n); if (!n) return; this.ribbons[n - 1]!.blow = 0.5; noise('note', { n, at: this.out([pipeAt[n]!, FEET + 0.5, -0.6]), force }) }
   mouth(): V3 { return this.out([L + 0.3, 4.3, -0.1]) }
   keep(): Kept[] {
-    const up = this.stairs.flatMap((s, q): Kept[] => (s.air.goal || s.air.y > 0.1 ? [[this.out([at(q), 0, NEAR]), PITCH / 2, Math.max(s.air.goal, s.air.y) + 0.1, 0]] : []))
-    return [...up, [this.out([MID, (ROLL[0] + ROLL[1]) / 2, -0.2]), (R - L) / 2 - 0.2, 0.4, 0.4], [this.out([POLE[1] + 0.27, this.ropeAt.y, MIDZ]), 0.25, 0.2, 0.2]]
+    const up = this.stairs.flatMap((s, q): Kept[] => { const y = Math.max(s.air.goal, s.air.y); return s.n && y > 0.1 ? [[this.out([at(q), y - 0.155, NEAR]), 0.17, 0.17, 0.17], [this.out([at(q), 0, NEAR]), PITCH / 2, y + 0.06, 0, 70]] : [] }) // the numbers never, the boards below them rather not
+    return [...up, [this.out([MID, (ROLL[0] + ROLL[1]) / 2, -0.2]), (R - L) / 2 - 0.2, 0.4, 0.4, 170], [this.out([POLE[1] + 0.27, this.ropeAt.y, MIDZ]), 0.25, 0.2, 0.2]]
   }
   private out(p: V3): V3 { return this.w.out(this.l, ...p) }
-  update(dt: number, o: { clock: number; level: number }): void {
-    this.listens(dt, o.level)
+  update(dt: number, o: { clock: number }): void {
+    this.listens(dt)
     const w = this.w, l = this.l, h = Math.min(dt, 0.05)
     for (const [q, s] of this.stairs.entries()) {
       const on = w.body.on === s.ledge && s.n > 0; s.air.load = on ? 60 : 0
@@ -307,8 +312,8 @@ class Organ implements Thing {
     this.wind.update(dt); const full = Math.max(0.1, this.wind.y + 0.04 * Math.cos(this.turn) * Math.min(1, this.spin)); this.bag.scale.y = full; this.lid.position.y = BAG[1] + full
   }
   /** The aunt: as soon as the tune comes high enough for her the door goes open, she walks to the rail, and from then on she dances whenever it plays */
-  private listens(dt: number, level: number): void {
-    const f = this.aunt, up = level >= 2; if (this.first) { this.first = false; if (up) { this.open.now(1); this.out1 = 1 } }
+  private listens(dt: number): void {
+    const f = this.aunt, level = this.done ?? 0, up = level >= 2; if (this.first && this.done !== undefined) { this.first = false; if (up) { this.open.now(1); this.out1 = 1 } }
     this.open.want = up ? 1 : 0; this.open.update(dt); this.leaves.forEach((g, q) => { g.rotation.y = (q ? 1 : -1) * this.open.y * 166 * DEG }); this.room.visible = this.open.y > 0.02
     const was = this.out1; if (this.open.y > 0.8) this.out1 = Math.min(1, was + dt / 1.5)
     const go = this.out1 > was; this.w.stand(f, this.l, DOOR, FLOOR, HOME.deep + 0.7 + this.out1 * (RAIL - 0.44 - HOME.deep - 0.7)); f.yaw = yawAt(this.l.s) + 0.12; f.pace = go ? 0.8 : 0
@@ -318,8 +323,8 @@ class Organ implements Thing {
   keeper(o: Folk, a: { near: boolean; writing: boolean; level: number }): void {
     const w = this.w, l = this.l; w.stand(o, l, ...this.owner)
     const to = yawAt(l.s) + (this.playing ? 1.25 : a.writing ? (o.pose === 'talk' ? 0.75 : 0.6) : 0.35); o.yaw += Math.atan2(Math.sin(to - o.yaw), Math.cos(to - o.yaw)) * 0.14
-    // the handle as it will be when his hands get there, about an eighth of a second later
-    const lead = this.turn + this.spin * 0.13; o.handle.set(...this.out([WHEEL[0] + Math.sin(lead) * CRANK, WHEEL[1] + Math.cos(lead) * CRANK, WHEEL[2] + 0.24]))
+    // the handle as it will be when his hands get there, a good quarter of a second later
+    const lead = this.turn + this.spin * 0.27; o.handle.set(...this.out([WHEEL[0] + Math.sin(lead) * CRANK, WHEEL[1] + Math.cos(lead) * CRANK, WHEEL[2] + 0.24]))
     if (o.pose !== 'talk') o.pose = this.playing ? 'crank' : a.near ? (a.writing ? 'idle' : a.level >= 5 ? 'wave' : 'beckon') : a.level >= 5 ? 'idle' : 'cold'
     o.look = a.near ? w.kid.light : null
   }

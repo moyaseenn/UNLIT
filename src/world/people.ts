@@ -343,7 +343,8 @@ export class Folk {
       case 'leap': o[K.lean] = 0.08; o[K.nx] = -0.12; P(K.L, 0.62, 0.62, 0.3); P(K.R, 0.62, 0.5, 0.34); P(K.FL, 0.16, -0.78, 0.26); P(K.FR, 0.16, -0.7, -0.3); o[K.brow] = 1.1; break
       case 'crank': { // the hands go where the handle is, one behind the other, and whoever turns leans in when it is far away and down when it is low
         const { leg, torso, arm, shoulder } = this.shape, c = Math.cos(this.yaw), s = Math.sin(this.yaw), dx = this.handle.x - this.at.x, dz = this.handle.z - this.at.z, x = dx * c - dz * s, z = (dx * s + dz * c) / arm, y = (this.handle.y - this.at.y - leg - torso * 0.88) / arm, lean = 0.1 + 0.2 * Math.max(0, z - 0.6) - 0.12 * Math.min(0, y + 0.3)
-        P(K.L, (x + 0.05 - shoulder) / arm, y + lean * 0.3, z - lean * 0.6); P(K.R, (-x + 0.05 - shoulder) / arm, y + lean * 0.3, z - lean * 0.6); P(K.FL, 0.14, -1, 0.24); P(K.FR, 0.14, -1, -0.2); o[K.lean] = this.shape.stoop + lean; o[K.nx] = -lean * 0.5; o[K.hy] = -0.03; o[K.elbow] = 0.6; break
+        P(K.L, (-x + 0.05 - shoulder) / arm, y + lean * 0.3, z - lean * 0.6); P(K.R, (x + 0.05 - shoulder) / arm, y + lean * 0.3, z - lean * 0.6); // (L is the hand on the left of the picture when they look at us)
+        P(K.FL, 0.14, -1, 0.24); P(K.FR, 0.14, -1, -0.2); o[K.lean] = this.shape.stoop + lean; o[K.nx] = -lean * 0.5; o[K.hy] = -0.03; o[K.elbow] = 0.6; break
       }
       case 'walk': break
       default: if (Math.sin(t * 0.31 + this.seed * 2) > 0.55) { P(K.L, -0.34, -0.6, 0.42); P(K.R, -0.34, -0.6, 0.42) /* hands folded in front of them, behind the back they'd look like stumps */ } else if (Math.sin(t * 0.23 + this.seed) > 0.62) { P(K.R, 0.12, -0.5, 0.1); o[K.elbow] = 1; o[K.side] = 0.05 }
