@@ -79,6 +79,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     // it hangs when it hangs: on a busy laptop its wood isn't painted yet, and then it comes down later than anybody would guess
     sign: down => { w.haul(!down); return down ? Promise.race([g.until(() => !w.moving), g.wait(8)]) : g.wait(0.72) },
     home: () => {
+      const { third } = g.together; if (third !== null) w.frame = { ...w.frame, third: third - w.lot(i).s }
       w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true
       w.raise = side === theirs && Math.abs(where.owner[0] - mine) < 1.3 ? 0 : 0.55 // (up on the roof the two stand so close that a lantern held up would hang right in front of that face)
       if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house

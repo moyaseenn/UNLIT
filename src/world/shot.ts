@@ -29,6 +29,8 @@ export interface Frame {
   floor: number
   /** both ends of the words over the door, in the building's own metres: neither the sign nor the edge of the picture may cut one of them */
   names?: readonly (readonly [V3, V3])[]
+  /** where the other one of us stands beside them, along the front in the building's own metres */
+  third?: number
   /** the face of the sign */
   text: Box
 }
@@ -130,6 +132,7 @@ export function house(climb: Climb, flip: number, f: Frame): Lens {
   // what has to be in it: the letters with the posts they hang between, both of them, and on the ground floor the whole front
   const all: V3[] = [[b.x0 - RACK, y, 1.2], [b.x1 + RACK, y, 1.2], [you[0] - 0.4, y, you[2]], [you[0] + LANTERN, y, you[2]]]
   all.push([owner[0] - BACK, y, owner[2]])
+  if (f.third !== undefined) all.push([f.third - 0.45, y, you[2]], [f.third + 0.45, y, you[2]])
   if (!climb) all.push([-5.3, y, 0.3], [5.3, y, 0.3])
   let s = f.h * TALL.house, x = f.w / 2, lens = eyeFor([0, y, 1], x, f.h * 0.8, s, TURN.house, f.w, f.h)
   for (let i = 0; i < 5; i++) { // what stands closer looks wider, so it's tried and put right a few times

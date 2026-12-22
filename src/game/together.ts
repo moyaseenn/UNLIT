@@ -66,6 +66,8 @@ const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0
 const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.slice(4)}` : /^(\w+['’]s |Lost |Hotel )/.test(name) ? name : `the ${name}`)
 /** from here on somebody is small in the picture (metres) */
 const FAR = 9
+/** seconds the lift of the opening waits for the second of us */
+const PATIENCE = 90
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
@@ -319,13 +321,15 @@ export class Together {
    */
   private names(dt: number, here: boolean): void {
     const { hints, world: w } = this.g, f = this.friend, at = f?.at; if (!here || !f || !at) { hints.hide('friend'); hints.hide('friend far'); this.out = 1; return }
-    const far = at.x - w.body.x, x = w.project(f.crown).x, away = Math.abs(far) > 30 || x < 0 || x > innerWidth, name = this.friendName, writes = this.theirs?.w === 1
+    const far = at.x - w.body.x, x = w.project(f.crown).x, away = Math.abs(far) > 30 || (Math.abs(far) > 4 && (x < 0 || x > innerWidth)), name = this.friendName, writes = this.theirs?.w === 1
     this.out = Math.max(0, Math.min(1, this.out + (away ? dt : -dt) * 2)); const gone = this.out > 0.5
     if (gone) this.greets = 5; else if (writes && !this.wrote) this.greets = Math.max(this.greets, 5)
     this.wrote = writes
     if (gone) hints.show('friend far', () => f.crown, [], far < 0 ? `← ${name}` : `${name} →`, false, true, far < 0 ? -1 : 1); else hints.hide('friend far')
     if (!gone && !hints.box('friend far') && (this.greets > 0 || Math.abs(far) > FAR)) { hints.show('friend', () => { const [a, b, c] = f.crown; return [a, b + 0.08, c] }, [], writes ? `${name} is writing` : name, false, true, 0, 0.6); if (hints.box('friend')) this.greets -= dt } else hints.hide('friend')
   }
+  /** The other one of us stands near us on the same floor: where we draw them, along the street. Then a picture of the two who talk has to have room for a third (door.ts) */
+  get third(): number | null { const f = this.friend, b = this.g.world.body; return f?.drawn && f.at && Math.abs(f.at.x - b.x) < 4 && Math.abs(f.at.y - b.y) < 1 ? f.at.x : null }
   /** While we talk to somebody the place next to them is ours, and nobody stands in between. */
   private room(): Room | null {
     const w = this.g.world, b = w.body; if (!this.g.busy) return null
@@ -341,6 +345,10 @@ export class Together {
   burns = false
   light(): void { this.burns = true; this.link?.send('lamp', 1) }
   private patience = 0
+  /** how long the other one has stood on it by now while we're still somewhere else */
+  private long = 0
+  /** They stand on the lift and wait for us. */
+  get waited(): boolean { return this.long > 2.5 }
   private two = 0
   /** how high the thing under us is that goes up and down, while we stand on it or jump on it: the lift of the opening, or the hoist of an answer */
   private lifted(): number | undefined {
@@ -359,7 +367,7 @@ export class Together {
   isOn(l: Ledge): boolean { return !!this.friend?.drawn && this.carries === l }
   /**
    * One lift on both screens. Whoever stands on it carries it, so when they are up there alone it's up there here as well, and when they have left it, it comes back down.
-   * In the opening it takes the two of us or nobody. Whoever doesn't come for half a minute, or a minute while they still run about, is left behind, because nobody may get stuck.
+   * In the opening it takes the two of us or nobody. Whoever doesn't come for a minute and a half, or two while they still run about, is left behind, because nobody may get stuck.
    * waits: we're both in the opening. Gives back the ledge they stand on, if they stand on it.
    */
   private lift(dt: number, waits: boolean): Ledge | null {
@@ -369,11 +377,12 @@ export class Together {
     // Our two platforms never start in the very same moment. So what counts is that they are on theirs, not how high it is over there, and here they stand on ours
     const { ledge } = lift, me = w.body.on === ledge || this.aboard === ledge, theirs = this.carries ? high : null, on = theirs === null ? null : ledge
     lift.theirs = me || theirs === null ? null : theirs - w.lot(i).y; if (friend) friend.brace = on ? lift.brace : 0
+    this.long = this.up === 'held' && waits && on && !me ? this.long + dt : 0
     if (this.up === 'gone') return on
     if (!waits) { if (this.up === 'held') { lift.order = null; this.up = 'free' } return on }
     lift.order = 'stay'; this.up = 'held'
-    this.two = me && on ? this.two + dt : 0; if (me && !on) this.patience += dt * (friend!.pace > 0.5 ? 0.5 : 1)
-    if (this.two > 0.35 || this.patience > 30 || (on && !me && lift.high > 0.1)) { lift.order = null; this.up = 'gone' }
+    this.two = me && on ? this.two + dt : 0; if (me && !on) this.patience += dt * (friend!.pace > 0.5 ? 0.75 : 1)
+    if (this.two > 0.35 || this.patience > PATIENCE || (on && !me && lift.high > 0.1)) { lift.order = null; this.up = 'gone' }
     return on
   }
 
