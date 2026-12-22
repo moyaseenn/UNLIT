@@ -1,0 +1,12 @@
+/* What people say, written on a scrap of paper (say.ts). The paper itself is painted in the world (world/scrap.ts), here are only the letters. */
+.says { position: fixed; inset: 0; z-index: 8; pointer-events: none; overflow: hidden; font-family: "Unlit Voice", sans-serif; }
+.says .say { position: absolute; left: 0; top: 0; z-index: auto; color: #20122e; transform-origin: 0 0; will-change: transform; }
+.says .say[hidden] { display: none; }
+.says p { position: absolute; margin: 0; font-weight: 600; text-align: center; text-wrap: balance; }
+.says .ruler { visibility: hidden; left: 0; top: 0; }
+/* code in a sentence: the same ink, on one stroke of a broad brush */
+.says code { font-family: "Unlit Code", monospace; font-weight: 720; font-size: .94em; padding: .02em .3em .06em; margin: 0 -.02em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M1 5C12 1 30 3 52 2S88 1 98 4c2 5-1 11 1 17-13 2-30 1-49 2S12 24 2 21C-1 15 3 10 1 5z' fill='%23e2a650' fill-opacity='.62'/%3E%3Cpath d='M4 8c22-3 58-2 92-1M3 15c30 2 62 0 94 1' stroke='%23fbe3ae' stroke-opacity='.5' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.says code.short { white-space: pre; } /* never cut in two */
+.says code.own { display: block; width: fit-content; margin: .35em auto .05em; padding: .24em .7em; text-align: left; line-height: 1.35; white-space: pre; }
+/* without the painted world (a very old computer) the paper is plain */
+.says.plain .say { background: #fbecca; border-radius: .6em; box-shadow: 0 0 0 .16em #120a2a; }

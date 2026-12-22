@@ -1,0 +1,52 @@
+/** Where a mouth is on the page, which way its face looks there, and everything in the street that nobody's words may cover. For the paper people's words are on (stage/say.ts). */
+import type { Mouth } from '../stage/say'
+import type { Rect } from '../stage/plan'
+import type { V3 } from '../world/pen'
+import type { Folk } from '../world/people'
+import type { World } from '../world/world'
+
+/** how many dots one metre is, so far away */
+function metre(w: World, p: { x: number; y: number; z: number }): number {
+  const c = w.camera, e = c.matrixWorld.elements, deep = Math.max(0.5, (e[12]! - p.x) * e[8]! + (e[13]! - p.y) * e[9]! + (e[14]! - p.z) * e[10]!)
+  return w.ink.height / (2 * Math.tan((c.fov * Math.PI) / 360) * deep)
+}
+/** Somebody in town. The tip of the tongue ends a finger's width from their lips, at the edge of the face if that's closer than three. */
+export function mouthOf(w: World, who: Folk): Mouth {
+  const m = w.project([who.lips.x, who.lips.y, who.lips.z]), c = w.project([who.skull.x, who.skull.y, who.skull.z]), k = metre(w, who.skull), r = who.round * k
+  return { x: m.x, y: m.y, looks: Math.max(-1, Math.min(1, (m.x - c.x) / (r * 0.8))), near: 0.035 * k, far: 0.075 * k, head: { x: c.x, y: c.y, r } }
+}
+/** Glim, out on the page. size: of its body, as the page wants it (stage/flame.ts). */
+export function mouthOfGlim(w: World, size: number): Mouth {
+  const v = w.glim.mouth(w.kid.group.position.clone()), m = w.project([v.x, v.y, v.z])
+  return { x: m.x, y: m.y, near: size * 0.3, far: size * 0.46, head: { x: m.x, y: m.y - size * 0.1, r: size * 0.4 } }
+}
+
+/** A box on the page round a place in the world: so far to both sides, up and down, in metres. */
+export function around(w: World, [x, y, z]: V3, side: number, up: number, down: number): Rect {
+  const at = w.project([x, y, z]), m = metre(w, { x, y, z })
+  return { x0: at.x - side * m, y0: at.y - up * m, x1: at.x + side * m, y1: at.y + down * m }
+}
+const seen = (r: Rect): boolean => r.x1 > 0 && r.y1 > 0 && r.x0 < innerWidth && r.y0 < innerHeight
+/** Somebody's whole face, with what they wear on their head. */
+export const faceOf = (w: World, who: Folk): Rect => around(w, [who.skull.x, who.skull.y, who.skull.z], who.round * 1.15, who.round * 1.4, who.round * 1.15)
+/** Every face in the picture but one: ours, the other player's, and everybody's in the street. */
+export function faces(w: World, but?: Folk): Rect[] {
+  const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))
+  if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
+  return all.filter(seen)
+}
+/** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. */
+export function lamps(w: World, at: number): Rect[] {
+  const out: Rect[] = [], l = w.kid.light
+  for (let i = at - 1; i <= at + 1; i++) for (const q of w.places[i]?.notes.lamps ?? []) out.push(around(w, q.p, 0.4, 0.42, 0.3))
+  for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
+  if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
+  return out.filter(seen)
+}
+/** The names painted on a house. */
+export function names(w: World, i: number): Rect[] {
+  return (w.places[i]?.notes.words ?? []).filter(q => !q.up).map(q => {
+    const [x, y, z] = q.at, wide = Math.min(q.fit ?? 99, (w.ink.glyphs.width(q.text, q.face) * q.size) / 0.65), a = w.project(q.at), b = w.project([x + (q.tx * wide) / 2, y, z + (q.tz * wide) / 2]), half = Math.abs(b.x - a.x)
+    return { x0: a.x - half, y0: w.project([x, y + q.size, z]).y, x1: a.x + half, y1: a.y }
+  }).filter(seen)
+}

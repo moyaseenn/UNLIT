@@ -50,6 +50,10 @@ export class Somebody {
   }
   /** how high the middle of the head sits over the neck */
   get up(): number { return 0.15 * this.features.high * this.features.size }
+  /** The middle of their mouth, of their whole face, and how big that is, in the world: whoever draws what they say has to know. */
+  mouth(): V3 { return put(this.bones[0] as Bone, [0.146, -0.092, 0]) }
+  middle(): V3 { return put(this.bones[0] as Bone, [0.01, -0.01, 0]) }
+  get round(): number { return 0.165 * this.features.size }
   /** head: from the neck up. fore: both lower arms, from the elbow down, `arm` metres long. sway: how far the bun and the braids swing, in degrees. grips: what the hands hold, or how they just hang */
   move(dt: number, at: { head: Matrix4; fore: readonly [Matrix4, Matrix4]; arm: number; sway: number; grips: readonly [Grip | Free, Grip | Free] }): void {
     const h = chain(rows(at.head), TURN, shift([0, this.up, 0]), grow(this.features.size)); this.put(0, h); this.put(1, chain(h, shift(this.swing), turn('z', at.sway), shift([-this.swing[0], -this.swing[1], -this.swing[2]])))

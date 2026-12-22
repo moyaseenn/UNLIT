@@ -61,6 +61,8 @@ export const LEVELS: Quality[] = [
 ]
 const marks = (q: Quality): Record<string, number> => ({ ...(q.fine ? { FINE: 1 } : {}), ...(q.lite ? { LITE: 1 } : {}) })
 
+/** the metre of the street that a paper in front of the lens says it lies on. No street is that long */
+export const PAPER = 1e6
 type U = Record<string, IUniform>
 
 export class Ink {
@@ -145,7 +147,7 @@ export class Ink {
     })
     this.paintInk = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: PAINT_INK_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, defines: { FINE: 1 },
-      uniforms: { ...this.inkMat.uniforms, uWide: { value: 0.045 }, uPen: { value: 1 }, uFocus: { value: 21 }, uEye: { value: new Vector3() }, uInks: { value: [new Vector3(), new Vector3(), new Vector3(0.26, 0.27, 0.56)] }, /* one even colour instead of the sky (its last number: on) */ uPlain: { value: new Vector4(0, 0, 0, 0) } },
+      uniforms: { ...this.inkMat.uniforms, uWide: { value: 0.045 }, uPen: { value: 1 }, uFocus: { value: 21 }, uEye: { value: new Vector3() }, uInks: { value: [new Vector3(), new Vector3(), new Vector3(0.26, 0.27, 0.56)] }, /* the paper that's held in front of the picture: its middle on the screen and half its size, from 0 to 1 */ uHeld: { value: new Vector4(-9, 0, 0, 0) }, /* one even colour instead of the sky (its last number: on) */ uPlain: { value: new Vector4(0, 0, 0, 0) } },
     })
     this.paintSea.uniforms.uMoonAt = this.inkMat.uniforms.uMoonAt!; this.paintSea.uniforms.uSkyInk = this.inkMat.uniforms.uSkyInk!
     this.finalMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: QUAD_VERT, fragmentShader: FINAL_FRAG, depthTest: false, depthWrite: false, blending: NoBlending, uniforms: { tMap: { value: null }, uPix: { value: new Vector2() }, uSoft: { value: 0 } } })
@@ -280,7 +282,17 @@ export class Ink {
   private shadowScene = new Scene()
   freshShadows() { this.shadowAt = 1e9 }
 
+  /** Called when everybody stands where this picture shows them, right before it's drawn: whatever hangs on somebody's mouth is laid now (world/scrap.ts). */
+  readonly before = new Set<(dt: number, camera: PerspectiveCamera) => void>()
+  private was = 0
+  /** One lamp more in this picture: the one that a paper in front of the lens is read by. It shines on the paper and on nothing else (light.ts, lampOn), and nothing else shines on the paper, so everybody's words are equally bright, wherever they are said. When there are as many as this computer can take, it gets the place of the farthest, which has faded out anyway. */
+  lampMore(p: Vector3, r: number): void {
+    const k = Math.min(this.shared.uLampN!.value as number, Math.min(LEVELS[this.level]!.lamps, LAMPS) - 1)
+    this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER, PAPER + 1); this.shared.uLampN!.value = k + 1
+  }
+
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
+    const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; for (const f of this.before) f(dt, camera)
     this.gl.info.reset()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = Math.floor(time * 2) % 5

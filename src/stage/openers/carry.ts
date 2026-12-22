@@ -65,10 +65,9 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   }
   const size = ticketSize(stage)
   stage.flame.small = true
-  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?')
-  // The way out of the program stands beside the question, or under it where the screen is narrow. Nothing lies over the code.
-  const says = stage.glim.box!, beside = says.x1 + size * 2.4
-  const low = beside + size * 6 < stage.plan.w ? { x: beside, y: (says.y0 + says.y1) / 2 } : { x: s.below().x, y: says.y1 + size * 1.4 }
+  const end = s.asks(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', size * 2.2, size * 7)
+  // the way out of the program lies under it
+  const low = { x: end.x + size * 0.6, y: end.y + size * 1.1 }
   const tickets: Ticket[] = roads.map(r => {
     const b = r ? e.box(r) : null
     return b ? { text: '', x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', x: low.x, y: low.y, hold: undefined }

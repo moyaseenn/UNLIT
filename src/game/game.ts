@@ -9,11 +9,13 @@ import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { places } from '../content/town/all'
 import { openKeeper, type Keeper } from '../play/save'
+import { press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
 import { ISLANDS, islands } from '../world/islands'
 import { DOOR, H, PLUG, STAND, type Climb } from '../world/lot'
 import type { V3 } from '../world/pen'
+import { Scrap } from '../world/scrap'
 import { World } from '../world/world'
 import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
@@ -79,7 +81,7 @@ export class Game {
   private ears: Hear
 
   constructor(view: HTMLCanvasElement) {
-    this.world = new World(view); this.ears = new Hear(this.world)
+    this.world = new World(view); this.ears = new Hear(this.world); this.world.ink.before.add(speak)
     // a browser run by a script draws a fifth of the pictures, unless it films: our own checks were eating the laptop
     if (navigator.webdriver && !params.has('film') && !params.has('full')) this.world.every = 5
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
@@ -127,7 +129,7 @@ export class Game {
     if (params.has('plain')) return
     try {
       const [strips, sky, tower] = await Promise.all(['strips', 'sky', 'tower'].map(n => assetBytes(`paint/${n}.webp`)))
-      await this.world.usePaint(new Blob([strips!]), false, new Blob([sky!])); await this.world.paint!.own.want('tower', new Blob([tower!]))
+      await this.world.usePaint(new Blob([strips!]), false, new Blob([sky!])); await this.world.paint!.own.want('tower', new Blob([tower!])); press.paper = new Scrap(this.world)
       for (const n of ['strips', 'sky', 'tower']) forgetAsset(`paint/${n}.webp`)
     } catch (e) { console.warn('no paint today:', e) }
   }

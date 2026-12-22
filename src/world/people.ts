@@ -229,6 +229,8 @@ export class Folk {
   look: Vector3 | null = null
   /** where the middle of their closed right fist is, in the world: something can hang there */
   readonly grip = new Vector3()
+  /** the middle of their mouth and of their face in this picture, in the world */
+  readonly lips = new Vector3(); readonly skull = new Vector3()
   /** 0 mouth shut, 1 wide open, while a voice plays */
   voice = 0
   /** makes them a bit bigger for one beat: a hop of joy, a fright */
@@ -257,6 +259,8 @@ export class Folk {
     if (pieces) { this.painted = new Dressed(ink, sink, pieces, BONES); this.mesh = this.painted.mesh; if (as) { this.self = new Somebody(ink, as, seed, this.painted.number, this.shape.limb, toolsOf(who, holds)); this.mesh.add(this.self.mesh) } } else { this.mesh = new Mesh(sink.build(), mat); this.mesh.frustumCulled = false }
     this.v.set(REST)
   }
+  /** how big their face is: from its middle to its edge, in metres */
+  get round(): number { return this.self?.round ?? this.shape.head }
   get tall(): number { const s = this.shape; return s.leg + s.torso + s.head * 2 }
   dispose(): void { this.self?.dispose(); if (this.painted) this.painted.dispose(); else { this.mesh.geometry.dispose(); this.mesh.removeFromParent(); this.bones.give(this.base) } }
   jump(k = 1): void { this.hopV += 3.4 * k }
@@ -386,6 +390,7 @@ export class Folk {
       const talks = w > 0.05 ? chatter(this.t, this.seed, w) : this.pose === 'talk' || joy ? chatter(this.t, this.seed) : null
       this.self.face(this.t, { mood: this.pose === 'work' && !this.holds ? 'busy' : this.holds && this.pose !== 'startle' && this.pose !== 'cold' ? 'glad' : FEELS[this.pose] ?? 'calm', says: talks, aside: -v[K.ex]!, asleep: this.pose === 'asleep' })
     }
+    if (this.self) { this.lips.set(...this.self.mouth()); this.skull.set(...this.self.middle()) } else { this.lips.set(0, R * 0.58, R).applyMatrix4(M[B.head]!); this.skull.set(0, R, 0).applyMatrix4(M[B.head]!) }
     if (this.self) this.grip.set(...this.self.fist); else this.grip.set(0, -arm / 2 - 0.03, 0).applyMatrix4(M[B.foreL]!)
     if (this.painted) this.painted.pose(M); else for (let i = 0; i < BONES; i++) this.bones.set(this.base + i, M[i]!, this.zone)
   }

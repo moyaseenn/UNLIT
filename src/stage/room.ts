@@ -1,81 +1,123 @@
 /**
- * Where a balloon goes. It tries every place there is and takes the best one:
+ * Where somebody's words go, and how the tongue of their paper gets to their mouth. It tries every place there is and takes the best one:
  *
- * never  on the code, an answer, a face, the lantern, the paper or the keys, and it leaves a hand's width of air around them
+ * never  on the code, an answer, a face, a lamp, the lantern, the flame, the order or the keys, and it leaves some air around them
  * hardly on the rest of a body or on what somebody would miss (a price each)
- * best   close to whoever is talking, with a tail that reaches their mouth without crossing anything
+ * best   close to whoever is talking, on the side they look to, with a tongue that gets to their mouth without crossing anything
  *
- * The rules come from comics (docs/research/real/picture-and-words.md). Pure numbers in CSS pixels, nothing of the browser in here, so a test can try
- * every sentence on every screen.
+ * The rules come from comics (docs/research/real/bubbles.md). Pure numbers in dots of the page, nothing of the browser in here, so a test can
+ * try every sentence on every screen.
  */
 import type { Rect } from './plan'
 
 export interface Spot { x: number; y: number }
+/**
+ * Whose words they are: the middle of their mouth. looks: how much they look to the right on the page, -1 to 1, and 0 means at us.
+ * head: the round of their face. The tongue ends on its edge, or `far` dots from the mouth where the edge is further away, and never nearer than `near`.
+ */
+export interface Mouth extends Spot { looks?: number; near?: number; far?: number; head?: Spot & { r: number } }
 export interface Room {
-  /** how big the balloon is */
-  w: number
-  h: number
-  /** where the words come from */
-  mouth: Spot
+  /** how big the paper may be: the same words in a wide, a middle and a narrow block */
+  sizes: readonly { w: number; h: number }[]
+  mouth: Mouth
   /** the part of the screen it may use */
   within: Rect
   /** never covered */
-  keep: Rect[]
+  keep: readonly Rect[]
   /** better not covered: a price for lying on all of it */
-  spare?: { box: Rect; price: number }[]
-  /** air round everything that is never covered */
-  air: number
+  spare?: readonly { box: Rect; price: number }[]
+  /** size of its letters. Everything else is measured in them */
+  letter: number
   /** where it was for the last sentence: words that jump about are hard to read */
   was?: Spot | null
 }
 
+export type Side = 'left' | 'right' | 'up' | 'down'
+/** The tongue: it leaves the paper on this side, at this spot of its edge, and bends to its tip. way: from the mouth outwards. */
+export interface Tongue { side: Side; root: Spot; tip: Spot; way: Spot }
+
 const over = (a: Rect, b: Rect): number => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0))
 const grown = (r: Rect, by: number): Rect => ({ x0: r.x0 - by, y0: r.y0 - by, x1: r.x1 + by, y1: r.y1 + by })
 const inside = (p: Spot, r: Rect): boolean => p.x > r.x0 && p.x < r.x1 && p.y > r.y0 && p.y < r.y1
+const clamp = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x))
+const unit = (x: number, y: number): Spot => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l } }
+/** out of the paper, on each of its sides */
+export const OUT: Record<Side, Spot> = { left: { x: -1, y: 0 }, right: { x: 1, y: 0 }, up: { x: 0, y: -1 }, down: { x: 0, y: 1 } }
 
-/** How far along the way from a to b the box begins, 1 when it's never met. */
-function meets(a: Spot, b: Spot, r: Rect): number {
-  let t0 = 0, t1 = 1
-  for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.x0, r.x1], [a.y, b.y - a.y, r.y0, r.y1]] as const) {
-    if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return 1; continue }
-    const u = (lo - p) / d, v = (hi - p) / d
-    t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v))
-  }
-  return t0 <= t1 ? t0 : 1
+/** From the mouth in this direction: how far to the edge of the face. */
+function edge(m: Mouth, way: Spot): number {
+  const near = m.near ?? 6, far = m.far ?? 14; if (!m.head) return near
+  const dx = m.x - m.head.x, dy = m.y - m.head.y, b = dx * way.x + dy * way.y, c = dx * dx + dy * dy - m.head.r * m.head.r, d = b * b - c
+  return clamp(d <= 0 ? near : -b + Math.sqrt(d) + 2, near, far)
 }
 
-/** From where to where the tail goes: out of the balloon's edge, towards the mouth, and it stops before it touches the face. */
-export function tail(b: Rect, mouth: Spot, longest: number, gap: number, face?: Rect): { from: Spot; to: Spot } {
-  const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, w = b.x1 - b.x0, h = b.y1 - b.y0
-  // It leaves the long side as near to the mouth as it can without sitting on a corner.
-  const above = mouth.y < b.y0, under = mouth.y > b.y1
-  const from = above || under
-    ? { x: Math.max(b.x0 + w * 0.2, Math.min(b.x1 - w * 0.2, mouth.x + (cx - mouth.x) * 0.25)), y: above ? b.y0 : b.y1 }
-    : { x: mouth.x < cx ? b.x0 : b.x1, y: Math.max(b.y0 + h * 0.3, Math.min(b.y1 - h * 0.3, mouth.y + (cy - mouth.y) * 0.4)) }
-  const dx = mouth.x - from.x, dy = mouth.y - from.y, far = Math.hypot(dx, dy) || 1, long = Math.max(0, Math.min(longest, far * (face ? meets(from, mouth, face) : 1) - gap))
-  return { from, to: { x: from.x + (dx / far) * long, y: from.y + (dy / far) * long } }
+/** Which side of the paper the tongue leaves. Up or down where there's a bit of way to go, else to the side. */
+export function sideOf(b: Rect, m: Spot, letter: number): Side {
+  const under = m.y - b.y1, above = b.y0 - m.y, right = m.x - b.x1, left = b.x0 - m.x
+  if (Math.max(under, above) > letter * 1.1) return under > above ? 'down' : 'up'
+  if (Math.max(right, left) > 0) return right > left ? 'right' : 'left'
+  return under > above ? 'down' : 'up'
 }
 
-/** The upper left corner of the best place. `free` is false when something that is never covered had to be covered after all. */
-export function room(r: Room): Spot & { free: boolean } {
-  const { w, h, mouth, within, was } = r, air = r.air, keep = r.keep.map(k => grown(k, air)), size = w * h
-  const x1 = Math.max(within.x0, within.x1 - w), y1 = Math.max(within.y0, within.y1 - h), nx = Math.max(1, Math.round((x1 - within.x0) / 9)), ny = Math.max(1, Math.round((y1 - within.y0) / 9))
-  let best = { x: within.x0, y: within.y0, free: false }, least = Infinity
-  for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) {
-    const x = within.x0 + ((x1 - within.x0) * i) / nx, y = within.y0 + ((y1 - within.y0) * j) / ny, b = { x0: x, y0: y, x1: x + w, y1: y + h }
-    let hit = 0, cost = 0
-    for (const k of keep) hit += over(b, k)
-    if (hit) cost += 1e5 + (hit / size) * 1e5
-    for (const s of r.spare ?? []) cost += (over(b, s.box) / size) * s.price
-    // how far the words are from the mouth, counted from the edge. Right above it is the natural place
-    const nearX = Math.max(b.x0, Math.min(b.x1, mouth.x)), nearY = Math.max(b.y0, Math.min(b.y1, mouth.y)), far = Math.hypot(mouth.x - nearX, mouth.y - nearY)
-    if (inside(mouth, b)) cost += 400
-    cost += Math.max(0, far - air * 2) * 0.32 + Math.max(0, air * 1.3 - far) * 3 + Math.abs(mouth.x - (x + w / 2)) * 0.05 + (y > mouth.y ? 6 : 0)
-    // what the tail would cross
-    const t = tail(b, mouth, 1e4, 0)
-    for (let q = 1; q < 14; q++) { const p = { x: t.from.x + ((mouth.x - t.from.x) * q) / 14, y: t.from.y + ((mouth.y - t.from.y) * q) / 14 }; for (const k of r.keep) if (inside(p, k) && !inside(mouth, k)) { cost += 7; break } }
-    if (was) cost += Math.hypot(x - was.x, y - was.y) * 0.03
-    if (cost < least) { least = cost; best = { x, y, free: !hit } }
+/** How the tongue goes from this sheet to that mouth: from the front of whoever looks to a side, from under the chin or over the brow of somebody who looks at us, and never across the face. */
+export function tongue(b: Rect, m: Mouth, letter: number, side: Side = sideOf(b, m, letter)): Tongue {
+  const looks = m.looks ?? 0, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, flat = side === 'left' || side === 'right', front = Math.abs(looks) > 0.25 ? Math.sign(looks) : 0
+  let way: Spot
+  if (flat) way = unit(front || (side === 'right' ? -1 : 1), clamp((cy - m.y) / (letter * 8), -0.35, 0.35))
+  else way = front ? unit(front, side === 'down' ? -0.62 : 0.62) : unit(clamp((cx - m.x) / (letter * 6), -1, 1) || 0.4, side === 'down' ? -0.35 : 0.8)
+  const off = edge(m, way), tip = { x: m.x + way.x * off, y: m.y + way.y * off }
+  // it leaves the paper a bit further on in the direction it came from, so it bends once and softly
+  const far = flat ? Math.abs(tip.x - (side === 'left' ? b.x0 : b.x1)) : Math.abs(tip.y - (side === 'up' ? b.y0 : b.y1)), corner = letter * (flat ? 0.9 : 1.7), on = (v: number, lo: number, hi: number): number => clamp(v, Math.min(lo + corner, (lo + hi) / 2), Math.max(hi - corner, (lo + hi) / 2))
+  const root = flat ? { x: side === 'left' ? b.x0 : b.x1, y: on(tip.y + way.y * far * 0.7, b.y0, b.y1) } : { x: on(tip.x + way.x * far * 0.7, b.x0, b.x1), y: side === 'up' ? b.y0 : b.y1 }
+  return { side, root, tip, way }
+}
+
+/** A place on the tongue's middle line, 0 at the tip and 1 at the edge of the paper. */
+export function along(t: Tongue, q: number): Spot {
+  const far = Math.hypot(t.root.x - t.tip.x, t.root.y - t.tip.y) * 0.4, o = OUT[t.side], p = 1 - q, a = p * p * p, b = 3 * p * p * q, c = 3 * p * q * q, d = q * q * q
+  return { x: t.tip.x * (a + b) + t.way.x * far * b + (t.root.x + o.x * far) * c + t.root.x * d, y: t.tip.y * (a + b) + t.way.y * far * b + (t.root.y + o.y * far) * c + t.root.y * d }
+}
+
+/** What a place costs, less is better. hit: how much of something that is never covered it would cover, in dots. limit: it stops counting when it costs more than that. */
+export function price(b: Rect, r: Room, limit = Infinity): { cost: number; hit: number } {
+  const { mouth: m, letter } = r, w = b.x1 - b.x0, h = b.y1 - b.y0, size = w * h, looks = m.looks ?? 0
+  // how far the paper is from the mouth. The tongue needs a little way, and every step more is one too many
+  const dx = m.x - clamp(m.x, b.x0, b.x1), dy = m.y - clamp(m.y, b.y0, b.y1), far = Math.hypot(dx, dy) / letter
+  let cost = Math.max(0, 2.2 - far) * 45 + Math.max(0, far - 2.8) * 11 + (Math.abs(m.x - (b.x0 + b.x1) / 2) / letter) * 0.7, hit = 0
+  if (Math.abs(looks) > 0.25 && ((b.x0 + b.x1) / 2 - m.x) * looks < 0) cost += 14 // behind somebody's back
+  if (b.y0 > m.y) cost += 10 // words come out of a mouth and go up
+  cost += Math.abs(Math.log(w / h / 3.4)) * 7
+  if (r.was) cost += (Math.hypot(b.x0 - r.was.x, b.y0 - r.was.y) / letter) * 0.6
+  if (cost >= limit) return { cost, hit }
+  for (const k of r.keep) { const near = over(b, grown(k, letter * 0.75)); if (near) { hit += over(b, k); cost += (near / size) * 900 } } // some air round everything
+  if (hit) cost += 1e5 + (hit / size) * 1e5
+  for (const s of r.spare ?? []) cost += (over(b, s.box) / size) * s.price
+  if (cost >= limit) return { cost, hit }
+  // what the tongue would cross
+  const t = tongue(b, m, letter), h2 = m.head
+  for (let i = 1; i < 12; i++) {
+    const p = along(t, i / 12)
+    for (const k of r.keep) if (inside(p, k) && !inside(t.tip, k)) { cost += 26; break }
+    if (h2 && i > 2 && Math.hypot(p.x - h2.x, p.y - h2.y) < h2.r) cost += 24
   }
+  return { cost, hit }
+}
+
+export interface Found extends Rect { /** false when something that is never covered had to be covered after all */ free: boolean; /** which of the sizes */ size: number; cost: number }
+/** The best place and the best shape of the paper: first with big steps, then round the best few with small ones. */
+export function room(r: Room): Found {
+  const { within: a, letter } = r, step = letter * 1.7
+  let best: Found = { x0: a.x0, y0: a.y0, x1: a.x0 + r.sizes[0]!.w, y1: a.y0 + r.sizes[0]!.h, free: false, size: 0, cost: Infinity }
+  r.sizes.forEach(({ w, h }, size) => {
+    const X = Math.max(a.x0, a.x1 - w), Y = Math.max(a.y0, a.y1 - h), top: Found[] = []
+    const at = (x: number, y: number, limit: number): Found | null => { const b = { x0: clamp(x, a.x0, X), y0: clamp(y, a.y0, Y), x1: 0, y1: 0 }; b.x1 = b.x0 + w; b.y1 = b.y0 + h; const p = price(b, r, limit); return p.cost < limit ? { ...b, free: !p.hit, size, cost: p.cost } : null }
+    const nx = Math.max(1, Math.ceil((X - a.x0) / step)), ny = Math.max(1, Math.ceil((Y - a.y0) / step))
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const f = at(a.x0 + ((X - a.x0) * i) / nx, a.y0 + ((Y - a.y0) * j) / ny, top[3]?.cost ?? Infinity); if (f) { top.push(f); top.sort((p, q) => p.cost - q.cost); top.length = Math.min(4, top.length) } }
+    for (const from of top) {
+      let now = from
+      for (let s = step / 2; s > 1.5; s /= 2) for (let turn = 0; turn < 3; turn++) { const was = now; for (const [x, y] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) now = at(now.x0 + x * s, now.y0 + y * s, now.cost) ?? now; if (now === was) break }
+      if (now.cost < best.cost) best = now
+    }
+  })
   return best
 }
