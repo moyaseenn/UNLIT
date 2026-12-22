@@ -10,10 +10,10 @@ const stairs: Test = async run => {
   if (lines.length > 9) return no('That is more than nine lines. The wall ends there.')
   for (const [i, line] of lines.entries()) {
     const long = line.trimEnd().length, above = i ? lines[i - 1]!.trimEnd().length : 0
-    if (!long) return no(`Line ${i + 1} is empty. That is a hole, not a step.`)
-    if (long > 34) return no(`Line ${i + 1} is ${long} letters long. The wall has room for 34.`)
-    if (i && long === above) return no(`Lines ${i} and ${i + 1} are both ${long} long. That is a floor, not a step.`)
-    if (long < above) return no(`Line ${i + 1} is ${long} long, line ${i} is ${above}. That step goes down.`)
+    if (!long) return no(`Line ${i + 1} of the sign is empty. That is a hole, not a step.`)
+    if (long > 34) return no(`Line ${i + 1} of the sign has ${long} letters. The wall has room for 34.`)
+    if (i && long === above) return no(`Lines ${i} and ${i + 1} of the sign are both ${long} long. That is a floor.`)
+    if (long < above) return no(`On the sign, line ${i + 1} is shorter than line ${i}. That step goes down.`)
   }
   return null
 }
@@ -25,18 +25,18 @@ const heard: Test = async run => {
   if (lines.length < 2) return no('One line so far. Who said it, and what did they say?')
   if (!lines[0]!.trim()) return no('The top line is empty. So who is calling?')
   const said = lines.slice(1).join('\n').trim(), marks = said.split('"').length - 1
-  if (!marks) return no('No quote marks on line 2. So who says that, the ship or you?')
-  if (marks === 1) return no('One quote mark on line 2. When do they stop talking?')
-  if (!said.startsWith('"') || !said.endsWith('"')) return no('Something on line 2 stands outside the quote marks.')
+  if (!marks) return no('No quote marks on the sign. So who says that, the ship or you?')
+  if (marks === 1) return no('Only one quote mark on the sign. When do they stop talking?')
+  if (!said.startsWith('"') || !said.endsWith('"')) return no('On line 2 of the sign, something stands outside the quote marks.')
   return /\w/.test(said) ? null : no('Two quote marks, and nothing between them. What did they say?')
 }
 
 /** The call: her name, a breath, something only the two of them know, her name. */
 const called: Test = async run => {
   const { lines } = await run({ setup: '' })
-  if (lines[0] !== 'NURA CALLING') return no('Line 1 does not say `NURA CALLING`. So who is?')
-  if (lines.at(-1) !== 'NURA CALLING' || lines.length < 3) return no('The last line does not say `NURA CALLING`. Is she still there?')
-  if (lines[1]!.trim()) return no('Line 2 is not empty. Everybody has to breathe.')
+  if (lines[0] !== 'NURA CALLING') return no('Line 1 of the sign does not say `NURA CALLING`. So who is?')
+  if (lines.at(-1) !== 'NURA CALLING' || lines.length < 3) return no('The last line of the sign does not say `NURA CALLING`. Is she gone?')
+  if (lines[1]!.trim()) return no('Under `NURA CALLING` the sign has no empty line. An empty `print` makes one.')
   const secret = lines.slice(2, -1).join('\n').trim()
   if (!secret) return no('Nothing between the two calls. What is the secret?')
   if (!secret.startsWith('"') || !secret.endsWith('"') || secret.length < 2) return no('The secret has no quote mark at both ends.')
@@ -48,7 +48,7 @@ const joke: Test = async run => {
   const { lines } = await run({ setup: '' })
   const wait = lines.findIndex(l => !l.trim())
   if (!lines.length) return no('Nothing on the sign. It is very quiet here.')
-  if (wait < 0) return no('No empty line. They read the end before they can think.')
+  if (wait < 0) return no('No empty line on the sign. They read the end before they can think.')
   if (!wait) return no('It starts with the wait. What are they waiting for?')
   return lines[wait - 1]!.trimEnd().endsWith('?') ? null : no('No question mark above the wait. Was that already the end?')
 }

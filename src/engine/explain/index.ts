@@ -25,7 +25,7 @@ import { culprit, rehearse, type Culprit, type Rehearsal } from './mini/slips'
 import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
-import { fit, MORE, rowsOf, SAY, source, spoken, type Case, type Finding, type Ways } from './say'
+import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
 import { shapeFinding } from './shape'
 import { slipFinding } from './slip-words'
 
@@ -42,8 +42,8 @@ export interface Question {
   history?: string[]
   /** the player's other files */
   files?: Record<string, string>
-  /** everything the game has shown by now (content/taught.ts). Nothing else is brought up then */
-  met?: ReadonlySet<string> | null
+  /** does a sentence only use what the game has shown by now? (content/taught.ts) Of several ways to say it the first of those is taken */
+  clear?: (sentence: string) => boolean
   /** the mistakes this house knows by heart, each with a sentence of its own */
   known?: readonly Known[]
 }
@@ -69,7 +69,7 @@ export interface Explanation {
   file?: string
 }
 
-export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [] }: Question): Explanation {
+export function explain({ task, code, report, lang, history = [], files = {}, known: slips = [], clear = () => true }: Question): Explanation {
   const bad = report.checks.find(c => !c.ok), all = { ...task.files, ...files }
   const finding = report.error ? stopped({ task, code, report, lang, files: all }, report.error)
     : bad ? wrong({ lang, task, code, files: all, report, bad, check: task.checks[bad.index] ?? {}, value: task.mode === 'function' })
@@ -78,7 +78,7 @@ export function explain({ task, code, report, lang, history = [], files = {}, kn
   const shown = bad && !bad.error && !report.error && task.mode !== 'git'
   const story = (bad || report.error) && known(lang, code, task, report, all, slips)
   return {
-    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more),
+    ...written(finding, history.at(-1) === code ? again(finding.more) : finding.more, clear),
     ...(story && { story }),
     ...(shown && { compare: task.mode === 'function' ? compareValue(bad.gotText, bad.wantText) : compareText(bad.gotText, bad.wantText) }),
   }
@@ -91,11 +91,12 @@ function again(advice: Ways = []): Ways {
 }
 
 /** Picks the words that fit, and leaves out whatever is not known. */
-function written(f: Finding, extra: Ways | undefined): Explanation {
-  const more = fit(extra, MORE)
+function written(f: Finding, extra: Ways | undefined, clear: (sentence: string) => boolean): Explanation {
+  // What went wrong has to be said in any case. Advice that needs something nobody has shown yet helps nobody, so then there is none.
+  const say = fit(f.say, SAY, clear) ?? fit(f.say, SAY), more = fit(extra, MORE, clear), fix = f.fix && more && clear(tick(f.fix)) ? f.fix : undefined
   return {
-    species: f.species, say: spoken(fit(f.say, SAY) ?? 'I did what the lines say, and what came out is not what was needed.'),
-    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(f.fix && { fix: f.fix }), ...(f.file && { file: f.file }),
+    species: f.species, say: spoken(say ?? 'I did what the lines say, and what came out is not what was needed.'),
+    ...(more && { more: spoken(more) }), ...(f.line && { line: f.line }), ...(f.line && f.span && { span: f.span }), ...(fix && { fix }), ...(f.file && { file: f.file }),
   }
 }
 

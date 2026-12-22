@@ -29,9 +29,11 @@ it.each(houses)('%s', async id => {
     lines.push(`\n=== ${id} ${step}\n${spec.answers[0]!.split('\n').map(r => `      ${r}`).join('\n')}`)
     for (const m of [...slips, ...mistakes(spec.answers[0]!)]) {
       const report = python.run(m.code, spec.task); if (report.ok) continue
-      const e = explain({ task: spec.task, code: m.code, report, lang: 'python', met })
-      const text = [e.say, e.more, e.fix && `\`${e.fix}\``].filter(Boolean).join(' '), odd = strange(text, met, `${m.code}\n${spec.starter}`)
-      lines.push(`${odd.length ? `!! ${odd.join(' ')} !!` : '  '} [${m.name}] ${e.say}\n        why: ${e.more ?? '-'}${e.fix ? ` LIKE ${JSON.stringify(e.fix)}` : ''}`)
+      // Where many answers are right, the test of the house speaks, and Glim only when the program stopped.
+      if ((spec.test || spec.any) && !report.error && !report.checks.some(c => c.error)) continue
+      const own = `${m.code}\n${spec.starter}`, e = explain({ task: spec.task, code: m.code, report, lang: 'python', known: spec.known ?? [], clear: t => !strange(t, met, own).length })
+      const text = [e.say, e.story, e.more, e.fix && `\`${e.fix}\``].filter(Boolean).join(' '), odd = strange(text, met, own)
+      lines.push(`${odd.length ? `!! ${odd.join(' ')} !!` : '  '} [${m.name}] ${e.say}${e.story ? `\n        story: ${e.story}` : ''}\n        why: ${e.more ?? '-'}${e.fix ? ` LIKE ${JSON.stringify(e.fix)}` : ''}`)
       if (odd.length) faults.push(`${step}, ${m.name}: ${odd.join(' ')} in "${text.replaceAll('\n', ' / ')}"`)
     }
   }

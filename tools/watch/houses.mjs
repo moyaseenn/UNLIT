@@ -221,7 +221,8 @@ async function playHouse(browser, id) {
   }
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
   /** Writes into the gaps, from the first to the last. */
-  const gaps = async texts => { for (const [k, text] of texts.entries()) { if (k) await press('Tab'); await page.keyboard.type(text, { delay: 8 }) } }
+  // Enter goes on to the next gap that is still empty, as the corner says. When they're all full already, Tab goes round.
+  const gaps = async (texts, key = 'Enter') => { for (const [k, text] of texts.entries()) { if (k) await press(key); await page.keyboard.type(text, { delay: 8 }) } }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -295,7 +296,7 @@ async function playHouse(browser, id) {
           for (const [k, to] of step.to.entries()) { if (k) await press('ArrowRight'); const d = to - step.from[k]; for (let j = 0; j < Math.abs(d); j++) { await press(d > 0 ? 'ArrowUp' : 'ArrowDown'); await wait(40) } }
           // the first answer has to wait until Python is there
           await until(q => !q.prompts.some(p => p.includes('more')), 30000, 'the dials stood right and nothing happened')
-        } else if (can('Light it')) {
+        } else if (can('Light it') || can('Next gap')) {
           if (wrote) {
             // it ran and came back: not accepted
             const said = [s.machine, s.glim].filter(Boolean).join(' | ')
@@ -310,7 +311,7 @@ async function playHouse(browser, id) {
             await wait(150); s = await look(); const typed = s.code
             await press('Meta+Enter')
             await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
-            for (const t = Date.now(); !(await look()).prompts.some(p => p.includes('Light it')); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
+            for (const t = Date.now(); !(await look()).prompts.some(p => /Light it|Next gap/.test(p)); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
             await wait(500); s = await look()
             if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
             const ladder = [s.glim]
@@ -325,7 +326,7 @@ async function playHouse(browser, id) {
           }
           if (step.holes) {
             if (!step.fills) throw new Trouble(`none of the answers fits the gaps: ${JSON.stringify(step.starter)} / ${JSON.stringify(step.answers[0])}`)
-            await gaps(step.fills)
+            await gaps(step.fills, slipped ? 'Tab' : 'Enter')
           } else await typeCode(page, step.answers[ran] ?? step.answers[0])
           await wait(120); s = await look()
           await cover('after writing')

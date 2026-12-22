@@ -56,7 +56,7 @@ export const place: Place = {
           { line: 5, pick: 'value' },
         ],
       },
-      tell: ['`def` makes a function, a word of yours. I wait until somebody says it.', '`return` is how I come back with something in my hands.'],
+      tell: ['`def` makes a function, a word of yours. I wait until somebody says it.', '`return` is what I carry back. Without one I bring `None`, which means nothing.'],
       scrap: {
         code: 'def add_tip(bill, tip):\n    return bill + tip\n\nprint(add_tip(20, 3))',
         notes: ['The two names in the parentheses already hold numbers when she starts.', 'Work it out from those names. What stands after `return` drops out of the hatch.', 'def fare(km, rate):\n    return ___ ___ ___'],

@@ -62,7 +62,7 @@ const CODE: Row[] = [
   ['oil-and-water', 'Oil and Water', 'Oleum et aqua', 'common', ['round', 'rings', '#20415f', '#e2a94f', '#ffe3ab'], 'text and numbers in one sum', 'sums with quotes in them',
     'A sum needs a number on both sides, and text is no number, even when it is made of digits. Turn it into one with `int()`, in Java `Integer.parseInt()`, or turn the number into text with `str()` and join the two.'],
   ['silent-bell', 'The Silent Bell', 'Campana muta', 'uncommon', ['fan', 'rings', '#5e4a1c', '#f0d774', '#fffbe0'], 'calling something that cannot be called', 'the `*` in front of a bracket',
-    'Round brackets after a name mean run it, and only a function can run. Look for a missing `*`, for a function without its `( )`, or for a name that got another value on the way.'],
+    'Parentheses after a name mean run it, and only a function can run. Look for a missing `*`, for a function without its `( )`, or for a name that got another value on the way.'],
   ['extra-guest', 'The Extra Guest', 'Hospes inexspectatus', 'common', ['fan', 'eyes', '#6b2b2b', '#f5a26b', '#ffe0c7'], 'the wrong number of values', 'one chair at the table',
     'A function takes one value for each name in its first line, and unpacking needs one name for each value. Count what is given, then count the places for it.'],
   ['ledge-walker', 'The Ledge Walker', 'Ultra finem', 'common', ['long', 'eyes', '#2b2f4a', '#8ea6f0', '#dfe6ff'], 'a place past the end', 'the last place in a row',
@@ -171,7 +171,7 @@ const STREET: Row[] = [
   ['upstream', 'The Upstream', 'Contra flumen', 'uncommon', ['swallow', 'bands', '#0f3b52', '#7ad0ff', '#e3f6ff'], 'reading from the bottom up', 'the order of lines',
     'Lines run from top to bottom, one at a time, and each one knows only what stands above it. Put a finger on line 1 and move down.'],
   ['sleepwalker', 'The Sleepwalker', 'Ambulat dormiens', 'uncommon', ['round', 'eyes', '#2a2244', '#c8b6ff', '#f4efff'], 'waiting for a function nobody called', 'calls',
-    'A `def` teaches a function, and nothing inside it runs until some line calls it. Look further down for the name with round brackets after it.'],
+    'A `def` teaches a function, and nothing inside it runs until some line calls it. Look further down for the name with parentheses after it.'],
   ['stubborn-scales', 'The Stubborn Scales', 'Libra obstinata', 'uncommon', ['fan', 'chequers', '#3e3413', '#ffe066', '#fffbd6'], 'reading `=` as a fact', 'the old value',
     '`x = x + 1` is an order, not a claim: work out the right side, then save it under the name on the left. Read `=` as becomes.'],
 ]

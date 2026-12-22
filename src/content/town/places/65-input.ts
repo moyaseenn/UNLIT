@@ -30,7 +30,7 @@ export const place: Place = {
         ],
         wrong: [
           { code: 'reply = input()\nprint("[" + "reply" + "]")', slip: 'has quotes round it, so the sign says reply every night' },
-          { code: 'reply = input\nprint("[" + reply + "]")', slip: 'leaves the round brackets off, so nobody picks up' },
+          { code: 'reply = input\nprint("[" + reply + "]")', slip: 'leaves the parentheses off, so nobody picks up' },
           { code: 'reply = input()\nprint("[", reply, "]")', slip: 'uses commas, and every comma brings a space' },
         ],
       },
