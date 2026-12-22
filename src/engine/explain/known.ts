@@ -69,16 +69,19 @@ function form(room: Room, task: Task): string {
       if (s.k === 'try') s.catches.forEach(c => make(c.name))
     },
   })
-  const plain = (x: unknown): unknown => {
-    if (Array.isArray(x)) return x.map(plain)
-    if (typeof x === 'string') return made.get(x) ?? x
+  const plain = (x: unknown, key = ''): unknown => {
+    if (Array.isArray(x)) return x.map(v => plain(v, key))
+    if (typeof x === 'string') return NAMES.has(key) ? made.get(x) ?? x : x
     if (!x || typeof x !== 'object') return x
-    const s = x as Stmt
+    const s = x as Stmt | Expr
     if (s.k === 'aug') return plain({ k: 'set', targets: [s.target], x: { k: 'bin', op: s.op.replace(/=$/, ''), l: s.target, r: s.x } })
-    if ((x as Expr).k === 'str') return { k: 'str', v: (x as { v: string }).v }
-    return Object.fromEntries(Object.entries(x).filter(([key]) => !PLACE.has(key)).map(([key, v]) => [key, plain(v)]))
+    if (s.k === 'str') return { k: 'str', v: s.v }
+    // sorted, because the reader doesn't write the parts of every line down in the same order
+    return Object.fromEntries(Object.entries(x).filter(([part]) => !PLACE.has(part)).sort(([l], [r]) => (l < r ? -1 : 1)).map(([part, v]) => [part, s.k === 'attr' && part === 'name' ? v : plain(v, part)]))
   }
   return JSON.stringify(plain(tree))
 }
+/** The parts of a tree that hold a name somebody may have made up. */
+const NAMES = new Set(['id', 'name', 'names'])
 /** Where a thing stands, and how a line was spelled. */
 const PLACE = new Set(['line', 'col', 'endLine', 'end', 'at', 'elif'])

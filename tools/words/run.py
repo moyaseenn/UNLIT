@@ -23,6 +23,17 @@ def alarm(*_):
     raise Stop("took too long")
 
 
+class Paper(io.StringIO):
+    """What a program prints. One that goes round and round has filled it long before its two seconds are over."""
+    room = 100_000
+
+    def write(self, text):
+        self.room -= len(text)
+        if self.room < 0:
+            raise Stop("printed for ever")
+        return super().write(text)
+
+
 signal.signal(signal.SIGALRM, alarm)
 
 
@@ -42,7 +53,7 @@ def plain(v):
 
 def one(job):
     g = {"__name__": "__main__"}
-    out = io.StringIO()
+    out = Paper()
     res = {}
     lines = []  # [line, printed before it ran, names before it ran]
     held = {}  # every value each name of the main program had, one after another

@@ -8,7 +8,7 @@ import type { Json, RunReport, Task } from '../../src/engine/types.ts'
 
 const DOORS = ['Ana', 'Bo', 'Cy', 'Dee', 'Eve']
 const task: Task = { id: 'case', mode: 'function', checks: [
-  { call: `knocks(${JSON.stringify(DOORS)}, "Cy")`, want: 3 }, { call: `knocks(${JSON.stringify(DOORS)}, "Ana")`, want: 1 }, { call: `knocks(${JSON.stringify(DOORS)}, "Zed")`, want: 5 },
+  { call: `knocks(${JSON.stringify(DOORS)}, "Cy")`, want: 3 }, { call: `knocks(${JSON.stringify(DOORS)}, "Ana")`, want: 1 }, { call: `knocks(${JSON.stringify(DOORS)}, "Zed")`, want: 5 }, { call: 'knocks(["Ana", "Bo"], "Bo")', want: 2 },
 ] }
 const all: Known[] = [
   { code: 'def knocks(doors, name):\n    count = 0\n    for door in doors:\n        if door == name:\n            break\n        count += 1\n    return count', slip: 'counts after looking, so the last knock is free' },
@@ -23,6 +23,9 @@ const story = (code: string, known: Known[] = all) => explain({ task, code, repo
 
 it('says it straight out when it is the same program, whatever its names and spaces are', () => {
   expect(story('def knocks(row, who):\n    n = 0   # none yet\n\n    for d in row:\n        if d == who:\n            break\n        n = n + 1\n    return n')).toBe('Your program counts after looking, so the last knock is free.')
+})
+it('knows it again when somebody calls a name like a part of a program', () => {
+  expect(story('def knocks(list, name):\n    call = 0\n    for str in list:\n        if str == name:\n            break\n        call += 1\n    return call')).toBe('Your program counts after looking, so the last knock is free.')
 })
 it('says what it looks like when another program does the same on every night', () => {
   expect(story('def knocks(doors, name):\n    return len(doors)')).toBe('It comes out as if your program finds the door and goes on knocking.')
