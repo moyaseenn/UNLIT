@@ -58,6 +58,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     sound: (name, n) => sound.stage(name, n),
     owner: () => mouthOf(w, owner), there: () => owner.there, glim: () => mouthOfGlim(w, stage.flame.size), lamps: () => lamps(w, i), others: () => faces(w, owner),
     answer: () => board.front,
+    see: (now, pace) => w.sign?.harbor?.show(now, pace) ?? Promise.resolve(),
     people: () => {
       const o = owner.at, R = owner.shape.head, y = o.y + owner.tall - R, k = w.kid.group.position, [, up, out] = where.you
       // where her lantern hangs once she has turned, not where it swings right now: in front of her, or over the shoulder when somebody's face is there (feel.ts)

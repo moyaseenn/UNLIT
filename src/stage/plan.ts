@@ -32,6 +32,8 @@ export interface Need {
   free?: boolean
   /** how many letters the order has */
   order?: number
+  /** a picture hangs under the sign, so many times as wide as it's high */
+  view?: number
   /** a little sign beside the words on the paper, that wide and that high in letters */
   like?: { wide: number; high: number } | undefined
 }
@@ -67,6 +69,8 @@ export interface Plan {
   says: Rect
   /** free for Glim's words, tickets and whatever is asked: from the small letters down to the keys */
   under: Rect
+  /** the picture under the sign, on its right side. What is asked and said has the left one */
+  view: Rect | null
   /** over the heads of the two: their words while they talk, and a drawing of a list, a map or a tree while a program works on it */
   over: Rect
   keys: Rect
@@ -111,7 +115,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   /** The sign with everything on it, when its upper edge hangs this high. */
   const hang = (top: number): Pick<Plan, 'code' | 'tell' | 'sign' | 'text' | 'says' | 'nights'> => {
     // Under the sign hang the small letters. (What Glim says doesn't need a place of its own there: it looks for one, and there's always one left of the sign, beside him.)
-    let size = Math.min(u * biggest(need.lines), broad / across)
+    let size = Math.min(u * Math.min(need.view ? 4.8 : 9, biggest(need.lines)), broad / across)
     for (let i = 0; i < 4; i++) size = Math.min(size, Math.max(0, low - top - u * 3 - (says ? small(size, across * size, u, says, need.lines) * says.high + size * HOOK : 0)) / down)
     size = Math.max(size, u * 2, 13)
     const sign = { x0: Math.max(edge, right - across * size), y0: top, x1: right, y1: top + down * size }
@@ -139,6 +143,7 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
   }
   const { code: size, tell, sign, text, says: letters } = at, top = sign.y0
   // The lantern and the house's name end before the boards of the nights.
+  const viewLow = h * 0.915 - Math.max(5, u * 0.7), view = need.view ? { x0: right - (viewLow - sign.y1) * need.view, y0: sign.y1, x1: right, y1: viewLow } : null
   const front = { x0: edge, y0: h * 0.04, x1: Math.max(w * 0.33, (need.nights ? at.nights.x0 - u * 3.4 : sign.x0) - Math.max(u * 1.5, w * 0.01)), y1: h * 0.985 }
   return {
     w,
@@ -158,7 +163,8 @@ export function plan(w: number, h: number, need: Need = { lines: 3, cols: 24 }, 
     text,
     sign,
     says: letters,
-    under: { x0: Math.min(sign.x0, right - u * 60), y0: letters.y1 + u, x1: right, y1: h * 0.9 },
+    under: { x0: Math.min(sign.x0, right - u * 60), y0: letters.y1 + u, x1: view ? view.x0 - u * 2 : right, y1: h * 0.9 },
+    view,
     over: { x0: edge, y0: h * 0.05, x1: Math.min(sign.x0, rope0) - u * 1.5, y1: h * 0.4 },
     keys: { x0: sign.x0, y0: h * 0.915, x1: right, y1: h * 0.975 },
   }
@@ -190,6 +196,7 @@ function site(w: number, h: number, u: number, edge: number): Plan {
     sign: text,
     says: { ...text, y0: text.y1 },
     under: { ...text, y0: text.y1 - u * 12 },
+    view: null,
     over: { x0: edge, y0: h * 0.05, x1: w * 0.4, y1: h * 0.4 },
     keys: { x0: left, y0: h * 0.925, x1: right, y1: h * 0.98 },
   }

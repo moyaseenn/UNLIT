@@ -19,9 +19,10 @@ import { clear, prop, type Put } from './prop'
 import { NightBoards } from './nights'
 import { soon } from './raise'
 import { geometry, ready, type Ready } from './ready'
-import { bulbsOf, DOTS, hooksOf, PARTS, sizeOf, wooden, type Face, type Part } from './signwood'
+import { bulbsOf, DOTS, hooksOf, PARTS, sizeOf, wooden, type Face, type Timber } from './signwood'
 import { Values } from './values'
 import { Writing, type Written } from './writing'
+import { Harbor } from './harbor'
 export { DOTS, type Face } from './signwood'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
@@ -47,10 +48,12 @@ export class Sign {
   /** the nights or the wishes, on the left post */
   readonly nights: NightBoards
   private writing: Writing
+  /** the picture under it, where the house has one: a cut through the harbor */
+  readonly harbor: Harbor | null
   private readonly bulbs: { at: V3; r: number }[]
   /** Its wood and iron are there. Until then it waits above the picture (World.rigging). */
   built = false
-  private timber: Record<Part, Object3D[]> = { crane: [], board: [], chain: [] }; private gone = false
+  private timber: Record<Timber, Object3D[]> = { crane: [], board: [], chain: [] }; private gone = false
   /** half the face, and how thick the frame is, in own metres */
   private readonly w2: number; private readonly h2: number; private readonly rim: number; private readonly arm: number
   private age = 0
@@ -64,6 +67,7 @@ export class Sign {
     this.values = new Values(w, DOTS, face.over - ARM); this.values.group.position.y = this.arm - 0.2
     this.writing = new Writing(w, { x: c => this.edge(c), y: n => this.middle(n), letter: face.letter / DOTS, size: face.size / DOTS }); this.hung.add(this.writing.group)
     this.nights = new NightBoards(w, DOTS); const beside = new Group(); beside.position.y = this.h2; beside.add(this.nights.group); this.hung.add(beside)
+    this.harbor = face.view && w.paint ? new Harbor(w, face, was?.harbor ?? null) : null; if (this.harbor) this.hung.add(this.harbor.group)
     this.group.add(this.hung, this.paper, this.values.group); this.group.traverse(o => { o.frustumCulled = false }); w.scene.add(this.group)
   }
 
@@ -88,7 +92,7 @@ export class Sign {
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)
-    this.values.step(dt); this.nights.step(dt); this.writing.step(dt); this.pull(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
+    this.values.step(dt); this.nights.step(dt); this.writing.step(dt); this.harbor?.step(dt, this.w.camera.position); this.pull(dt); this.hung.position.x = swing; for (const c of this.chains) c.rotation.z = swing / (this.arm - this.h2)
   }
   /** Paint this on the planks. */
   write(o: Written): void { this.writing.paint(o) }
@@ -103,11 +107,14 @@ export class Sign {
     const { face } = this, drawn = PARTS.map(part => soon({ thing: part, face }))
     if (drawn.includes(undefined)) { for (const part of PARTS) this.nail(part, ready(wooden(part, face))); this.built = true; return }
     if (was?.built) { for (const part of PARTS) for (const o of was.timber[part].splice(0)) { this.timber[part].push(o); this.into(part)[part === 'chain' ? (this.timber.chain.length - 1) % 2 : 0]!.add(o) } this.built = true }
-    void Promise.all(drawn).then(all => { if (this.gone) return; PARTS.forEach((part, i) => this.nail(part, all[i] ?? ready(wooden(part, face)))); this.built = true })
+    void Promise.all(drawn).then(async all => {
+      await this.harbor?.drawn; if (this.gone) return // it doesn't come down before the picture under it is there too
+      PARTS.forEach((part, i) => this.nail(part, all[i] ?? ready(wooden(part, face)))); this.built = true
+    })
   }
-  private into(part: Part): Group[] { return part === 'crane' ? [this.group] : part === 'board' ? [this.hung] : this.chains }
+  private into(part: Timber): Group[] { return part === 'crane' ? [this.group] : part === 'board' ? [this.hung] : this.chains }
   /** Hang this up, instead of what was there. */
-  private nail(part: Part, r: Ready): void {
+  private nail(part: Timber, r: Ready): void {
     for (const o of this.timber[part].splice(0)) { o.removeFromParent(); if (o instanceof Mesh) o.geometry.dispose() }
     for (const [n, mat, order] of [[r.paint, this.w.paint!.solid, 0], [r.marks, this.w.paint!.marks, 3]] as const) {
       if (!n) continue; const g = geometry(n)
@@ -153,7 +160,7 @@ export class Sign {
   get left(): number { return -this.w2 - this.rim }
   /** and where its frame ends below, from the upper edge of the face */
   get low(): number { return -2 * this.h2 - this.rim }
-  dispose(): void { this.gone = true; this.values.dispose(); this.nights.dispose(); this.writing.dispose(); clear(this.group); this.group.removeFromParent() }
+  dispose(): void { this.gone = true; this.values.dispose(); this.nights.dispose(); this.writing.dispose(); this.harbor?.dispose(); clear(this.group); this.group.removeFromParent() }
 }
 
 /** A rope from a to b that sags by so much in its middle. */

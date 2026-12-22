@@ -73,7 +73,7 @@ export class Performer {
   /** Glim's words end before he leaves his line: they hang on his mouth, and he would draw them over the code */
   hush: () => Promise<void> = () => Promise.resolve()
   /** the main program's names, every time one of them has changed */
-  onNames?: (names: ReadonlyMap<string, Val>) => void
+  onNames?: (names: ReadonlyMap<string, Val>) => void | Promise<void>
 
   constructor(
     private editor: Editor,
@@ -105,8 +105,8 @@ export class Performer {
     this.flame.speed = 40
   }
 
-  private names(m: Moment | undefined): void {
-    if (m?.frames[0]) this.onNames?.(m.frames[0].names)
+  private names(m: Moment | undefined): void | Promise<void> {
+    if (m?.frames[0]) return this.onNames?.(m.frames[0].names)
   }
 
   /** Everything printed so far, standing on the building. */
@@ -537,7 +537,8 @@ export class Performer {
         this.sound.hang()
         this.wire.picture?.at(this.moments, this.at)
         this.wire.hang(e.n, e.v, { depth, quick: fast })
-        this.names(m)
+        const shows = this.names(m)
+        if (shows && !fast) { let still = false; void shows.then(() => (still = true)); while (!still && stamp === this.stamp && flame.speed < 20) await this.wait(40) } // something real moves because of it, and nothing goes on before that hangs still
         if (!fast) await this.wait(ms * 0.35)
         return
       }

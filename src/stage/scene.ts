@@ -73,6 +73,8 @@ export interface Host {
   grown?(): void
   /** ride: hooks hang at these heights, null when nobody has hung them up yet. `goal` is where the loads are */
   hooks?(now: Record<string, number | null>, goal: Record<string, number>): void
+  /** The picture under the sign: that's what its names are worth now. Comes back when everything in it hangs still. */
+  see?(now: { crates: number | null; pile?: number | null; hook?: number | null; together?: boolean }, /** so many times faster than usual */ pace: number): Promise<void>
   /** market and chase: number `i` in the queue gets this, and it's right or it isn't */
   serve?(i: number, lines: string[], ok: boolean): Promise<void>
   /** The program is right on every night, this very moment. Whatever the player does now, the light is theirs. */
@@ -92,6 +94,9 @@ export class Stopped extends Error {
     super('stopped')
   }
 }
+
+/** how much faster the picture under the sign gets for somebody who doesn't want to wait */
+const HURRY = 3.2
 
 /** Every value each name of the main program had, the one that hung there first included. */
 function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<string, Json[]> {
@@ -153,7 +158,7 @@ export class Scene {
     this.perf.hush = () => this.hush()
     this.perf.beam = () => stage.beam
     stage.clear = () => { const who = host.people?.(); return { faces: who ? [who.owner.face, who.you, who.lamp] : [], things: who?.things ?? [] } }
-    if (spec.ride) this.perf.onNames = names => this.hooks(names)
+    if (spec.ride) this.perf.onNames = names => { this.hooks(names); return this.see(names) }
     this.album = spec.lang === 'git' ? new Album(stage) : null
     if (this.album) this.perf.album = this.album
   }
@@ -320,7 +325,7 @@ export class Scene {
       for (const b of rows) if (b && b.y0 < p.text.y1) keep.push(b)
     }
     if (stage.numbers) keep.push(stage.numbers)
-    if (!stage.whole && this.hangs) keep.push(p.sign, { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
+    if (!stage.whole && this.hangs) keep.push(p.sign, ...(p.view ? [p.view] : []), { ...p.says, area: true }, ...this.small(), ...(stage.rope ? [stage.rope] : []))
     const nights = stage.nights.el, answer = this.hangs ? null : host.answer?.() // (while the sign hangs here, the house says nothing yet)
     if (answer) keep.push(answer)
     if (nights.offsetWidth && !stage.whole) { const b = nights.getBoundingClientRect(); keep.push({ x0: b.left, y0: b.top, x1: b.right, y1: b.bottom }) }
@@ -482,6 +487,18 @@ export class Scene {
     this.host.hooks?.(Object.fromEntries(ride.hooks.map(n => [n, at(n)])), ride.ends[this.night] ?? {})
   }
 
+  /** The picture under the sign shows what the names are worth right now: what hangs there tonight, and what the program has made of it so far. */
+  see(names: ReadonlyMap<string, Val> = this.hung, pace = this.stage.flame.speed > 4 ? HURRY : 1): Promise<void> | undefined {
+    if (!this.spec.ride?.cut) return undefined
+    const at = (n: string): number | null => { const v = names.get(n) ?? this.hung.get(n); return v && (v.t === 'int' || v.t === 'float') ? Number(v.r) : null }
+    // nights that go by quickly: only the crates change now, and what the program makes of them comes right after (seen)
+    return this.host.see?.(this.passing ? { crates: at('crates') } : { crates: at('crates'), pile: at('pile'), hook: at('hook') }, this.passing ? Math.max(pace, 2.2) : pace)
+  }
+  /** and what it shows when the program is right */
+  seen(night: number, fast: boolean): Promise<void> | undefined { const o = this.spec.ride?.cut?.[night]; return o && this.host.see?.({ ...o, together: true }, fast ? HURRY : 2) }
+  /** the nights go by, one after the other, because the program is right on all of them */
+  passing = false
+
   /** The lanterns of any night there could be. */
   hang(check: Check | undefined): void { this.stage.wire.all(() => this.rehang(check)) }
   private rehang(check: Check | undefined): void {
@@ -503,7 +520,7 @@ export class Scene {
     const args = asked?.args && asked.names.length >= asked.args.length ? asked.args.map((v, k): [string, Val] => [asked.names[k]!, v]) : []
     stage.picture.before(this.hung, asked ? { fn: asked.fn, args } : null)
     for (const [n, v] of this.hung) if (!args.length || !asked!.used.includes(n)) hang(n, v)
-    this.hooks(this.hung)
+    this.hooks(this.hung); void this.see()
     for (const [n, v] of args) hang(n, v)
     this.told = new Map([...this.hung, ...args].map(([n, v]): [string, string] => [n, v.r])).set('', check?.call ?? '')
     const said = (): string => (args.length && !asked!.fn.startsWith('__') ? board(asked!.fn, args) : short(asked?.text ?? check!.call!, 30))

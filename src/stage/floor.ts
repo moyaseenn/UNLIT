@@ -514,6 +514,7 @@ export class Floor extends Desk {
     const { stage, spec, host } = this.s, night = about(spec)
     if (this.s.night !== night) await this.bring(report, night, 1300)
     if (spec.ride) host.hooks?.(spec.ride.ends[0]!, {})
+    void this.s.seen(0, this.fast)
     host.board.solid(true)
     host.sound('lit')
     stage.flame.mood = 'proud'
@@ -549,8 +550,9 @@ export class Floor extends Desk {
   /** A night that comes out right, in about so many milliseconds: everything it changes, then its board lights up. 0: it hangs there already. */
   private async pass(report: RunReport, i: number, ms: number): Promise<void> {
     const { stage, host, spec } = this.s
-    if (ms) await this.bring(report, i, ms)
+    this.s.passing = true; try { if (ms) await this.bring(report, i, ms) } finally { this.s.passing = false }
     if (spec.ride) host.hooks?.(spec.ride.ends[i]!, spec.ride.ends[i]!)
+    const seen = this.s.seen(i, this.fast); if (seen && !this.fast) await this.s.until(seen)
     stage.nights.put(i, 'pass')
     host.sound('pass', i)
     if (spec.queue) await this.serve(report, i, true)
