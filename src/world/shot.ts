@@ -47,18 +47,18 @@ const RACK = 0.45
 
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {
-  '1': [{ owner: 1.8, you: 3.3 }, { owner: 3.6, you: 4.95 }, { owner: -3.85, you: -2.35 }, { owner: -3.85, you: 2.3 }],
-  '-1': [{ owner: -3.85, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: 1.95, you: -2.6 }],
+  '1': [{ owner: 1.8, you: 3.3 }, { owner: 3.6, you: 4.95 }, { owner: -3.85, you: -2.35 }, { owner: 1.84, you: 2.66 }],
+  '-1': [{ owner: -3.85, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: -2.72, you: -1.92 }],
 }
 export interface Spots {
   /** along the front, up, and out from the wall */
   owner: V3
   you: V3
 }
-/** On the pavement there is room to step out. On a terrace there isn't. The last light you do alone: the owner stays on the terrace under the roof and points up. */
+/** On the pavement there is room to step out. On a terrace there isn't. */
 export function spots(climb: Climb, flip: number): Spots {
   const s = SPOTS[flip < 0 ? '-1' : '1'][climb]!, y = climb * H, up = climb > 0
-  return { owner: [s.owner, climb === 3 ? 2 * H : y, up ? 0.72 : 0.95], you: [s.you, y, up ? 0.9 : 1.6] }
+  return { owner: [s.owner, y, up ? 0.72 : 0.95], you: [s.you, y, up ? 0.9 : 1.6] }
 }
 
 /** An eye that looks level: where things land on the screen, and the other way round. */
@@ -92,9 +92,9 @@ function eyeFor(p: V3, x: number, y: number, s: number, turn: number, w: number,
 
 /** The two of them and the lantern fill the part of the picture that the sign leaves. */
 export function close(climb: Climb, flip: number, f: Frame): Lens {
-  const { owner, you } = spots(climb, flip), alone = climb === 3, turn = TURN.close
+  const { owner, you } = spots(climb, flip), turn = TURN.close
   // from his back to the far side of her lantern, as wide as it looks from here
-  const wide = (alone ? 0.75 : (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK) + LANTERN + 0.1
+  const wide = (you[0] - owner[0]) * Math.cos(turn) - (you[2] - owner[2]) * Math.sin(turn) + BACK + LANTERN + 0.1
   const s = Math.min(f.h * TALL.close, (f.x1 - f.x0) / wide), spare = f.x1 - f.x0 - wide * s
   // what is left over stays mostly behind them, so she and the sign belong together
   return eyeFor(you, f.x1 - spare * 0.42 - LANTERN * Math.cos(turn) * s, f.floor, s, turn, f.w, f.h)
@@ -102,8 +102,8 @@ export function close(climb: Climb, flip: number, f: Frame): Lens {
 
 /** The whole answer, and the two of them beside it. */
 export function house(climb: Climb, flip: number, f: Frame): Lens {
-  const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), alone = climb === 3
-  const x0 = Math.min(b.x0 - RACK, you[0] - 0.4, alone ? 9 : owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + RACK, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
+  const { owner, you } = spots(climb, flip), b = boardOf(climb, flip)
+  const x0 = Math.min(b.x0 - RACK, you[0] - 0.4, owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + RACK, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
   const s = Math.min(f.h * TALL.house, (f.w * 0.95) / (x1 - x0)), y = climb * H
   return eyeFor([(x0 + x1) / 2, y, 1], f.w / 2, f.h * 0.8, s, TURN.house, f.w, f.h)
 }

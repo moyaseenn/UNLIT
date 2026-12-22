@@ -394,9 +394,11 @@ export class World {
   private since = 99; private length = 1
   /** draws every so many frames; a test that only presses keys asks for fewer, a player always gets all of them */
   every = 1; private drawn = 0
-  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0 }
+  private walk = { s: 0, lead: 0, lift: 0, liftV: 0, anchor: 0, side: 0, down: 0, back: 0, near: 0 }
   /** Somebody else who belongs in the picture while we walk: metres along the street and metres above the sea. The camera leans over, and steps back if it has to, until both are in it. */
   also: { s: number; y: number } | null = null
+  /** 0 to 1: the camera in the street comes closer, because two of them have something to do with each other */
+  closer = 0
   /** owners who are doing something else right now. Whoever leads them moves them as well (game/guide.ts) */
   readonly led = new Set<Folk>()
   /** a hoist one of them stands on, so that it carries them */
@@ -405,7 +407,7 @@ export class World {
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { copy(this.from, this.now); this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds) }
   /** Stand somewhere at once. */
-  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
+  put(s: number, y = this.island.strip.ground(s)): void { this.body.put(s, y); this.walk.s = s; this.walk.lead = this.walk.side = this.walk.down = this.walk.back = this.walk.near = 0; this.walk.lift = this.walk.anchor = y - this.island.strip.ground(s); this.walk.liftV = 0; this.since = 99 }
 
   private aim(dt: number): void {
     const b = this.body.drawn(), w = this.walk, strip = this.island.strip, g = strip.ground(b.x), h = b.y - g
@@ -418,9 +420,10 @@ export class World {
     w.side += ((o ? Math.max(-7.5, Math.min(7.5, far / 2)) - w.lead : 0) - w.side) * soft
     w.down += ((o ? high / 2 - Math.min(4.2, Math.abs(high) * 0.6) : 0) - w.down) * soft
     w.back += ((o ? Math.max(0, (Math.abs(high) + 4) / 0.63 - this.rig.dist) : 0) - w.back) * soft
-    w.s = b.x + w.lead + w.side
+    w.near += (this.closer - w.near) * Math.min(1, dt * 1.9)
+    w.s = b.x + w.lead * (1 - 0.5 * w.near) + w.side
     const p = this.goal
-    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back)
+    if (this.shot.k === 'walk') this.street(w.s, w.lift + w.down, p, w.back, 1 - 0.34 * w.near)
     else if (this.shot.k === 'stage') this.stage(this.shot.lot, this.lensOf(this.shot), p)
     else copy(p, this.shot.pose)
     this.since += dt
@@ -431,9 +434,9 @@ export class World {
     c.fov = this.now.fov; c.position.copy(this.now.eye); c.up.set(0, 1, 0); c.lookAt(this.now.look); c.updateProjectionMatrix(); c.updateMatrixWorld()
   }
   rig = { dist: 21, up: 5.4, aim: 4.5 }
-  private street(s: number, lift: number, out: Pose, back = 0): void {
-    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
-    out.eye.set((R + k * far) * Math.cos(a), y + r.up, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim, R * Math.sin(a)); out.fov = 35
+  private street(s: number, lift: number, out: Pose, back = 0, near = 1): void {
+    const st = this.island.strip, a = st.angleAt(s), R = st.radiusAt(s), y = st.smoothY(s) + lift, k = st.side, r = this.rig, far = (r.dist * near + back) * Math.max(1, 1.45 / Math.max(0.6, this.camera.aspect))
+    out.eye.set((R + k * far) * Math.cos(a), y + r.up * near, (R + k * far) * Math.sin(a)); out.look.set(R * Math.cos(a), y + r.aim * near, R * Math.sin(a)); out.fov = 35
   }
   /** One of the two pictures of a program, as the numbers of the page want it. */
   private lensOf(s: Shot & { k: 'stage' }): Lens { return s.lens ? s.lens(this.frame) : shotOf(s.view ?? 'close', s.climb, this.island.lots[s.lot]!.flip, this.frame) }
@@ -600,7 +603,10 @@ export class World {
     const left = (b.x0 + b.x1) / 2 < x, dx = this.body.x - l.s - x, beside = Math.abs(dx) < 3 && Math.abs(this.body.y - l.y - y) < 1.5
     // whoever waits in the street looks where you are, also down from a floor, and stops waving once you're beside them
     const turn = shown ? (left ? -0.95 : 0.95) : here ? (o.pose === 'talk' ? 0.62 : 0.4) : near ? Math.max(-0.6, Math.min(0.6, dx * 0.22)) : 0.3 * flip, yaw = yawAt(l.s) + turn
-    this.stand(o, l, x, y, z); o.yaw += Math.atan2(Math.sin(yaw - o.yaw), Math.cos(yaw - o.yaw)) * Math.min(1, dt * 7)
+    // a few steps to where they are wanted next they walk, nobody is ever just there
+    const at = o.along - l.s, rest = x - at, walks = Math.abs(o.at.y - l.y - y) < 0.3 && Math.abs(rest) < 4 && Math.abs(rest) > 0.03, go = walks ? Math.sign(rest) * Math.min(Math.abs(rest) / Math.max(dt, 1e-3), 1.9) : 0
+    o.pace = go; this.stand(o, l, walks ? at + go * dt : x, y, walks ? o.out + (z - o.out) * Math.min(1, dt * 5) : z)
+    const side = Math.abs(go) > 0.5 ? yawAt(l.s) + Math.sign(go) * 1.1 : yaw; o.yaw += Math.atan2(Math.sin(side - o.yaw), Math.cos(side - o.yaw)) * Math.min(1, dt * 7)
     if (o.pose !== 'talk') o.pose = level === 5 ? (near ? 'wave' : 'work') : near ? (this.shot.k === 'stage' ? 'point' : beside ? 'idle' : 'beckon') : 'cold'
     o.look = shown ? SHOWN.set(...this.out(l, (b.x0 + b.x1) / 2, (b.from.y + b.to.y) / 2, 1)) : near ? this.kid.light : null
   }

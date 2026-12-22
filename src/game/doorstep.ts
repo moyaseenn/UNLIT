@@ -52,7 +52,8 @@ export class Doorstep {
 
   /** Whoever you come near looks up and says hello, once. */
   private step(): void {
-    const { g } = this, w = g.world; if (g.busy || g.scene || !w.island) return
+    const { g } = this, w = g.world; w.closer = g.busy || g.scene ? 0 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look
+    if (g.busy || g.scene || !w.island) return
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) return
     const id = w.island.lots[i]!.id, b = w.body
     if (this.greeted.has(id) || !b.on || Math.abs(o.along - b.x) > NEAR || Math.abs(o.at.y - b.y) > 2.5 || (g.guide.talk.on && g.guide.talk.on !== o)) return
@@ -72,7 +73,7 @@ export class Doorstep {
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
       await g.wait(1.2); g.push = null; g.input.let()
       const x = b.x, y = b.y, run = g.until(() => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2), away = (): boolean => Math.abs(b.x - x) > 0.9 || Math.abs(b.y - y) > 1.2
-      if (o) g.guide.talk.show(o, place.lit, 2.6, plan.flip > 0 ? 'left' : 'right')
+      if (o) g.guide.talk.show(o, place.lit, 2.6)
       await Promise.race([g.wait(readingTime(place.lit) / 1000), run])
       if (!away()) { if (close) this.call(to); await Promise.race([g.wait(1.25), run]) }
     } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }

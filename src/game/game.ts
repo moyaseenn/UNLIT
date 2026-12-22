@@ -24,7 +24,7 @@ import { Doorstep } from './doorstep'
 import { front } from './front'
 import { Guide } from './guide'
 import { Hear } from './hear'
-import { Hints } from './hint'
+import { Hints, OVER } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
 import { Together } from './together'
@@ -270,9 +270,9 @@ export class Game {
     const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
     if (plan.kind !== 'house' || !w.places[l.i] || !places.has(plan.id)) return null
     const climb = nextClimb(this.book.mine(plan.id)); if (climb === null) return null
-    const x = l.s + spots(climb, plan.flip).you[0], y = l.y + climb * H
-    // one step in front of whoever lives there is near enough, and up on a floor all of it
-    return Math.abs(b.x - x) < (climb === 3 ? 5 : 2.6) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
+    // anywhere near whoever lives there is near enough, and up on a floor all of it
+    const { owner, you } = spots(climb, plan.flip), y = l.y + climb * H, d = b.x - l.s, far = climb ? Math.abs(d - you[0]) : Math.min(Math.abs(d - you[0]), Math.abs(d - owner[0]))
+    return far < (climb === 3 ? 5 : 2.8) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
   private doors(): void {
     const w = this.world, here = this.at()
@@ -280,7 +280,7 @@ export class Game {
     this.closed()
     if (!here) { this.hints.hide('door'); return }
     const { id } = w.island.lots[here.i]!, me = w.kid.group.position // like every key, right over her head
-    this.hints.show('door', () => [me.x, me.y + 2.2, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
+    this.hints.show('door', () => [me.x, me.y + OVER, me.z], ['Enter'], here.climb < Math.min(4, this.book.level(id)) ? 'This one is lit already. Write your own' : this.doorstep.label(here.i, here.climb), !this.book.seen('door'))
   }
   /** A door without a program behind it says so. */
   private closed(): void {

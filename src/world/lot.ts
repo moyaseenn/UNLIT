@@ -49,7 +49,7 @@ const flat: Board[] = [
   { from: STREET, to: LOW, x0: -5.1, x1: 0.9 },
   { from: LOW, to: HIGH, x0: -AREA / 2, x1: 2.55 },
   { from: HIGH, to: ROOF, x0: -0.9, x1: 5.1 },
-  { from: ROOF, to: PERCH, x0: -AREA / 2, x1: 1.6 }, // on the roof you stand beside the letters
+  { from: ROOF, to: PERCH, x0: -AREA / 2, x1: 1.0 }, // on the roof both of you stand beside the letters
 ]
 const turn = (s: Span): Span => ({ x0: -s.x1, x1: -s.x0, y: s.y })
 export const spanOf = (s: Span, flip: number): Span => (flip < 0 ? turn(s) : s)
