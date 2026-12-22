@@ -1,6 +1,6 @@
 play, what's left for the lessons and the first streets. Newest state: Tuesday, December 22, about noon. My copy is live/play, the pages are docs/research/real/{busy-laptop,first-time-player}.md, the rules for a lesson are docs/WRITING.md and docs/LEARNING.md.
 
-In the real game: the opening, the coding with all three ways of asking (carry, cards, dials), all 37 houses of Saltwick with their wrong tries and reasons, Why?, N.'s notes (only when somebody asks) and "Show me one line", saving while somebody writes, and a busy laptop that's never blamed on her program. A beginner played houses 1 to 10 alone in one go, about ten and a half times stuck in all ten together, never longer than the hints needed.
+In the real game: the opening, the coding with all three ways of asking (carry, cards, dials), all 37 houses of Saltwick with their wrong tries and reasons, Why?, N.'s notes (only when somebody asks) and "Show me one line", saving while somebody writes, and a busy laptop that's never blamed on her program. A beginner played houses 1 to 10 alone in one go and was stuck nine times in all ten together (2, 0, 1, 1.5, 1, 0, 2, 1, 0, 0.5), in files that were older than the repairs.
 
 In this order:
 1. Somebody new plays 1 to 10 once more in the newest file. What tripped them is repaired house by house, and nobody has checked the repairs of 7 to 10 with fresh eyes yet. Lists: docs/research/real/beginner-65.md and fresh-alone-1-house-2.md. What isn't understood goes into the opener (everybody sees that one), not into a hint.
