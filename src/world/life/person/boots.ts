@@ -28,6 +28,8 @@ export class Boot {
     } else { if (!down) this.over = false; if (!this.going) this.off = sub(rel, c); this.ball = null; const less = Math.exp(-dt * 13); this.off = [this.off[0] * less, this.off[1] * less, this.off[2] * less]; f = add(c, this.off); f[1] = Math.max(f[1], this.ankle * 0.98) }
     const at = add(add(body, ahead, f[0]), right, side); this.at = [at[0], f[1], at[2]]; this.tip = f[2]; this.going = true; this.k = 1
   }
+  /** does it touch the ground right now? The street's ear asks that (game/hear.ts) */
+  get stands(): boolean { return this.going ? this.ball !== null || this.over : this.k >= 1 }
   /** it is lifted and hangs somewhere else for a while (a jump, a rope). It will come down here */
   lift(at: V3): void { this.at = [...at]; this.tip = 0; this.k = 1; this.ball = null; this.going = this.over = false }
   /** Standing: a step to a place in the street, if it isn't there yet, or if the toes point too far away from where they should (twisted) */

@@ -18,7 +18,8 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
-import { flamePiece, Flock, shade } from './figures'
+import { flamePiece, shade } from './figures'
+import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
 import { BREEZE, gust } from '../physics/wind'
 import { frontOf } from './fronts'
@@ -176,8 +177,8 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
-  private flock: Flock
-  private lampMoths = [0, 1, 2].map(i => ({ home: new Vector3(), R: 0.55 + i * 0.22, seed: 0.2 + i * 0.31, size: 0.24, speed: 1.5 - i * 0.2 }))
+  /** the small moths round our lantern and the street lamps (life/moth). moths.nearest(place) says which one is closest */
+  readonly moths: LampMoths
   private glows: Glow[] = []
   private answers = new Map<number, (Answer | null)[]>()
   private ledgeSets: Ledge[][] = []
@@ -217,10 +218,9 @@ export class World {
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
-    this.flock = new Flock(this.sheet); this.scene.add(this.flock.mesh)
+    this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
     this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
     this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
-    for (const f of this.lampMoths) this.flock.add(f)
     this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
   }
@@ -445,8 +445,8 @@ export class World {
 
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
-    for (const m of this.lampMoths) m.home.copy(k.light)
-    HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z); this.flock.update(this.clock, RIGHT, UP, OUT, HEAD)
+    HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
+    this.moths.update(dt, { lantern: k.group.visible ? k.light : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)

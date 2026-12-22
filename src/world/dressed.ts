@@ -60,9 +60,11 @@ const MIDDLE = new Vector3()
 
 export class Dressed {
   private body: Body
+  /** the first of its numbers. Their head and hands take the same ones */
+  readonly number: number
   constructor(ink: Ink, sink: Sink, pieces: Piece[], bones: number) {
     const joints: V3[] = Array.from({ length: bones }, () => [0, 0, 0]) // every piece is drawn round its own joint
-    this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number: 216 + (next++ % 3) * 8, dial: 0.12 })
+    this.number = 216 + (next++ % 3) * 8; this.body = new Body(ink, geometry(sink, pieces), { bones, joints, number: this.number, dial: 0.12 })
   }
   get mesh(): Mesh { return this.body.mesh }
   pose(bones: readonly Matrix4[]): void { this.body.pose(bones) }

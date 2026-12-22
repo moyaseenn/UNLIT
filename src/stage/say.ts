@@ -3,6 +3,7 @@
  * room for itself beside whoever is talking, stays inside its part of the
  * screen, and its tail always points at them.
  */
+import { speech } from '../audio/speech'
 import { balloon, seedOf, words } from './paper'
 
 export type Voice = 'owner' | 'glim' | 'moth' | 'none'
@@ -44,7 +45,7 @@ export class Say {
     this.up = true
     this.el.hidden = false
     this.el.setAttribute('role', 'status')
-    if (fresh) this.p.replaceChildren(words(text))
+    if (fresh) { this.p.replaceChildren(words(text)); speech.say(o.voice ?? 'owner', text, (at.x / innerWidth) * 2 - 1) }
     this.drawn = ''
     this.move(at)
     if (fresh) this.el.animate([{ transform: 'scale(.7) rotate(-3deg)', opacity: 0 }, { transform: 'scale(1.05) rotate(.6deg)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' })
@@ -94,7 +95,7 @@ export class Say {
 
   hide(): void {
     if (!this.up) return
-    this.up = false
+    this.up = false; speech.hush(this.o.voice ?? 'owner')
     this.el.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.86)' }], { duration: 120 }).finished.finally(() => {
       if (!this.up) this.el.hidden = true
     })

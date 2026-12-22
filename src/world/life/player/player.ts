@@ -40,6 +40,10 @@ export class Player {
   sweep = 0
   /** where in a whole cycle of two steps the legs are: at 0 the right heel comes down, at .5 the left one */
   phase = 0
+  /** 0..1: the heavy stick gets hoisted into a better grip right now */
+  hoist = 0
+  /** which boots touch the ground, the right one and the left one */
+  get stands(): boolean[] { return this.boots.map(b => b.stands) }
   private body: Body; private clock = 0; private last = { v: 0, vy: 0, air: false, x: 0, y: 0, grip: 0, rise: 0 }
   // how much of everything they are doing right now, 0..1
   private going = 0; private running = 0; private flying = 0; private up = 0; private climb = 0; private ride = 0; private loose = 0; private tuck = 0; private scared = 0
@@ -124,6 +128,7 @@ export class Player {
 
     // ---- the stick. It's heavy: it is carried low and close, its end sinks whenever the body goes up, and every few seconds it gets hoisted again. In a turn the body goes first and the stick comes after it, low over the street, swings a little too far and comes back
     const rest = moment(t, 6.5, 69), tired = (t - rest.from) / 6.5, sag = still * heavy * (-3.5 * tired + 9 * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)), dip = (this.sweep = soft(0.3, 0.9, Math.sin(swung))), bend = clamp(this.load.to(0, dt), -24, 16)
+    this.hoist = still * heavy * soft(0, 0.03, tired) * soft(0.11, 0.04, tired)
     // something in the way: the stick goes up beside the far shoulder in time, before the lantern can touch it
     this.tuck = ease(this.tuck, clamp((Math.acos(clamp(((o.room ?? 9) - v * 0.13 - 0.44) / POLE[1], 0.05, 1)) * 57.3 - 30) / 42), 15)
     let angle = mix(mix(mix(42, 34, run * go) + this.flying * 5 + 1.2 * breath * still + sag - crouch * 10, 80, this.up), 17, dip * (1 - this.up)) + bend, grip = put(chest, mix3(mix3([0.225 - 0.05 * dip, 0.672, -0.085 * staff], [0.22 - 0.05 * dip, 0.655, -0.115 * staff], run * go), [0.24, 0.86, -0.075 * staff], this.up)), plan = (yaw - swung) * 57.3; this.beside = mix(0.4, 0.14, Math.max(this.up, run * go * 0.7))

@@ -72,7 +72,8 @@ void main() {
     float bg = floor(gb.a * 255. + .5), cg = floor(bg / 16.), kind = floor(cg * .5), lw = mod(bg, 16.); if (kind > 1.5 || (cls > 1.5 && cls < 8.5)) continue; // stars, clouds and glowing letters have no outline
     vec3 W = uEye + uBasis * view(pb, zb); float hand = .74 + .52 * nz(W.xy * .43 + W.z * .29); // the brush leans harder in places, always in the same ones
     if (lw < .5) continue; // it asked for no line at all
-    float w = uWide * uPen * focal / zb * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
+    float wide = lw < 7.5 && gb.b > .782 ? min(uWide * uPen, .0125) : uWide * uPen; // a body has a finer pen than a house: about a hundredth of how tall somebody is, from near and from far, else a face from across the street is all outline
+    float w = wide * focal / zb * WEIGHT[int(min(lw, 8.))] * hand * (dir.y > .1 ? 1.32 : dir.y < -.1 ? .80 : 1.);
     // heavy where a thing stands against something far behind it. Where it only lies on its neighbour the brush is thin, tapers and lifts off in places: a key, a hinge, a cat's leg is not fenced in
     float gap = za - zb, near2 = 1. - smoothstep(.10, .50, gap); w *= mix(1., .62, near2) * (1. - smoothstep(.56, .70, nz(W.xy * .71 + W.z * .53 + 3.7)) * near2 * near2 * (grown ? 0. : .9)); if (w < .35 * uPx) continue;
     w = min(max(w, least * min(1., WEIGHT[int(min(lw, 8.))] * 2.)), most) * its;

@@ -75,9 +75,9 @@ export function build(island: Island, i: number, painted = false): Built {
   else if (q.kind === 'gate') drawGate(k, d)
   else island.extra?.(k, i, q.kind)
   p.flag = 0; p.shared = 0; p.sway = 0; p.both = false
-  if (n) gap(k, l, n, q.fill, d)
+  if (n) gap(k, l, n, q.fill, d, [q.kind === 'rest', island.lots[i + 1]!.kind === 'rest'])
   if (q.kind !== 'rest') behind(k, l.s0, n ? n.s0 : l.s1, d, l.y)
-  near(k, l, q.near, d)
-  if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 4.72, { h: 2.9, side: 1, r: 5 }) }
+  near(k, l, q.near, d, n)
+  if (q.kind !== 'gate' && q.kind !== 'set') { p.at(l.s, FACADE, l.y); k.streetLamp(5.15, 0, 0.62, { h: 2.9, side: 1, r: 5 }) } // behind the lane we walk on: nothing ever stands between us and her
   return { sink, notes, paint, marks }
 }

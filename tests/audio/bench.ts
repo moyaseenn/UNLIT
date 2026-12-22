@@ -4,6 +4,7 @@
  */
 import { effectNames, type EffectName, type EffectOptions } from '../../src/audio/effects'
 import { Engine, type MusicOptions, type Scene } from '../../src/audio/engine'
+import type { FlowName, FlowOptions } from '../../src/audio/flows'
 import { Ear } from './ear'
 
 const RATE = 48_000
@@ -15,6 +16,9 @@ export type Cue =
   | { at: number; music: Scene; options?: MusicOptions }
   | { at: number; play: EffectName; options?: EffectOptions }
   | { at: number; volume: 'music' | 'effects'; level: number }
+  | { at: number; flow: FlowName; options: FlowOptions }
+  /** how hard it blows, and how high the water stands at the wall */
+  | { at: number; weather: readonly [wind: number, sea?: number] }
   /** from the start, everything but this group is silent */
   | { at: 0; only: 'music' | 'effects' | 'air' }
 
@@ -22,6 +26,8 @@ function act(engine: Engine, cue: Cue, now: number): void {
   if ('music' in cue) engine.music(cue.music, cue.options ?? {}, now)
   else if ('play' in cue) engine.play(cue.play, cue.options ?? {}, now)
   else if ('volume' in cue) engine.volume(cue.volume, cue.level, now)
+  else if ('flow' in cue) engine.flow(cue.flow, cue.options, now)
+  else if ('weather' in cue) engine.feel(...cue.weather, now)
   else for (const group of ['music', 'effects', 'air'] as const) if (group !== cue.only) for (const way of ['dry', 'wet'] as const) engine.desk[group][way].gain.value = 0
 }
 
