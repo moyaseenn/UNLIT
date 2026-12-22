@@ -103,7 +103,7 @@ uniform sampler2DShadow tShadow;
 uniform vec4 uShWin;   // s0, 1/width, v0, 1/height
 uniform vec3 uShDir;   // slide along the street and down the wall per metre of depth, on or off
 uniform vec4 uLamp[${LAMPS}]; uniform int uLampN;
-uniform vec4 uLantern, uOther; uniform vec3 uRing[2]; // the lamplighter's own light: place and reach. uOther: the second player's. uRing: the middle of their borders
+uniform vec4 uLantern, uOther, uHost; uniform vec3 uRing[3]; // the lamplighter's own light: place and reach. uOther: the second player's. uHost: that of whoever lives here. uRing: the middle of their borders
 uniform float uTime, uBoil, uFar, uNear, uAfar, uSide, uDusk, uTown; uniform vec4 uHaze;
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 
@@ -149,10 +149,12 @@ void main() {
   }
   bool self = vB.z > 3.5; // an answer made of light doesn't wait for the street
   float lit = self ? 1. : edge(0., past);
-  bool theirs = distance(vW, uOther.xyz) * uLantern.w < distance(vW, uLantern.xyz) * uOther.w; vec4 carried = theirs ? uOther : uLantern; // two players, two lanterns: here counts the one that is nearer for its reach
+  vec4 carried = uLantern; vec3 center = uRing[0]; // three people can carry a lantern: here counts the one that is nearest for its reach
+  if (distance(vW, uOther.xyz) * carried.w < distance(vW, carried.xyz) * uOther.w) { carried = uOther; center = uRing[1]; }
+  if (distance(vW, uHost.xyz) * carried.w < distance(vW, carried.xyz) * uHost.w) { carried = uHost; center = uRing[2]; }
   vec3 tl = carried.xyz - vW;
   float dl = length(tl);
-  float reach = 1. - distance(vW, theirs ? uRing[1] : uRing[0]) / max(.01, carried.w) + wob * .07 + wobf * .03;
+  float reach = 1. - distance(vW, center) / max(.01, carried.w) + wob * .07 + wobf * .03;
   if (vB.z > 1.5) reach = -1.; // the parapet keeps the light on the street
   float lan = edge(0., reach) * step(.02, carried.w);
   float face = dot(N, tl) / max(dl, .01);

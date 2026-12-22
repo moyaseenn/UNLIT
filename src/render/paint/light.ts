@@ -14,6 +14,8 @@ precision highp sampler2D;
 precision highp sampler2DArray;
 precision highp sampler2DShadow;
 `
+/** Who can carry a light through the dark, and the uniform each one has for its own: we, the other lamplighter, and whoever lives here and calls us with a lamp (world/handlamp.ts). Nobody ever takes anybody else's place, so everyone with a burning lantern is lit, and the wall beside them too */
+export const CARRIED = ['uLantern', 'uOther', 'uHost'] as const
 /** how many metres ago the light of the town went by (less than 0: not yet) */
 export const PAST = `
 uniform vec4 uWave;
@@ -79,7 +81,7 @@ float shadow(vec3 S) {
 `
 /** all lamps, dot by dot */
 export const LAMPLIGHT = /* glsl */ `
-uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther; uniform vec3 uRing[2]; uniform vec2 uBurns; uniform vec3 uFlame; uniform vec4 uBoard, uBlind; uniform vec3 uPost; uniform float uSoft, uAfar, uTown, uDusk, uHush, uBare; // uBurns: how bright our lantern and the second player's burn right now, around 1. Only this breathes: a light whose reach wobbles makes its border jump. uFlame: where our flame burns when it's out of its glass. uBoard, uBlind: how many metres a place lies behind the board with the code, and to the right of its left edge as we see it.  uBare: 1 = the flame in our lantern has jumped out of its glass and burns in the open.  uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
+uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform vec4 uLamp[${LAMPS}]; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN; uniform vec4 uLantern, uOther, uHost; uniform vec3 uRing[3]; uniform vec3 uBurns; uniform vec3 uFlame; uniform vec4 uBoard, uBlind; uniform vec3 uPost; uniform float uSoft, uAfar, uTown, uDusk, uHush, uBare; // uBurns: how bright our lantern, the second player's and the one of whoever lives here burn right now, around 1. Only this breathes: a light whose reach wobbles makes its border jump. uFlame: where our flame burns when it's out of its glass. uBoard, uBlind: how many metres a place lies behind the board with the code, and to the right of its left edge as we see it.  uBare: 1 = the flame in our lantern has jumped out of its glass and burns in the open.  uHush: 1 = something important hangs right in front of us (the sign with the code), and everything behind it lowers its voice.  uTown: how much light the whole town makes together. uDusk: 1 = the street, an evening in which only lamps are bright, 0 = one house on a plate with one big lamp (the bench)
 ${PAST}${PASSERS}
 /** One lamp by itself: half as bright at .38 of its reach, a fifth at twice that, a tenth at three times (light spreads out over a ball). d: the way to it */
 float lampOn(int i, Place a, out vec3 d) {
@@ -106,9 +108,9 @@ Light lightOn(Place a) {
     if (j < uPassN) open = min(open, past1(j, W));
   } }
   float amt = lit * (haze * sh + glow(sum)); dir = dir * 2. + uKey * haze * (.3 + .7 * sh); o.far = normalize(dir + uKey * .001); o.own = vec4(0.);
-  // the lanterns we carry, ours and the other player's. In the dark their light ends in a hard border: up to there things hold you. In a lit street they only add a little, without a border
-  float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 2; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
-    vec4 cl = i == 0 ? uLantern : uOther; if (cl.w < .02) continue;
+  // the lanterns people carry: ours, the other player's, and that of whoever lives here. In the dark their light ends in a hard border: up to there things hold you. In a lit street they only add a little, without a border
+  float lan = 0., full = 0., end = 0.; if (a.more < 1.5 && a.S.x < 9e5) for (int i = 0; i < 3; i++) { // (not on a paper in front of the lens: that has a lamp of its own)
+    vec4 cl = i == 0 ? uLantern : i == 1 ? uOther : uHost; if (cl.w < .02) continue;
     // the board with the code (on) keeps its light at its own left edge for as long as the flame is out, so it gets bright and dark slowly and not in the moment when the light goes round that edge
     float deep = 9., right = 0., on = 0.; if (i == 0 && uBare > 0.) { deep = dot(uBoard.xyz, W) + uBoard.w; right = dot(uBlind.xyz, W) + uBlind.w; on = smoothstep(.45, .25, abs(deep)) * smoothstep(-.4, -.2, right); }
     // the lantern swings, the middle of its border hardly does (world/life/flame-ring.ts)
@@ -126,7 +128,7 @@ Light lightOn(Place a) {
       // (for the board it always burns in front of it, also while it flies round the edge)
       vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
     }
-    end = max(end, held); one *= i == 0 ? uBurns.x : uBurns.y; if (i == 0) o.calm = max(uBare, uSoft);
+    end = max(end, held); one *= i == 0 ? uBurns.x : i == 1 ? uBurns.y : uBurns.z; if (i == 0) o.calm = max(uBare, uSoft);
     full += one; if (i == 0) one *= hand; lan += one; dir = mix(normalize(dir + uKey * .001), to, one / max(lan + amt, .001)); o.own.xyz += to * one;
   }
   // left: how much of all light still gets here past them. Two lamps half fill each other's shadows, so a real one is often hardly there: ours are more than twice as dark on purpose, or nobody would see them
