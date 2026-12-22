@@ -9,6 +9,7 @@
  */
 import type { Val } from '../engine/types'
 import { INK, lantern, type Drawn } from './lantern'
+import type { Picture } from './picture'
 
 const shown = (v: Val): boolean => v.t !== 'fn' && v.t !== 'other'
 /** lists, dictionaries, sets and objects can carry two names; numbers and words are redrawn */
@@ -49,6 +50,8 @@ export class Wire {
   /** size of a lantern, in CSS pixels */
   size = 20
   still = false
+  /** some names hang in a picture of their own instead */
+  picture: Picture | null = null
 
   constructor(parent: HTMLElement) {
     this.el.className = 'wires'
@@ -194,6 +197,10 @@ export class Wire {
     const room = this.rooms[Math.min(o.depth ?? this.rooms.length - 1, this.rooms.length - 1)] ?? this.room
     const quick = o.quick || this.still
     const mine = room.lamps.find(l => l.names.includes(name))
+    if (this.picture?.takes(name, v)) {
+      if (mine) { this.untie(room, mine, name, quick); this.layout() }
+      return null
+    }
     const twin = shares(v) ? room.lamps.find(l => shares(l.v) && l.v.id === v.id) : undefined
 
     if (mine && (mine === twin || (!twin && mine.names.length === 1))) {
@@ -258,11 +265,12 @@ export class Wire {
   }
 
   has(name: string): boolean {
-    return !!this.find(name)
+    return !!this.find(name) || !!this.picture?.takes(name)
   }
 
   /** The middle of a lantern, or of one thing in it, on the screen. */
   spot(name: string, cell?: number): { x: number; y: number } | null {
+    if (this.picture?.takes(name)) return this.picture.spot(name, cell)
     const l = this.find(name)
     const r = l?.el.querySelector('svg')?.getBoundingClientRect()
     if (!l || !r || !r.width) return null
@@ -272,6 +280,7 @@ export class Wire {
 
   /** Someone looks at it: it brightens for a moment. */
   touch(name: string, cell?: number): { x: number; y: number } | null {
+    if (this.picture?.takes(name)) return this.picture.touch(name, cell)
     const l = this.find(name)
     if (!l) return null
     // Something from the main program, read inside a function: it shows itself for a moment.

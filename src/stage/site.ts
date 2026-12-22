@@ -29,7 +29,7 @@ const specFor = (b: BuildPlan): Spec => ({
   job: '',
   done: '',
   given: Object.fromEntries(Object.entries(b.given).map(([n, g]) => [n, g.is])),
-  opener: null,
+  opener: null, picture: null, openPicture: null,
   tell: [],
   scrap: null,
   deep: null,
