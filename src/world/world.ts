@@ -445,7 +445,7 @@ export class World {
   }
   private step = (dt: number): void => this.follow.tick(dt, this.body, this.ground)
   private aim(dt: number): void {
-    const f = this.follow; f.dist = this.rig.dist; f.aim = this.rig.aim
+    const f = this.follow; f.dist = this.rig.dist; f.aim = this.rig.aim; f.aspect = this.camera.aspect
     if (this.shot.k !== 'walk' && this.stoodFor === this.shot) { // a program's picture can get another size while we look at it. Then the camera goes there, it isn't just there
       const g = this.seen(this.shot, this.trail[0]!.spot, this.goal); let off = 0; for (let i = 0; i < 7; i++) off = Math.max(off, Math.abs(g[i]! - this.stood[i]!)); if (off > 0.01) this.onward(Math.max(0.6, this.length - this.since))
     }

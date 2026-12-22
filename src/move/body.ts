@@ -358,7 +358,7 @@ export class Body {
     this.y += ((was + this.vy) / 2) * dt // the middle of both, or every jump would end a few centimetres too low
 
     const near = ground.ledges(this.x, 1.5)
-    if (this.skip && this.y < topAt(this.skip, this.x) - 0.5) this.skip = null
+    if (this.skip && this.y < topAt(this.skip, this.x) - (MANTLE + 0.05)) this.skip = null // out of reach of her hands, or they'd catch the edge she just let go
 
     let best: Ledge | null = null
     let bestTop = -Infinity

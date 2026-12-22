@@ -58,8 +58,8 @@ export class Follow {
   private next = 0; private wait = 0
   private was = spot(); private is = spot()
 
-  /** how far away the camera stands, and how high above her floor it looks */
-  dist = 21; aim = 4.5
+  /** how far away the camera stands, how high above her floor it looks, and how much wider than high the picture is */
+  dist = 21; aim = 4.5; aspect = 16 / 9
   /** @param base how high the street climbs evenly, for every metre of it */
   constructor(private base: (s: number) => number) {}
 

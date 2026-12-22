@@ -39,7 +39,7 @@ const SCENES = {
   fall: { says: 'run off a roof', at: 'roof', seconds: 4, do: hold(RIGHT, 0.4, 1.6) },
   lift: { says: 'ride a lift up and jump off', at: 'lift', seconds: 7.5, do: [...hold(UP, 5.6, 5.9)] },
   climb: { says: 'up a lit house, one jump after the other', at: 'climb', seconds: 6, bot: 'climb', do: [] },
-  door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 1.1), [1.8, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
+  door: { says: 'walk to a door, open the program, look, close it, walk off', at: 'door', seconds: 9, do: [...hold(RIGHT, 0.3, 0.9), [1.6, 'press', 'Enter'], [5.4, 'press', 'Escape'], ...hold(RIGHT, 7.2, 8.4)] },
 }
 
 // ---------------------------------------------------------------- what runs inside the page
@@ -92,7 +92,7 @@ function eyes() {
     },
     lift: () => { const p = w.places.find(q => q?.lift); if (!p) return null; const l = p.lift.ledge; l.lit = true; w.put((l.x0 + l.x1) / 2, l.y); return `at ${w.island.lots[p.i].id}` },
     climb: () => { const i = w.island.lots.findIndex((l, j) => l.kind === 'house' && w.level(j) >= 5 && w.places[j]); const j = i < 0 ? S.home : i; const l = w.lot(j); w.put(l.s - 2.5); return `at ${w.island.lots[j].id}` },
-    door: () => { const l = w.lot(S.home); w.put(l.s - 6.5); return `at ${w.island.lots[S.home].id}` },
+    door: () => { w.raiseLot(S.home); const o = w.places[S.home]?.owner; w.put((o ? o.along : w.lot(S.home).s) - 5.5); return `at ${w.island.lots[S.home].id}` },
   }
   S.home = Math.max(0, w.island.lots.findIndex((l, i) => l.kind === 'house' && w.level(i) < 5))
   // somebody who climbs: the next thing above that a jump reaches, under it, up
