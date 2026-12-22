@@ -2,7 +2,7 @@
 .chart { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 1vh; background: radial-gradient(120% 90% at 60% 20%, #2b2f78 0%, #1a1f58 45%, #0a0e2e 100%); color: #fdf0d2; font-family: "Unlit Voice", sans-serif; opacity: 0; transition: opacity .5s; }
 .chart.in { opacity: 1; }
 .chart h2 { margin: 0; font-family: "Unlit Sign", "Unlit Voice", serif; font-size: clamp(26px, 4.4vh, 48px); font-weight: 700; letter-spacing: .01em; }
-.chart svg { width: min(94vw, 150vh); height: auto; overflow: visible; }
+.chart svg { width: min(92vw, 134vh); height: auto; overflow: visible; }
 .chart .waves { fill: none; stroke: #4a56b4; stroke-width: 2; stroke-linecap: round; opacity: .5; }
 .chart .way { fill: none; stroke: #ffc64b; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 13; }
 .chart .isle { cursor: pointer; }
@@ -27,3 +27,13 @@
 .chart-keys .cap:not(:first-child) { margin-left: .5em; }
 .chart-keys .cap + .cap { margin-left: 0; }
 .chart.sailing .chart-keys { opacity: 0; }
+.chart-streets { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em .6em; min-height: 2.4em; max-width: 92vw; transition: opacity .3s; }
+.chart-streets button { font: 650 clamp(14px, 2.1vh, 20px) "Unlit Voice", sans-serif; color: #dfe2ff; background: #232a6c; border: 0; border-radius: .5em; padding: .42em .8em; cursor: pointer; display: flex; gap: .55em; align-items: baseline; }
+.chart-streets button small { font-size: .82em; font-weight: 560; color: #aab1ee; }
+.chart-streets button.on { background: #ffc64b; color: #1b1a45; }
+.chart-streets button.on small { color: #5a4310; }
+.chart.sailing .chart-streets { opacity: .35; }
+/* The way to the chart, in the corner of the street. */
+.map-key { position: fixed; right: 22px; bottom: 18px; z-index: 12; font: 650 clamp(14px, 2vh, 19px) "Unlit Voice", sans-serif; color: #fff3dc; background: none; border: 0; padding: .3em; cursor: pointer; display: flex; align-items: center; gap: .5em; opacity: 0; pointer-events: none; transition: opacity .4s; text-shadow: 0 0 6px #0b0e2c, 0 0 2px #0b0e2c; }
+.map-key.in { opacity: .92; pointer-events: auto; }
+.map-key .cap { display: inline-grid; place-items: center; min-width: 1.7em; height: 1.55em; border-radius: .32em; background: #fff1d2; color: #1b1a45; font-family: "Unlit Code", monospace; font-weight: 700; box-shadow: 0 .16em 0 #b48aa8; text-shadow: none; }
