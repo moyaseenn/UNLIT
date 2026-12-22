@@ -95,7 +95,7 @@ for (const [i, id, kind] of lots) {
   if ((kind !== 'house' && !argv.includes('--every')) || (only && !only.split(',').includes(id))) continue
   const r = await look(i); houses++; edges += r.list.length
   const lines = []
-  for (const e of r.list) if (e.falls.length || all) lines.push(`   ${e.falls.length ? 'FALLS' : 'holds'}  y ${f(e.y)}  x ${f(e.a)} to ${f(e.b)}${r.flip < 0 ? ' (mirrored)' : ''}, ${f(e.out)} m out, front at z ${f(e.front)}${e.falls.length ? `: ${e.falls.length} of ${e.n} drops go through, ${f(Math.max(...e.falls.map(q => q[1])))} m down` : ''}`)
+  for (const e of r.list) if (e.falls.length || all) lines.push(`   ${e.falls.length ? 'FALLS' : 'holds'}  y ${f(e.y)}  x ${f(e.a)} to ${f(e.b)}${r.flip < 0 ? ' (mirrored)' : ''}, ${f(e.out)} m out, front at z ${f(e.front)}${e.falls.length ? `: ${e.falls.length} of ${e.n} drops go through, ${f(Math.max(...e.falls.map(q => q[1])))} m down, at x ${e.falls.slice(0, 9).map(q => q[0].toFixed(1)).join(' ')}${e.falls.length > 9 ? ' …' : ''}` : ''}`)
   for (const g of r.ghosts) lines.push(`   GHOST  y ${f(g.y)}  x ${f(g.a)} to ${f(g.b)}: it holds, but nothing is there to see (${g.id})`)
   bad += r.list.filter(e => e.falls.length).length + r.ghosts.length
   if (lines.length) console.log(`${id} ${r.name}\n${lines.join('\n')}`)
