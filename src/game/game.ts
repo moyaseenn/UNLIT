@@ -271,6 +271,8 @@ export class Game {
     }
     if (kind === 'house' && w.places[i]) { this.hang(i); w.settle() }
   }
+  /** How far up a house burns for whoever looks at it. That's less than the book says while somebody still has the key of the lamp to press: the book writes a light down in the moment the program is right, so that it can't get lost. */
+  burns(id: string): number { const w = this.world, i = this.titling ? -1 : w.island?.lots.findIndex(l => l.id === id) ?? -1; return i < 0 ? this.book.level(id) : w.level(i) }
   /** Remember where the player stands. */
   private note(): void {
     const w = this.world; if (!w.island || !this.book.seen('opening') || this.titling) return

@@ -13,6 +13,7 @@ import { merge, readSign } from '../play/player'
 import { rename } from '../play/progress'
 import { CITY, streetId } from '../play/streets'
 import { ISLANDS } from '../world/islands'
+import { BEACON } from '../world/lot'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
 import { hanging, peg, rope, sheet } from '../stage/paper'
@@ -20,6 +21,7 @@ import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
 import { Kept } from './kept'
+import { around } from './mouth'
 import { question } from './question'
 
 /** The words of this window. A reload comes back into the same room by itself, a new window starts with new words. */
@@ -70,6 +72,8 @@ export class Together {
   /** the one who read the words out is the Match in red, the one who typed them is the Drop */
   coat: Coat = 'red'
   private sent = 0
+  /** the island we were on when we last looked for something to tell */
+  private from = -1
   private last = ''
   private look = 0
   private news = document.createElement('div')
@@ -195,15 +199,16 @@ export class Together {
     }
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
     const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit')
+    // the light first, and then the paper that says who it was
+    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit', undefined, 1.2)
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
   private opened(id: string): void { const g = this.g; this.gates.add(id); if (!GATES.includes(id) || g.book.beaten(id)) return; g.book.beat(id); g.shine(id, true) }
 
-  /** Whatever is alight here and they have not been told yet. */
+  /** Whatever is alight here and they have not been told yet. It goes on over there when it goes on here, and not while somebody still stands at the lamp and is asked to light it. */
   private tell(id: string): void {
-    const n = Math.min(4, this.g.book.level(id)); if (!n || !this.link || !this.peer) return
+    const n = Math.min(4, this.g.book.level(id), this.g.burns(id)); if (!n || !this.link || !this.peer) return
     const signs = this.g.book.answers(id)
     for (let c = 0; c < n; c++) {
       const a = signs[c] ?? null, now = sig(a), key = `${id}/${c}`
@@ -227,7 +232,8 @@ export class Together {
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
     const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, how = `${i} ${v} ${z} ${doing}`
     if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing }); this.sent = 0; this.last = how }
-    if (this.look > 0.4) { this.look = 0; for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id); this.tellGates() }
+    // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
+    if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
     const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
     f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
@@ -291,8 +297,18 @@ export class Together {
   }
 
   // ---------------------------------------------------------------- a line of news at the top of the sky
-  /** kind: a newer line of the same kind takes the place of one that still waits. */
-  say(line: string, kind: string, holds?: () => boolean): void { this.lines = this.lines.filter(l => l.kind !== kind); this.lines.push({ line, kind, age: 0, holds }) }
+  /** kind: a newer line of the same kind takes the place of one that still waits. after: so many seconds from now */
+  say(line: string, kind: string, holds?: () => boolean, after = 0): void { this.lines = this.lines.filter(l => l.kind !== kind); this.lines.push({ line, kind, age: -after, holds }) }
+  /**
+   * The middle of the paper along the top of the picture, for one that is so wide and high: in the middle of the picture, or beside a lamp that would hang behind it.
+   * Whoever reads that a lamp went on wants to see that lamp.
+   */
+  private beside(wide: number, high: number): number {
+    const w = this.g.world, { strip, lots } = w.island, at = strip.lotAt(w.body.x).i, half = wide / 2, mid = innerWidth / 2, air = innerHeight * 0.024, low = this.news.offsetTop + high + air
+    const lamps = [-2, -1, 0, 1, 2].map(d => at + d).filter(i => lots[i]?.kind === 'house').map(i => around(w, w.out(w.lot(i), BEACON.x, BEACON.y, -0.4), 1.15, 1.5, 1.3)).filter(r => r.y0 < low && r.y1 > 0)
+    const free = (x: number): boolean => x - half >= air && x + half <= innerWidth - air && lamps.every(r => x + half <= r.x0 || x - half >= r.x1)
+    return [mid, ...lamps.flatMap(r => [r.x0 - half - air, r.x1 + half + air])].filter(free).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? mid
+  }
   private read(dt: number): void {
     for (const l of this.lines) l.age += dt
     this.lines = this.lines.filter(l => (l.holds ? l.holds() : l.age < 3))
@@ -303,12 +319,12 @@ export class Together {
       if (now.left <= 0) this.reading = null
       return
     }
-    if (!this.lines.length || !free) return
-    const { line, holds } = this.lines.shift()!, text = this.news.lastElementChild as HTMLElement; text.style.width = ''; text.textContent = line
+    const next = this.lines.findIndex(l => l.age >= 0); if (next < 0 || !free) return
+    const { line, holds } = this.lines.splice(next, 1)[0]!, text = this.news.lastElementChild as HTMLElement; text.style.width = ''; text.textContent = line
     // two lines are shorter than the paper could be, so it's cut to the longer one
     const words = document.createRange(); words.selectNodeContents(text); const rows = [...words.getClientRects()]
     if (rows.length > 1) text.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width))) + 1}px`
     // it comes down from above the picture on two cords, like the washing
-    this.news.firstElementChild!.innerHTML = hanging(text.offsetWidth, text.offsetHeight, 31 + line.length, innerHeight * 0.0056); this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
+    this.news.firstElementChild!.innerHTML = hanging(text.offsetWidth, text.offsetHeight, 31 + line.length, innerHeight * 0.0056); this.news.style.left = `${this.beside(text.offsetWidth, text.offsetHeight).toFixed(1)}px`; this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
   }
 }
