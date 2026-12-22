@@ -16,7 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'def slot(labels, ticket):\n    pass',
+        frame: 'def slot(labels, ticket):\n    lo, hi = 0, «           »\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if labels[mid] < ticket:\n            lo = «       »\n        else:\n            hi = «   »\n    return lo',
         checks: [
           { call: 'slot([2, 5, 5, 9], 5)', want: 1 },
           { call: 'slot([2, 5, 5, 9], 12)', want: 4 },
@@ -48,9 +48,19 @@ export const place: Place = {
             slip: 'walks along the wall, and a billion drawers take until spring',
           },
         ],
+        fills: [
+          [['len(labels) - 1', '', ''], 'starts `hi` on the last drawer, so past the end never comes out'],
+          [['labels', '', ''], 'puts the whole wall where the number of drawers belongs'],
+          [['ticket', '', ''], 'searches as far as the number on the ticket, not the whole wall'],
+          [['', 'mid', ''], 'keeps a drawer that is too small, and asks about it for ever'],
+          [['', 'lo + 1', ''], 'only rules out one drawer at a time, and there are a billion'],
+          [['', '', 'mid - 1'], 'moves `hi` one too far, past a drawer that could be the one'],
+          [['', '', 'hi - 1'], 'only rules out one drawer at a time, and there are a billion'],
+          [['', '', 'lo'], 'closes the search at once, though a drawer before it may fit too'],
+        ],
       },
       ask: 'A new ticket. In front of which drawer does it go?',
-      job: 'Return the position of the first number in `labels` that is `ticket` or more. If there is none, return `len(labels)`. The wall can have a billion drawers, so halve it.',
+      job: '`slot` returns the position of the first number in `labels` that is `ticket` or more. If there is none, `len(labels)`. The wall can have a billion drawers, so halve it.',
       given: { labels: 'the number on each drawer, rising', ticket: 'the number that wants a place' },
       opener: {
         kind: 'carry',
@@ -66,17 +76,19 @@ export const place: Place = {
         code: 'ripe = [False, False, False, True, True]\nlo, hi = 0, len(ripe)\nwhile lo < hi:\n    mid = (lo + hi) // 2\n    if ripe[mid]:\n        hi = mid\n    else:\n        lo = mid + 1\nprint(lo)',
         notes: [
           'Two cases, not three. Big enough, or not yet. I kept writing the third one for years.',
-          'Big enough could be the one. Put `hi` on it and look to the left.',
-          'lo, hi = 0, ___\nwhile ___:\n    mid = ___\n    if labels[mid] < ___:\n        lo = ___\n    else:\n        hi = ___\nreturn ___',
+          'Big enough could be the one, so put `hi` on it. Too small is out, so step `lo` past it.',
+          'lo, hi = 0, len(___)\n...\n    lo = mid ___\nelse:\n    hi = ___',
         ],
       },
       deep: 'Think of the wall as two parts: too small on the left, big enough on the right. You want the line between them. A drawer that is too small pushes `lo` past it. A drawer that is big enough pulls `hi` onto it. When they meet they stand on the line, even if that is one past the last drawer.',
+      picture: { as: 'row', of: 'labels', ends: true, marks: ['*'] },
+      openPicture: { as: 'row', of: '0..7', ends: true, marks: ['mid'] },
       done: 'In front of the fives. I never opened the nine.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def start(labels):\n    pass',
+        starter: 'def start(labels):\n    ',
         checks: [
           { call: 'start([9, 12, 3, 5, 7])', want: 2 },
           { call: 'start([4, 6, 8])', want: 0 },
@@ -128,12 +140,14 @@ export const place: Place = {
         ],
       },
       deep: 'Every number in the first piece is higher than the last drawer of all. No number in the second piece is. So one comparison tells you which piece you are standing in, and which half can go. If nothing was moved, there is only the second piece, and it begins at 0. The first drawer cannot tell you that.',
+      picture: { as: 'row', of: 'labels', ends: true, marks: ['*'] },
+      openPicture: { as: 'row', of: 'hours', marks: ['place'] },
       done: 'So the wall begins behind the broom. Of all places.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def basket(stacks, most):\n    pass\n\ndef trips(stacks, size):\n    count = 0\n    for stack in stacks:\n        count += stack // size\n        if stack % size > 0:\n            count += 1\n    return count',
+        starter: 'def basket(stacks, most):\n    \n\ndef trips(stacks, size):\n    count = 0\n    for stack in stacks:\n        count += stack // size\n        if stack % size > 0:\n            count += 1\n    return count',
         checks: [
           { call: 'basket([3, 6, 7, 11], 8)', want: 4 },
           { call: 'basket([3, 6, 7, 11], 4)', want: 11 },
@@ -180,13 +194,14 @@ export const place: Place = {
         ],
       },
       deep: 'Every size from 1 up is a drawer you could open. Opening it means asking `trips`. Small baskets need too many. From one size on it is few enough, and it stays so. You want that first one. Nobody needs a basket bigger than the tallest stack, so stop there. A billion sizes take about thirty questions.',
+      picture: { as: 'row', of: 'stacks' },
       done: 'My sister keeps bread in one that size. Not tonight.',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def rented(labels, renter):\n    pass',
+      starter: 'def rented(labels, renter):\n    ',
       checks: [
         { call: 'rented([3, 5, 5, 5, 9], 5)', want: [1, 3] },
         { call: 'rented([3, 5, 5, 5, 9], 6)', want: [] },
@@ -220,6 +235,7 @@ export const place: Place = {
     ask: 'The old lamplighter rented some. Paid every month. Which ones, please?',
     job: '`labels` goes from low to high. A renter can have many drawers. Return `[first, last]`, the positions of the first and last drawer of `renter`, or `[]` if there are none. There can be a billion.',
     given: { labels: 'whose drawer it is, by number', renter: 'the number of one renter' },
+    picture: { as: 'row', of: 'labels', ends: true, marks: ['*'] },
     done: 'Three drawers, paid up for fifty years. Open the first.',
   },
   returns: [
@@ -227,7 +243,7 @@ export const place: Place = {
       who: 'A badge maker',
       task: {
         mode: 'function',
-        starter: 'def missing(badges):\n    pass',
+        starter: 'def missing(badges):\n    ',
         checks: [
           { call: 'missing([0, 1, 3, 4])', want: 2 },
           { call: 'missing([0, 1, 2])', want: 3 },
@@ -252,13 +268,14 @@ export const place: Place = {
       ask: 'One number fell off the belt. I stamped a billion.',
       job: 'The badges count up from 0, in order, and one is missing. Return its number. If there is no gap, it is the one after the last. `badges` can hold a billion.',
       given: { badges: 'the badges that are left' },
+      picture: { as: 'row', of: 'badges', ends: true, marks: ['*'] },
       done: 'Found it. I am wearing it.',
     },
     {
-      who: 'A late traveller',
+      who: 'A late traveler',
       task: {
         mode: 'function',
-        starter: 'def nearest(times, goal):\n    pass',
+        starter: 'def nearest(times, goal):\n    ',
         checks: [
           { call: 'nearest([3, 8, 11, 16, 19], 10)', want: 11 },
           { call: 'nearest([3, 7], 5)', want: 3 },
@@ -284,6 +301,7 @@ export const place: Place = {
       ask: 'I do not mind early or late. I do mind waiting.',
       job: '`times` goes from early to late. Return the minute closest to `goal`. If two are equally close, return the earlier one. There can be a billion buses.',
       given: { times: 'one minute per bus, never empty', goal: 'when I want to go' },
+      picture: { as: 'row', of: 'times', ends: true, marks: ['*'] },
       done: 'One minute. I brought a whole book for one minute.',
     },
     {
@@ -292,6 +310,7 @@ export const place: Place = {
       ask: 'Every oven is slow in its own way. When do we eat?',
       job: 'Oven `i` needs `ovens[i]` minutes for a tray. All bake together. Return the fewest whole minutes until `trays` whole trays are done. One oven alone would do, only slower. `trays` can be a billion.',
       given: { ovens: 'minutes per tray, oven by oven', trays: 'how many trays we need' },
+      picture: { as: 'row', of: 'ovens' },
       done: 'Then they can stop looking at me and dance.',
     },
   ],

@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def short(ticket):\n    return ticket[«  »] + ticket[«  »]',
         checks: [
           { call: 'short("WOOL7")', want: 'W7' },
           { call: 'short("LINEN3")', want: 'L3' },

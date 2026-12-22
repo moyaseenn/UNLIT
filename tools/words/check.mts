@@ -19,6 +19,7 @@ import { dialsOf, fill, settings } from '../../src/stage/dials.ts'
 import { roadsFrom } from '../../src/stage/roads.ts'
 import type { Test } from '../../src/content/build.ts'
 import { both, hooks } from '../../src/content/judge.ts'
+import { inTheGaps, mistakes } from '../../src/content/mistakes.ts'
 import { broken, runs, sleep } from './live.mts'
 import { allowedAt, houses } from './maps.mts'
 
@@ -124,7 +125,7 @@ function passes(job: Job, code: string): (r: Record<string, Ran>) => { ok: boole
     for (const [i, id] of ids.entries()) {
       const got = r[id]!
       if (got.error) return { ok: false, note: `night ${i + 1}: ${got.error}` }
-      if (!same(got.value, job.checks[i]!.want) && !(typeof got.value === 'number' && Math.abs(got.value - Number(job.checks[i]!.want)) < 1e-6)) {
+      if (!same(got.value, job.checks[i]!.want) && !(typeof got.value === 'number' && typeof job.checks[i]!.want === 'number' && Math.abs(got.value - Number(job.checks[i]!.want)) < 1e-6)) {
         return { ok: false, note: `night ${i + 1}: gave ${got.text}, wanted ${JSON.stringify(job.checks[i]!.want)}` }
       }
     }
@@ -248,7 +249,8 @@ function step(s: Step, place: string): void {
           if (!v.ok) no(`answer ${i + 1} fails, ${v.note}`)
         })
       })
-      for (const w of job.wrong ?? []) {
+      for (const [gaps, slip] of job.fills ?? []) if (gaps.length !== inTheGaps(job)?.length) no(`"${slip}" fills ${gaps.length} gaps, and the frame has ${inTheGaps(job)?.length ?? 0}`)
+      for (const w of mistakes(job)) {
         text(w.slip, 'slip', 14)
         const run = passes(job, w.code)
         if (!job.any) then(r => {
@@ -419,7 +421,14 @@ function newer(p: Place): void {
     text(says, 'another.says', 16)
     if (line < 1 || line > code.split('\n').length) no('another: there is no such line')
     const job = jobOf(p.beacon)
-    if (job && runsHere(job.mode, p.id)) {
+    const test = job && (p.beacon.ride ? (job.test ? both(hooks(job.checks, p.beacon.ride), job.test) : hooks(job.checks, p.beacon.ride)) : job.test)
+    if (test) {
+      const at = where
+      slow.push(async () => {
+        const r = await broken(test, code)
+        if (r) bad.push(`${at}: another: the beacon's test doesn't like N.'s own way: ${r.says}`)
+      })
+    } else if (job && runsHere(job.mode, p.id)) {
       const run = passes(job, code)
       then(r => {
         const v = run(r)
@@ -455,7 +464,7 @@ function building(p: Place, file: string): void {
     })
   }
   const twin = owners.get(p.owner.name)
-  if (twin && !/^git-/.test(p.id)) no(`the owner is called ${p.owner.name}, and so is the one in ${twin}`)
+  if (twin && !/^git-/.test(p.id) && !/^git-/.test(twin)) no(`the owner is called ${p.owner.name}, and so is the one in ${twin}`)
   owners.set(p.owner.name, file)
   if (p.features.length < 2 || p.features.length > 3) no('two or three features, please')
   const kinds = p.floors.map(f => f.opener.kind)

@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
+        frame: 'def find_seat(row, name):\n    if «           »:\n        return row.«           »\n    return «  »',
         starter: 'def find_seat(row, name):\n    pass',
         checks: [
           { call: 'find_seat(["Ana", "Bo", "Idris"], "Idris")', want: 2 },

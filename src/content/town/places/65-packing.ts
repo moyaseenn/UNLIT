@@ -14,7 +14,26 @@ export const place: Place = {
   lit: 'There was one broken one. There. I said it.',
   floors: [
     {
-      task: '65-packing/0',
+      task: {
+        mode: 'stdout',
+        frame: 'print(total «  » size, total «  » size)',
+        checks: [
+          { setup: 'total = 19\nsize = 5', want: '3 4' },
+          { setup: 'total = 8\nsize = 4', want: '2 0' },
+          { setup: 'total = 2\nsize = 5', want: '0 2' },
+          { setup: 'total = 6\nsize = 1', want: '6 0' },
+          { setup: 'total = 0\nsize = 3', want: '0 0' },
+        ],
+        answers: [
+          'print(total // size, total % size)',
+          'full = total // size\nprint(full, total - full * size)',
+        ],
+        wrong: [
+          { code: 'print(total / size, total % size)', slip: 'shares with one slash, so there are pieces of boxes' },
+          { code: 'print(total % size, total // size)', slip: 'has the two of them the wrong way round' },
+          { code: 'print(total // size, total // size)', slip: 'shows the full boxes twice, and the loose eggs roll away' },
+        ],
+      },
       ask: 'Fill the boxes. What is left goes in my basket.',
       job: '`total` eggs go into boxes of `size`. On one line, show how many boxes get full, then how many eggs are left over.',
       given: { total: 'eggs tonight', size: 'eggs in one box' },

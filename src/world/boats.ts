@@ -8,6 +8,7 @@
  * A boat's own metres: x towards the bow, y up from the water, z to its right side.
  */
 import { Group, Mesh, type BufferAttribute, Frustum, Matrix4, Sphere } from 'three'
+import { noise } from '../audio/noise'
 import { Afloat, type Tie } from '../physics/boat'
 import { sea, type Floating } from '../physics/sea'
 import { gust } from '../physics/wind'
@@ -116,7 +117,7 @@ class Rope {
   }
 }
 
-interface Swimmer { o: Boat | Buoy; body: Afloat; rests: boolean; group: Group; float: Floating; rope?: Rope; lamps: { from: V3; to: V3; lamp?: Lamp }[]; lot: number }
+interface Swimmer { o: Boat | Buoy; body: Afloat; rests: boolean; /** what one heard of it last: seconds since its rope creaked, how hard that pulled a picture ago, how far it leaned, which way it rolls and where it turned round */ ear: { still: number; pull: number; roll: number; way: number; turned: number }; group: Group; float: Floating; rope?: Rope; lamps: { from: V3; to: V3; lamp?: Lamp }[]; lot: number }
 
 export class Boats {
   readonly group = new Group()
@@ -147,7 +148,7 @@ export class Boats {
       for (const [s, mat, order] of [[sink, w.solid, 0], [paint, w.paint?.solid, 0], [marks, w.paint?.marks, 3]] as const) { const g = s?.count && mat ? wedges(s, 1, !order)[0] : undefined; if (!g || !mat) continue; const m = new Mesh(g, mat); m.renderOrder = order; group.add(m) }
       this.group.add(group)
       const float: Floating = { x: at.x, z: at.z, yaw, long: o.kind === 'boat' ? long * 0.46 : o.r * 0.95, wide: wide * (o.kind === 'boat' ? 0.40 : 0.475), high: o.kind === 'boat' ? o.high : o.r + 0.05, stir: 0, color: o.color, open: o.kind === 'boat' }; sea.floats.add(float)
-      const q: Swimmer = { o, rests: false, body: new Afloat(at.x, at.z, yaw, Math.max(1, long), Math.max(0.6, wide), o.kind === 'boat' ? o.beat : 1.15, ties), group, float, rope, lamps: notes.lamps.map(l => ({ from: [...l.p] as V3, to: l.p, lamp: l })), lot: strip.lotAt(o.s).i }; this.all.push(q)
+      const q: Swimmer = { o, rests: false, ear: { still: 9, pull: 0, roll: 0, way: 0, turned: 0 }, body: new Afloat(at.x, at.z, yaw, Math.max(1, long), Math.max(0.6, wide), o.kind === 'boat' ? o.beat : 1.15, ties), group, float, rope, lamps: notes.lamps.map(l => ({ from: [...l.p] as V3, to: l.p, lamp: l })), lot: strip.lotAt(o.s).i }; this.all.push(q)
       for (const l of notes.halos) this.halos.push({ from: [...l.p] as V3, to: l.p, of: q })
       if (notes.halos.length) { this.halo = haloMesh(notes.halos, w.ink.halo); this.halo.renderOrder = 5; this.group.add(this.halo) }
     }
@@ -163,7 +164,7 @@ export class Boats {
     for (const q of this.all) {
       if (!all && !this.sees(q)) { q.rests = true; continue }
       if (q.rests) { q.body.settle(); q.rests = false }
-      const b = q.body, f = strip.frame(q.o.s), g = gust(q.o.s, sea.time), push = 0.05 * g * g; b.step(dt, f.tx * push, f.tz * push)
+      const b = q.body, f = strip.frame(q.o.s), g = gust(q.o.s, sea.time), push = 0.05 * g * g; b.step(dt, f.tx * push, f.tz * push); if (!all && q.o.kind === 'boat') this.heard(q, q.o, dt)
       q.group.position.set(b.x, b.y, b.z); q.group.rotation.set(0, b.yaw, 0); q.group.rotateZ(b.pitch); q.group.rotateX(b.roll); q.group.updateMatrixWorld(true)
       q.float.x = b.x; q.float.z = b.z; q.float.yaw = b.yaw; q.float.stir = 0.12 + 0.88 * b.stir
       const e = q.group.matrixWorld.elements, world = (v: V3, out: V3): V3 => { for (let i = 0; i < 3; i++) out[i] = e[i]! * v[0] + e[4 + i]! * v[1] + e[8 + i]! * v[2] + e[12 + i]!; return out }
@@ -172,6 +173,13 @@ export class Boats {
       for (const h of this.halos) if (h.of === q) world(h.from, h.to)
     }
     if (this.halo) { const c = this.halo.geometry.getAttribute('aC') as BufferAttribute; this.halos.forEach((h, i) => { for (let q = 0; q < 4; q++) c.setXYZW(i * 4 + q, h.to[0], h.to[1], h.to[2], LIT) }); c.needsUpdate = true }
+  }
+  /** Its rope creaks when it gets tight, and the water slaps under it where it stops rolling over and comes back. */
+  private heard(q: Swimmer, o: Boat, dt: number): void {
+    const e = q.ear, b = q.body, at: V3 = [b.x, b.y + 0.3, b.z], pull = b.pull[0]!, tug = dt > 0 ? (pull - e.pull) / dt : 0, way = Math.sign(b.roll - e.roll); e.still += dt
+    if (pull > 0.12 && e.pull <= 0.12 && tug > 0.8 && e.still > 5) { e.still = 0; noise('creak', { at, size: o.long / 12, force: Math.min(1, 0.2 + tug / 10) }) }
+    if (way && way !== e.way) { const wide = Math.abs(b.roll - e.turned); if (e.way && wide > 0.06) noise('slap', { at, force: Math.min(0.6, wide * 4), gain: 0.6 }); e.way = way; e.turned = b.roll }
+    e.pull = pull; e.roll = b.roll
   }
   gone(): void { this.group.removeFromParent(); for (const q of this.all) sea.floats.delete(q.float); for (const f of this.posts) sea.floats.delete(f); this.group.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }) }
 }

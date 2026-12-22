@@ -49,6 +49,7 @@ export const place: Place = {
         ],
       },
       deep: 'Do night 1 by hand and write down the total after each crate. Then look at mine. Where the two first differ, that is the place. Night 1 and night 2 fail for different reasons, so mend one and run again. Wrong in a new way is good news. It means the first fault is gone.',
+      picture: { as: 'row', of: ['crates', '*'] },
       done: 'It took all eight. Have soup. Ignacia sends too much.',
     },
     {
@@ -93,12 +94,14 @@ export const place: Place = {
         ],
       },
       deep: 'The right floors in the wrong order look almost right, and that is worse than plain wrong. So check three things, one at a time. Are these the floors that were asked for? Is any of them there twice? Are they in order? A set has no order you can count on, even on nights when it happens to look sorted.',
+      picture: { as: 'row', of: ['calls', '*'], flat: true },
+      openPicture: { as: 'row', of: ['calls', 'once'], flat: true },
       done: 'Like stairs, except that I get to sit.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def trip(calls, here):\n    return below(two(sorted(calls)), here)\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]',
+        starter: 'def trip(calls, here):\n    return below(two(sorted(calls)), here)\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]',
         checks: [
           { call: 'trip([2, 8, 5, 6], 3)', want: [5, 6] },
           { call: 'trip([1, 2, 7], 3)', want: [7] },
@@ -108,13 +111,13 @@ export const place: Place = {
           { call: 'trip([], 1)', want: [] },
         ],
         answers: [
-          'def trip(calls, here):\n    return two(below(sorted(calls), here))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]',
-          'def trip(calls, here):\n    near = below(calls, here)\n    near.sort()\n    return two(near)\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]',
+          'def trip(calls, here):\n    return two(below(sorted(calls), here))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]',
+          'def trip(calls, here):\n    near = below(calls, here)\n    near.sort()\n    return two(near)\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]',
         ],
         wrong: [
-          { code: 'def trip(calls, here):\n    return two(below(calls, here))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]', slip: 'drops the sorting, so it takes the first two pressed, not the nearest' },
-          { code: 'def trip(calls, here):\n    return sorted(two(below(calls, here)))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]', slip: 'sorts after cutting, when the nearest floor may already be gone' },
-          { code: 'def trip(calls, here):\n    return below(two(sorted(calls)), here)\n\ndef two(floors):\n    return floors[:3]\n\ndef below(floors, here):\n    return [floor for floor in floors if floor > here]', slip: 'cuts a bigger piece until night 1 fits, and leaves the order wrong' },
+          { code: 'def trip(calls, here):\n    return two(below(calls, here))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]', slip: 'drops the sorting, so it takes the first two pressed, not the nearest' },
+          { code: 'def trip(calls, here):\n    return sorted(two(below(calls, here)))\n\ndef two(floors):\n    return floors[:2]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]', slip: 'sorts after cutting, when the nearest floor may already be gone' },
+          { code: 'def trip(calls, here):\n    return below(two(sorted(calls)), here)\n\ndef two(floors):\n    return floors[:3]\n\ndef below(floors, here):\n    return [n for n in floors if n > here]', slip: 'cuts a bigger piece until night 1 fits, and leaves the order wrong' },
         ],
       },
       ask: 'Two stops, then a rest. Some nights it only rests.',
@@ -136,13 +139,14 @@ export const place: Place = {
         ],
       },
       deep: 'Choose, sort, cut. Three right steps still make a wrong answer when one of them comes too early. Cut first, and the floors you wanted may be gone already. Brackets run from the inside out, so the innermost step comes first. If that is hard to follow, give each step a line and a lantern of its own.',
+      picture: { as: 'row', of: ['calls', '*'], flat: true },
       done: 'Oh. Something moved. Was that you, or was that us?',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def below(calls, here):\n    return sorted([floor for floor in calls if floor > here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor < here])\n\ndef plan(calls, here):\n    return above(calls, here) + below(calls, here)',
+      starter: 'def below(calls, here):\n    return sorted([n for n in calls if n > here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n < here])\n\ndef plan(calls, here):\n    return above(calls, here) + below(calls, here)',
       checks: [
         { call: 'plan([2, 6, 1, 4], 3)', want: [4, 6, 2, 1] },
         { call: 'plan([4, 7, 2, 3], 4)', want: [4, 7, 3, 2] },
@@ -152,18 +156,19 @@ export const place: Place = {
         { call: 'plan([], 3)', want: [] },
       ],
       answers: [
-        'def below(calls, here):\n    return sorted([floor for floor in calls if floor >= here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor < here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)',
-        'def below(calls, here):\n    return sorted([floor for floor in calls if floor > here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor < here])\n\ndef plan(calls, here):\n    route = below(calls, here) + above(calls, here)[::-1]\n    if here in calls:\n        route.insert(0, here)\n    return route',
+        'def below(calls, here):\n    return sorted([n for n in calls if n >= here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n < here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)',
+        'def below(calls, here):\n    return sorted([n for n in calls if n > here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n < here])\n\ndef plan(calls, here):\n    route = below(calls, here) + above(calls, here)[::-1]\n    if here in calls:\n        route.insert(0, here)\n    return route',
       ],
       wrong: [
-        { code: 'def below(calls, here):\n    return sorted([floor for floor in calls if floor >= here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor < here])\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'rides all the way to the top before it stops on the way up' },
-        { code: 'def below(calls, here):\n    return sorted([floor for floor in calls if floor > here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor < here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'leaves without the person who is standing right there' },
-        { code: 'def below(calls, here):\n    return sorted([floor for floor in calls if floor >= here])\n\ndef above(calls, here):\n    return sorted([floor for floor in calls if floor <= here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'stops at the same floor twice, going down and coming back' },
+        { code: 'def below(calls, here):\n    return sorted([n for n in calls if n >= here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n < here])\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'rides all the way to the top before it stops on the way up' },
+        { code: 'def below(calls, here):\n    return sorted([n for n in calls if n > here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n < here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'leaves without the person who is standing right there' },
+        { code: 'def below(calls, here):\n    return sorted([n for n in calls if n >= here])\n\ndef above(calls, here):\n    return sorted([n for n in calls if n <= here], reverse=True)\n\ndef plan(calls, here):\n    return below(calls, here) + above(calls, here)', slip: 'stops at the same floor twice, going down and coming back' },
       ],
     },
     ask: 'One whole trip. I pressed the button for floor four. Finally.',
     job: '`plan(calls, here)` should return every stop. First `here`, if it was called. Then the deeper floors, nearest first. Then the higher ones, nearest first. Three things are wrong.',
     given: { calls: 'floors called, each only once', here: 'the floor the lift is at' },
+    picture: { as: 'row', of: ['calls', '*'], flat: true },
     done: 'Doors. Those are doors. Nobody say anything for a second.',
   },
   returns: [
@@ -193,6 +198,7 @@ export const place: Place = {
       ask: 'The last page lands on top. Every single night.',
       job: '`pages(first, last)` should return the pages to print, from `last` down to `first`, including both. Then the pile comes out the right way round. Two things are wrong.',
       given: { first: 'the lowest page number', last: 'the highest page number' },
+      picture: { as: 'pile', of: '*' },
       done: 'Page one on top. I feel oddly important.',
     },
     {
@@ -219,6 +225,7 @@ export const place: Place = {
       ask: 'I turned every arrow round. Now they all point left.',
       job: '`turned(signs)` should return the signs with `RIGHT` for every `LEFT`, and `LEFT` for every `RIGHT`. Any other sign stays as it is. Mend it.',
       given: { signs: 'the words on the signs, in order' },
+      picture: { as: 'row', of: ['signs', '*'], flat: true },
       done: 'Left. No, right. No. Now you have me doing it.',
     },
     {
@@ -246,6 +253,7 @@ export const place: Place = {
       ask: 'It ran over. The machine thinks that water is still in there.',
       job: '`bath(size, turns)` should return the water left at the end. A number below 0 lets water out. What runs over is gone at once, and an empty tub cannot get emptier. Two things are wrong.',
       given: { size: 'what the tub can hold', turns: 'water in or out, one after another' },
+      picture: { as: 'row', of: 'turns' },
       done: 'Then the missing three are in my shoes.',
     },
   ],

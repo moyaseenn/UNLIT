@@ -16,6 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
+        frame: 'print(f"{«    »} ({«     »} coins)")\nprint(f"2 for {«         »}, 3 for {«         »}.")',
         checks: [
           { setup: 'cake = "Fig cake"\nprice = 3', want: 'Fig cake (3 coins)\n2 for 6, 3 for 9.' },
           { setup: 'cake = "Eel pie"\nprice = 5', want: 'Eel pie (5 coins)\n2 for 10, 3 for 15.' },

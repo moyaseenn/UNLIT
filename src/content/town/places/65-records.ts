@@ -14,7 +14,26 @@ export const place: Place = {
   lit: '"Wish you were here." They always mean it, you know.',
   floors: [
     {
-      task: '65-records/0',
+      task: {
+        mode: 'function',
+        starter: 'def names(text):\n    pass',
+        frame: 'def names(text):\n    out = []\n    for line in text.«            »:\n        name = line.«       »\n        if «    »:\n            out.append(name)\n    return out',
+        checks: [
+          { call: 'names(" Bay  \\n\\n  Hill Top \\n")', want: ['Bay', 'Hill Top'] },
+          { call: 'names("")', want: [] },
+          { call: 'names("  \\n\\t \\n")', want: [] },
+          { call: 'names("B\\r\\nA\\r\\nB")', want: ['B', 'A', 'B'] },
+          { call: 'names("  East  Dock  ")', want: ['East  Dock'] },
+        ],
+        answers: [
+          'def names(text):\n    out = []\n    for line in text.splitlines():\n        name = line.strip()\n        if name:\n            out.append(name)\n    return out',
+          'def names(text):\n    out = []\n    for line in text.splitlines():\n        if line.strip() != "":\n            out.append(line.strip())\n    return out',
+        ],
+        wrong: [
+          { code: 'def names(text):\n    out = []\n    for line in text.splitlines():\n        name = line.strip()\n        if line:\n            out.append(name)\n    return out', slip: 'asks about the line before it was cleaned, so spaces count as a name' },
+          { code: 'def names(text):\n    out = []\n    for line in text.split():\n        name = line.strip()\n        if name:\n            out.append(name)\n    return out', slip: 'cuts at every space, so Hill Top becomes two people' },
+        ],
+      },
       ask: 'Somebody wrote down the tram stops in the rain.',
       job: 'Finish `names(text)`. It returns a list of the lines in `text`, in order, with no spaces at either end. Leave out lines that are empty or only spaces. Keep the spaces inside a name.',
       given: { text: 'one long text with line breaks' },

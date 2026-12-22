@@ -9,12 +9,14 @@
  *
  * --quick  one house on each island, from the door to the beacon, for after every new piece
  * --calm   nobody hurries the talking, so it takes as long as a person who reads everything
+ * --slip   first makes a mistake that the house knows by heart, on every floor, and asks Glim why until there's nothing left
+ *          to ask. What Glim says is written into <out folder>/said.md
  * --with   something that looks over the player's shoulder in the page. What it leaves in window.heard goes to <house>-heard.json
  * The answers come out of the lessons themselves. A packed file has no lessons to read from outside, so
  * it takes the answers.json that a run on the server left in its folder.
  * It ends with 0 when every house that has a lesson played to its beacon, else with 1.
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 
 const argv = process.argv.slice(2)
@@ -46,7 +48,7 @@ const inPage = calm => {
     setInterval(() => {
       const g = window.game, ink = g?.world?.ink; if (!window.tick || !ink?.render || !g.world.island) return
       if (!drawn) { drawn = true; const draw = ink.render.bind(ink); ink.render = (...a) => (n % 6 ? undefined : draw(...a)) }
-      const open = g.busy && !g.stage.el.classList.contains('away')
+      const open = g.busy && !g.stage.el.classList.contains('away') && !g.world.moving
       if (++n % 30 && open) return
       window.tick(0.04); if (!open) window.tick(0.04)
     }, 33)
@@ -124,7 +126,7 @@ const inPage = calm => {
       code: st.editor.code, holes: st.editor.filled.length, fixed: st.editor.view.state.readOnly, focus: st.editor.view.hasFocus,
       glim: st.glim.up ? st.glim.el.textContent : '', owner: st.owner.up ? st.owner.el.textContent : '',
       machine: st.el.querySelector('.machine')?.hidden ? '' : st.el.querySelector('.machine')?.textContent ?? '',
-      covered: !cover || st.el.classList.contains('away') ? [] : covered(st),
+      covered: !cover || st.el.classList.contains('away') || g.world.easel?.up > 0.02 ? [] : covered(st), // (a sign that is hauled up takes its code along)
     }
   }
 }
@@ -135,6 +137,7 @@ const answersOf = async ids => {
   const { places } = await import('/src/content/town/all.ts')
   const { specOf } = await import('/src/stage/spec.ts')
   const { dialsOf, fill, settings } = await import('/src/stage/dials.ts')
+  const { inTheGaps } = await import('/src/content/mistakes.ts')
   const { engineFor } = await import('/src/game/door.ts'), { loose } = await import('/src/stage/tongue.ts'), { toMoments } = await import('/src/stage/script.ts'), { onWall } = await import('/src/stage/album.ts')
   const quote = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const literal = v => v === null ? 'None' : v === true ? 'True' : v === false ? 'False' : typeof v === 'string' ? JSON.stringify(v) : Array.isArray(v) ? `[${v.map(literal).join(', ')}]` : typeof v === 'object' ? `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${literal(x)}`).join(', ')}}` : String(v)
@@ -160,6 +163,9 @@ const answersOf = async ids => {
       try {
         const spec = await specOf(place, step), o = spec.opener, n = spec.task.checks.length
         const one = { kind: o?.kind ?? 'none', answers: spec.answers, starter: spec.starter, any: spec.any, mode: spec.task.mode, nights: n, holes: spec.holes?.length ?? 0, fills: fills(spec) }
+        // one of the mistakes people make here: in the gaps when there are any, else a whole program
+        const job = place[step === 'beacon' ? 'beacon' : 'floors'], own = step === 'beacon' ? job.task : job[Number(step.slice(5))].task
+        if (typeof own !== 'string') one.slip = one.holes ? (own.fills?.[0] ? { gaps: inTheGaps(own) ? own.fills[0][0].map((f, i) => f || one.fills?.[i] || '') : [], says: own.fills[0][1] } : null) : own.wrong[0] ? { code: own.wrong[0].code, says: own.wrong[0].slip } : null
         if (spec.any && one.holes) one.fills = Array.from({ length: one.holes }, () => 'HELLO')
         if (o?.kind === 'leap') one.right = o.planks[o.right]
         if (o?.kind === 'argue') one.right = o.proofs[0]
@@ -213,6 +219,8 @@ async function playHouse(browser, id) {
     for (;;) { const s = await look(); if (test(s)) return s; over(); if (Date.now() - t > ms) throw new Trouble(`${what} (after ${Math.round(ms / 1000)} s)`); await wait(90) }
   }
   const press = (key, times = 1) => (async () => { for (let i = 0; i < times; i++) await page.keyboard.press(key) })()
+  /** Writes into the gaps, from the first to the last. */
+  const gaps = async texts => { for (const [k, text] of texts.entries()) { if (k) await press('Tab'); await page.keyboard.type(text, { delay: 8 }) } }
   const seen = new Set()
   const cover = async when => { for (const c of (await look(true)).covered) { const key = `${climb} ${c.replace(/\d+ dots/, '')}`; if (seen.has(key)) continue; seen.add(key); await wrong(`code covered ${when}`, c) } }
 
@@ -244,7 +252,7 @@ async function playHouse(browser, id) {
       await until(q => q.open, 9000, 'the program never came up')
 
       // ---- the small game, the writing, the light
-      let round = 0, ran = 0, wrote = false, still = Date.now(), last = '', quiet = Date.now(), typedAt = 0
+      let round = 0, ran = 0, wrote = false, slipped = false, still = Date.now(), last = '', quiet = Date.now(), typedAt = 0
       const before = s.level
       for (;;) {
         s = await look(); over()
@@ -292,9 +300,28 @@ async function playHouse(browser, id) {
             if (++ran >= step.answers.length || ran > 3) throw new Trouble('no right answer was accepted')
           }
           await cover('before writing')
+          if (has('slip') && step.slip && !slipped) {
+            slipped = true
+            if (step.holes) await gaps(step.slip.gaps); else await typeCode(page, step.slip.code)
+            await wait(150); s = await look(); const typed = s.code
+            await press('Meta+Enter')
+            await until(q => !q.prompts.some(p => p.includes('Light it')), 2500, 'running it did nothing')
+            for (const t = Date.now(); !(await look()).prompts.some(p => p.includes('Light it')); ) { if (Date.now() - t > 40000) throw new Trouble('a wrong program ran and never came back'); await press('Shift'); await wait(200) }
+            await wait(500); s = await look()
+            if (s.level > before) throw new Trouble(`a mistake was taken for right: ${JSON.stringify(typed)}`)
+            const ladder = [s.glim]
+            await cover('after a mistake'); await picture('slip-1')
+            for (let k = 2; k < 6; k++) {
+              const key = (await look()).prompts.find(p => /Why|What helps|What was|words/.test(p)); if (!key) break
+              await page.evaluate(l => [...document.querySelectorAll('.keys button')].find(b => b.textContent === l)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })), key); await wait(700)
+              ladder.push(`${key.replace(/^W(?=[A-Z])/, '')} ${(await look()).glim}`); await cover('while Glim explains a mistake'); await picture(`slip-${k}`)
+            }
+            appendFileSync(`${out}/said.md`, `\n**${id}, ${LIGHT[climb]}**, the house knows it as "${step.slip.says}"\n\n\`\`\`\n${typed}\n\`\`\`\n${ladder.map(l => `- ${l}`).join('\n')}\n`)
+            if (step.holes > 1) { await press('Tab'); await press('Shift+Tab', step.holes); await wait(100) } else if (step.holes) { await press('End'); await press('Backspace', 60) }
+          }
           if (step.holes) {
             if (!step.fills) throw new Trouble(`none of the answers fits the gaps: ${JSON.stringify(step.starter)} / ${JSON.stringify(step.answers[0])}`)
-            for (const [k, text] of step.fills.entries()) { if (k) await press('Tab'); await press('Meta+ArrowLeft', 0); await page.keyboard.type(text, { delay: 8 }) }
+            await gaps(step.fills)
           } else await typeCode(page, step.answers[ran] ?? step.answers[0])
           await wait(120); s = await look()
           await cover('after writing')

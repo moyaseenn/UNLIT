@@ -9,14 +9,14 @@ export const place: Place = {
   gift: 'rope',
   owner: { name: 'Tam', look: { build: 'small', head: 'short', extra: 'bag' }, habit: 'walks backwards to remember what they did' },
   idea: 'Take back the newest thing first',
-  pays: { code: 'trail = ["gold", "rose", "blue"]\nif in_air:\n    trail.pop()', says: 'Jump and the last colour comes off. Land and it is back.' },
+  pays: { code: 'trail = ["gold", "rose", "blue"]\nif in_air:\n    trail.pop()', says: 'Jump and the last color comes off. Land and it is back.' },
   arrive: 'Excuse my back. I walk this way to remember things.',
   lit: 'Two tugs. That means, pull me up. Hello, Lio.',
   floors: [
     {
       task: {
         mode: 'function',
-        starter: 'def back(rooms, place):\n    found = []\n    pass',
+        frame: 'def back(rooms, place):\n    found = []\n    while «     »:\n        room = «           »\n        found.append(room)\n        if «             »:\n            break\n    return found',
         checks: [
           { call: 'back(["door", "stairs", "kitchen", "loft"], "kitchen")', want: ['loft', 'kitchen'] },
           { call: 'back(["door", "stairs", "yard"], "attic")', want: ['yard', 'stairs', 'door'] },
@@ -34,6 +34,15 @@ export const place: Place = {
           { code: 'def back(rooms, place):\n    found = []\n    while rooms[-1] != place:\n        found.append(rooms.pop())\n    found.append(place)\n    return found', slip: 'keeps walking back after the rooms have run out' },
           { code: 'def back(rooms, place):\n    found = []\n    while rooms:\n        room = rooms.pop()\n        if room == place:\n            break\n        found.append(room)\n    return found', slip: 'stops outside the last room and never goes in' },
           { code: 'def back(rooms, place):\n    found = []\n    while rooms:\n        found.append(rooms.pop())\n    return found', slip: 'walks past the place, all the way back to the start' },
+        ],
+        fills: [
+          [['found', '', ''], 'waits until something is found, so it never sets off'],
+          [['place', '', ''], 'looks at `place`, not at `rooms`, and goes on when none are left'],
+          [['', 'rooms[-1]', ''], 'looks at the last room and never takes it off'],
+          [['', '', 'room != place'], 'stops at the first room that is not the right one'],
+          [['', '', 'place in rooms'], 'asks if the place is still to come, and stops too early'],
+          [['', '', 'rooms == place'], 'compares the whole list with one room, and that never fits'],
+          [['', '', 'found == place'], 'compares everything it found with one room, and that never fits'],
         ],
       },
       ask: 'My scissors are in the kitchen. How did I get here?',
@@ -57,12 +66,14 @@ export const place: Place = {
         ],
       },
       deep: 'A pile has one open end. `append` puts a thing on it. `pop()` takes the newest one off and hands it over. So things come back in the opposite order. People call that a stack. If nothing is left, `pop()` stops the whole program, so look first. `while rooms:` means as long as there is something in there.',
+      picture: { as: 'pile', of: ['rooms', 'found'] },
+      openPicture: { as: 'pile', of: 'pile' },
       done: 'The kitchen. In the bread, in fact. Do not ask.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def tied(log):\n    pass',
+        starter: 'def tied(log):\n    ',
         checks: [
           { call: 'tied(["reef", "bowline", "UNDO", "anchor"])', want: ['reef', 'anchor'] },
           { call: 'tied(["UNDO", "reef", "loop"])', want: ['reef', 'loop'] },
@@ -83,7 +94,7 @@ export const place: Place = {
       },
       ask: 'I tied and untied all evening. What is still on?',
       job: 'Write `tied(log)`. In `log`, a knot\'s name means it was tied. `UNDO` means the newest knot came off, if there was one. Return the knots still on the rope, oldest first.',
-      given: { log: 'knots and `UNDO`, as it happened' },
+      given: { log: 'knots and UNDO, as it happened' },
       opener: {
         kind: 'leap',
         code: 'cups = ["red", "blue"]\ncups.pop()\ncups.append("gold")\ncups.pop()\ncups.append("tan")\nprint(cups)',
@@ -101,12 +112,14 @@ export const place: Place = {
         ],
       },
       deep: 'You never look at the whole log. You keep one list that is always the rope as it is now, and each word changes it a little. After a few undos the newest knot is one that was tied long ago, and the list knows which. Everything that can be undone is kept like this.',
+      picture: { as: 'pile', of: '*' },
+      openPicture: { as: 'pile', of: 'cups' },
       done: 'Reef and anchor. So the bowline is in my pocket.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'def holds(rope):\n    partner = {")": "(", "]": "["}\n    pass',
+        starter: 'def holds(rope):\n    partner = {")": "(", "]": "["}\n    ',
         checks: [
           { call: 'holds("([])()")', want: true },
           { call: 'holds("([)]")', want: false },
@@ -144,13 +157,15 @@ export const place: Place = {
         ],
       },
       deep: 'Each opening mark goes on the pile. A closing mark needs its partner on top, so take the top one off and compare. If the pile is empty, there was nothing to close. If something is left at the end, a loop never closed. Counting is not enough. `([)]` has a partner for every mark and still jams.',
+      picture: { as: 'pile', of: '*' },
+      openPicture: { as: 'pile', of: 'loops' },
       done: 'I hung from it upside down. She can go.',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'def laid(steps):\n    pass',
+      starter: 'def laid(steps):\n    ',
       checks: [
         { call: 'laid(["N", "E", "W", "N"])', want: ['N', 'N'] },
         { call: 'laid(["N", "E", "S", "W"])', want: ['N', 'E', 'S', 'W'] },
@@ -172,6 +187,7 @@ export const place: Place = {
     ask: 'My sister is on the other end. Which way did she go?',
     job: 'Write `laid(steps)`. Each step lays rope. When it is opposite to the newest piece still there, it picks that up instead. `N` and `S` are opposites, `E` and `W` too. Return the rope, oldest first.',
     given: { steps: 'every step she took, in order' },
+    picture: { as: 'pile', of: '*' },
     done: 'North, and north again. Hold my bag, I am pulling.',
   },
   returns: [
@@ -179,7 +195,7 @@ export const place: Place = {
       who: 'A market porter',
       task: {
         mode: 'function',
-        starter: 'def crush(weights):\n    pass',
+        starter: 'def crush(weights):\n    ',
         checks: [
           { call: 'crush([5, 2, 3, 1])', want: [5, 3, 1] },
           { call: 'crush([4, 1, 1, 9, 9])', want: [9, 9] },
@@ -198,13 +214,14 @@ export const place: Place = {
       ask: 'Heavy on light. You could hear it three streets away.',
       job: 'Write `crush(weights)`. Crates land on one pile, one by one. As long as the top crate is lighter than the new one, that top crate breaks and is gone. Return the pile, bottom first.',
       given: { weights: 'the crates, first to land comes first' },
+      picture: { as: 'pile', of: '*' },
       done: 'So the eggs go on last. Somebody write that down.',
     },
     {
       who: 'A patient aunt',
       task: {
         mode: 'function',
-        starter: 'def rings(pegs, moves):\n    pass',
+        starter: 'def rings(pegs, moves):\n    ',
         checks: [
           { call: 'rings([[3, 2, 1], [], []], [[0, 2], [0, 1]])', want: [[3], [2], [1]] },
           { call: 'rings([[3], [1], []], [[0, 1], [1, 0], [2, 1]])', want: [[3, 1], [], []] },
@@ -225,14 +242,15 @@ export const place: Place = {
       },
       ask: 'My nephew says he won. I wrote down every move.',
       job: 'Write `rings(pegs, moves)`. Each pair in `moves` takes the top ring from one peg to another. Skip it if the first peg is empty, or the second has a smaller ring on top. Return `pegs`.',
-      given: { pegs: 'ring sizes on each peg, bottom first', moves: 'pairs like `[0, 2]`, peg 0 to 2' },
+      given: { pegs: 'ring sizes on each peg, bottom first', moves: 'pairs, from which peg to which' },
+      picture: { as: 'pile', of: 'pegs' },
       done: 'One ring on every peg. That is not winning, Emil.',
     },
     {
       who: 'A retired shopkeeper',
       task: {
         mode: 'function',
-        starter: 'def calc(cards):\n    pass',
+        starter: 'def calc(cards):\n    ',
         checks: [
           { call: 'calc([7, 3, "+", 4, "-"])', want: 6 },
           { call: 'calc([9, 5, 2, "-"])', want: 3 },
@@ -252,7 +270,8 @@ export const place: Place = {
       },
       ask: 'My adding machine has no equals key. It never needed one.',
       job: 'Write `calc(cards)`. Numbers go on a pile. `"+"` takes the top two off and puts their sum back. `"-"` does the same, with the lower one minus the top. Return the number left on top.',
-      given: { cards: 'numbers, `"+"` and `"-"`, in order' },
+      given: { cards: 'numbers, "+" and "-", in order' },
+      picture: { as: 'pile', of: '*' },
       done: 'My wife said six as well, and she was faster.',
     },
   ],

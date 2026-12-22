@@ -13,7 +13,8 @@ import { Annotation, Compartment, EditorSelection, EditorState, Prec, StateEffec
 import { Decoration, type DecorationSet, drawSelection, EditorView, keymap, tooltips, WidgetType } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import type { Lang } from '../engine/types'
-import { glow, setLight } from './glow'
+import { chalk, setLight } from './chalk'
+import { FACE, LETTER } from './plan'
 import { typed } from './typed'
 
 export interface Span {
@@ -113,24 +114,32 @@ const onlyHoles = EditorState.transactionFilter.of(tr => {
   }
   return tr
 })
-/** An empty gap still takes up room, so everybody can see that something is missing here. */
-class Gap extends WidgetType {
-  constructor(readonly wide: number) {
+/** how much room is before and behind a word on its strip, in letters */
+export const SIDE = 0.75
+/** Room on a strip where a word is missing: a little before the word, and behind it as much as the strip is still empty. So it never shrinks, and it only grows when the word is longer. */
+class Room extends WidgetType {
+  constructor(readonly wide: number, readonly end: boolean) {
     super()
   }
-  override eq(other: Gap): boolean {
-    return other.wide === this.wide
+  override eq(other: Room): boolean {
+    return other.wide === this.wide && other.end === this.end
   }
   toDOM(): HTMLElement {
     const el = document.createElement('span')
-    el.className = 'c-hole c-gap'
+    el.className = 'c-room'
     el.style.width = `${this.wide}ch`
+    el.dataset.room = String(this.wide)
+    if (this.end) el.dataset.end = 'yes'
     return el
   }
 }
+const room = (h: Open): number => Math.max(0, h.wide - (h.to - h.from))
 const holeMarks = EditorView.decorations.compute([holesField, 'doc'], state =>
   Decoration.set(
-    (state.field(holesField) ?? []).map(h => (h.to > h.from ? Decoration.mark({ class: 'c-hole' }).range(h.from, h.to) : Decoration.widget({ widget: new Gap(h.wide), side: 1 }).range(h.from))),
+    (state.field(holesField) ?? []).flatMap(h => [
+      Decoration.widget({ widget: new Room(SIDE, false), side: -1 }).range(h.from),
+      Decoration.widget({ widget: new Room(room(h) + SIDE, true), side: 1 }).range(h.to),
+    ]),
     true,
   ),
 )
@@ -164,7 +173,7 @@ export class Editor {
       bracketMatching(),
       syntaxHighlighting(ink),
       marks,
-      glow,
+      chalk,
       holesField,
       onlyHoles,
       holeMarks,
@@ -232,8 +241,34 @@ export class Editor {
       return { from: line.from + s.c0, to: line.from + s.c1, wide: s.wide ?? 3 }
     })
     this.view.dispatch({ effects: setHoles.of(at ?? null) })
+    this.view.dom.parentElement?.classList.toggle('gaps', !!at)
     if (at?.[0]) this.view.dispatch({ selection: EditorSelection.range(at[0].from, at[0].to) })
   }
+
+  /** How many letters its widest line takes, with the room on the strips. */
+  get cols(): number {
+    const { doc } = this.view.state, holes = this.view.state.field(holesField) ?? []
+    let most = 1
+    for (let n = 1; n <= doc.lines; n++) {
+      const l = doc.line(n)
+      most = Math.max(most, holes.filter(h => h.from >= l.from && h.to <= l.to).reduce((all, h) => all + 2 * SIDE + room(h), l.length))
+    }
+    return most
+  }
+
+  /** The gaps in a line: from which to which column, and how many letters of empty strip are before and behind the word. */
+  gaps(line: number): { c0: number; c1: number; before: number; after: number }[] {
+    const l = this.view.state.doc.line(line)
+    return (this.view.state.field(holesField) ?? []).filter(h => h.from >= l.from && h.to <= l.to).map(h => ({ c0: h.from - l.from, c1: h.to - l.from, before: SIDE, after: room(h) + SIDE }))
+  }
+  /** How wide a piece of a line is, in letters, with the room on the strips. */
+  span(line: number, c0: number, c1: number): number {
+    return this.gaps(line).reduce((all, g) => all + (g.c0 >= c0 && g.c0 < c1 ? g.before : 0) + (g.c1 > c0 && g.c1 <= c1 ? g.after : 0), c1 - c0)
+  }
+
+  /** How wide a letter is on the page, in dots, and how many of them fit on the board. */
+  get letter(): number { return parseFloat(getComputedStyle(this.view.contentDOM).fontSize) * LETTER }
+  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + FACE.right * 0.5) / LETTER }
 
   /** Is there a gap with nothing in it? */
   get gap(): boolean {
@@ -275,9 +310,14 @@ export class Editor {
     this.deaf = performance.now() + ms
   }
 
-  focus(atEnd = false): void {
+  /** `write`: where the player goes on writing. That is the line a starter leaves empty, or else behind the last letter. */
+  focus(write = false): void {
     this.view.focus()
-    if (atEnd) this.view.dispatch({ selection: { anchor: this.view.state.doc.length } })
+    if (!write) return
+    const doc = this.view.state.doc
+    let at = doc.length
+    for (let n = doc.lines; n > 0; n--) if (/^ +$/.test(doc.line(n).text)) at = doc.line(n).to
+    this.view.dispatch({ selection: { anchor: at } })
   }
 
   /** Underline parts of the text: where a moth sits, which line is running. */

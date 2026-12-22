@@ -216,7 +216,7 @@ export class Site extends Desk {
   protected writing(): Prompt[] {
     return [
       { key: runKey(), label: 'Run tonight', run: () => this.go?.() },
-      ...(this.said?.more ? [{ key: '', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys(),
       { key: 'Esc', label: 'Let go', run: () => this.handsOff() },
     ]
   }
@@ -226,7 +226,7 @@ export class Site extends Desk {
       ...this.steps(),
       { key: '↑', label: 'Turn a lantern', run: () => this.turn(Object.keys(this.b.given)[this.picked], 1) },
       { key: 'H', label: 'Stuck?', run: () => this.help() },
-      ...(this.said?.more ? [{ key: 'W', label: 'Why?', run: () => this.more() }] : []),
+      ...this.whys('W'),
       { key: 'Esc', label: 'Come back later', run: () => this.leave() },
     ]
   }
@@ -279,7 +279,7 @@ export class Site extends Desk {
     const { s } = this
     const { stage, host } = s
     if (!stage.editor.code.trim()) {
-      s.glim('An empty page. I like those. Nothing on them can be wrong.', 'down')
+      s.glim('An empty page. I like those. Nothing on them can be wrong.')
       return false
     }
     this.busy = true
@@ -317,7 +317,7 @@ export class Site extends Desk {
         if (bad.night.values) await this.watch(bad.night, await s.run(bad.night, this.values), 3600)
         host.sound('moth')
         stage.flame.mood = 'wide'
-        s.glim(bad.says, 'down')
+        s.glim(bad.says)
         return false
       }
       return true
