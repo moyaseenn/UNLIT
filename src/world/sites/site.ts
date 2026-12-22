@@ -41,11 +41,15 @@ export interface Thing {
   end(o: Act): Promise<void>
   /** what it did stands there afterwards, so it stands there again as soon as the other nights are over: stairs, and not words */
   readonly stays?: boolean
+  /** something of it stands across the pavement right now, a door that opened: how near to the reader somebody has to walk here to get round it, in the place's own metres. 0: nothing is in the way */
+  aside?(x: number): number
   /** its words hang beside it in the picture now, or they are gone */
   speaks?(up: boolean): void
   /** where its words come out, in the world, and whose balloon they stand in */
   mouth(): V3
   readonly voice: 'owner' | 'moth' | 'glim' | 'none'
+  /** its mouth is low and its face is above it: its words hang under its chin, only so many lines at once, or their tongue would run across the whole face */
+  readonly low?: number
   /** what no words may cover while it's worth looking at */
   keep(): Kept[]
   /** where its own light is: that's where the flame jumps when all of it is done */

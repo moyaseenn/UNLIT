@@ -23,7 +23,7 @@ const OUT = 0.05
 const BEHIND = 0.5
 const PALE = 0xf6e6c0, DARK = 0x2a1440
 const RULES: Record<string, Rule> = {
-  iron: ['iron metal', { ink: 1.2 }], brass: ['#d9a03f metal', { ink: 1.3 }], dark: ['#6b4226 planks', { wear: 0.35, lines: 0.03, ink: 1.4 }], gold: ['#eeb74a planks', { wear: 0.3, lines: 0.02, ink: 1.4 }], // (nearly no lines: a dark one right through a word looks as if somebody had struck it out. From afar the paint draws fainter lines too, so it has to be this little)
+  iron: ['iron metal', { ink: 1.2 }], brass: ['#d9a03f metal', { ink: 1.3 }], dark: ['#6b4226 plank', { wear: 0.35, lines: 0.08, ink: 1.4 }], gold: ['#eeb74a plank', { wear: 0.3, lines: 0.06, ink: 1.4 }], // (each is one plank, without joints, and nearly no lines: a dark one right through a word looks as if somebody had struck it out)
 }
 
 /** One line of painted words, its middle at x and its letters standing on y. */
@@ -96,7 +96,7 @@ export class NightBoards {
     if (!list.length) { this.going = true; return } // it's hauled up, and only then forgotten
     const fresh = this.going || !this.list.length, d = this.dots, a = list[0]!, wide = a.w / d; this.going = false; this.list = list
     // the same letters on all of them, so big that the longest words have some wood left beside them
-    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.9) / most) / d
+    const most = Math.max(...list.flatMap(n => n.lines.map(l => this.w.ink.glyphs.width(l, 'sign')))), size = Math.min(a.em, (a.w * 0.82) / most) / d
     while (this.slats.length > list.length) { const s = this.slats.pop()!; clear(s.pin); s.pin.removeFromParent() }
     list.forEach((n, i) => {
       let s = this.slats[i]; if (!s) { s = new Slat(this.w, i); this.slats.push(s); this.group.add(s.pin); s.y = i && !fresh ? this.y(i - 1) : this.y(i); if (fresh) s.turn = n.state === 'pass' ? 1 : 0 }

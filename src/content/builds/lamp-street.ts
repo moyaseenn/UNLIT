@@ -17,7 +17,7 @@ const number = (line: string | undefined): number => ((line ?? '').trim() === ''
 const stairs = (lines: string[], want: number[], from: string): string | false => {
   const k = want.findIndex((n, i) => number(lines[i]) !== n)
   if (k < 0) return false
-  if (lines.length <= k) return `${from} That is ${want.length} notes, and only ${lines.length === 1 ? '1 line' : `${lines.length} lines`} came.`
+  if (lines.length <= k) return `${from} That is ${want.length} notes, and ${!lines.length ? 'nothing came out' : `only ${lines.length === 1 ? '1 line' : `${lines.length} lines`} came`}.`
   return `${from} Line ${k + 1} should be ${want[k]}, not "${lines[k]!.slice(0, 11)}".`
 }
 const climbs = (run: Run, list: Evening[], want: (v: Evening) => number[]): Promise<Broken | null> => each(run, list, ({ lines }, v) => stairs(lines, want(v), `The tune was ${row(v.tune)}${v.up ? `, up by ${v.up}` : ''}.`))
@@ -119,7 +119,7 @@ export const build: BuildPlan = {
         walk: 'Line 1 is 4, line 2 is 7, line 3 is 0. A 0 is a rest, and a rest gets its line too.',
         came: r => r.lines[2],
       },
-      from: { step: '65-loops/floor0', idea: 'a line that runs once for everything in a list' },
+      from: { step: '65-loops/floor0', idea: 'The line inside gets its turn once for everything in the list.', has: /\bfor\b.*\bin\b/, code: 'for bell in bells:\n    print(bell)\nprint("QUIET")' },
       wishes: [
         {
           name: 'Stairs',
@@ -152,7 +152,7 @@ export const build: BuildPlan = {
         walk: '4 and 2 more is 6. The 0 is silence, so it stays 0. 6 and 2 more is 8.',
         came: r => r.lines.slice(0, 3).join(' '),
       },
-      from: { step: '65-functions/floor1', idea: 'a job with a name that takes something and hands something back' },
+      from: { step: '65-functions/floor1', idea: 'It takes something, and with `return` it hands something back.', has: /\bdef\b[\s\S]*\breturn\b/, code: 'def shortage(need, have):\n    if have >= need:\n        return 0\n    return need - have' },
       wishes: [
         {
           name: 'Moved up',
@@ -176,6 +176,8 @@ export const build: BuildPlan = {
         { code: 'for note in tune:\n    if note == 0:\n        print(0)\n    else:\n        print(note + up)', wish: 2, slip: 'moves them right in the loop, so there is no function to use again' },
         { code: `def moved(note):\n    if note == 0:\n        return 0\n    print(note + up)\n\n${lift}`, wish: 2, slip: 'prints inside the function instead of handing the note back, so None comes out too' },
         { code: `${moved}\nfor note in tune:\n    moved(note)\n    print(note)`, wish: 2, slip: 'calls the function and throws away what it hands back' },
+        { code: `def moved(note):\n    if note == 0:\n        return 0\n        return note + up\n\n${lift}`, wish: 2, turn: 4, slip: 'hands the new note back right under the 0, where nobody comes any more' },
+        { code: `${moved}\n${lift.replace(/^/gm, '    ')}`, wish: 2, turn: 6, slip: 'plays the tune inside the function, under its `return`' },
       ],
       done: 'The door went open up there. That is her. She heard it.',
       show: [{ tune: [4, 4, 0, 4, 0, 8], up: 2, top: 12 }],
@@ -189,7 +191,7 @@ export const build: BuildPlan = {
         walk: 'The highest note is 8. Two more is 10, and the rope hangs at 9. So it does not fit.',
         came: r => (r.lines[0]?.match(/-?\d+/)?.[0]),
       },
-      from: { step: '65-arithmetic/floor2', idea: 'one number kept aside, changed only when a better one comes' },
+      from: { step: '65-history/floor2', idea: '`best` stays as it is until something higher comes along.', has: /if\s+\w+\s*>\s*(\w+)\s*:\s*\n\s+\1\s*=/, code: 'score = 0\nbest = 0\nfor points in [4, 2, -5]:\n    score = score + points\n    if score > best:\n        best = score\nprint([score, best])' },
       wishes: [
         {
           name: 'The rope',
@@ -216,6 +218,8 @@ export const build: BuildPlan = {
       wrong: [
         { code: `${moved}\n${best}\n${plays(lift)}\n${ask.replace('> top', '>= top')}`, wish: 3, slip: 'turns away a note exactly at the rope' },
         { code: `${moved}\nfor note in tune:\n    if moved(note) > top:\n        print(moved(note))\n    else:\n        print(moved(note))`, wish: 3, slip: 'asks at every note, so the first stairs are up before it finds out' },
+        { code: `${moved}\n${best.replace('    return best', '        return best')}\n${plays(lift)}\n${ask}`, wish: 3, turn: 11, slip: 'hands the highest note back inside the loop, after looking at only one' },
+        { code: `${moved}\n${best}\n${plays(lift).trimEnd()}\n${ask.replace(/^/gm, '    ')}`, wish: 3, turn: 16, slip: 'asks about the rope inside the playing, and nobody calls that' },
         { code: `${moved}\n${best.replace('if moved(note) > best:\n            best = moved(note)', 'if note > best:\n            best = note')}\n${plays(lift)}\n${ask}`, wish: 3, slip: 'looks for the highest note before it is moved' },
         { code: `${moved}\ndef highest(notes):\n    best = 0\n    for note in notes:\n        best = moved(note)\n    return best\n\n${plays(lift)}\n${ask}`, wish: 3, slip: 'keeps every note, so in the end it has the last one and not the highest' },
       ],
@@ -231,7 +235,7 @@ export const build: BuildPlan = {
         walk: 'The 5 sounds, and both 3s. The two 0s are rests. That makes 3.',
         came: r => r.lines.at(-1),
       },
-      from: { step: '65-loops/floor2', idea: 'a number that grows only when the answer is yes' },
+      from: { step: '65-loops/beacon', idea: '`foggy` grows only when the answer is yes.', has: /\bfoggy\b[\s\S]*\bif\b[\s\S]*(?:\+=|\+) *1/, code: 'foggy = 0\nfor view in views:\n    if view < clear:\n        foggy += 1\nprint(foggy)' },
       wishes: [
         {
           name: 'The count',
@@ -241,7 +245,7 @@ export const build: BuildPlan = {
             each(run, [{ tune: [3, 5, 0, 6, 7, 2], up: 1, top: 9 }, { tune: [], up: 1, top: 9 }, { tune: [0, 0, 4], up: 2, top: 9 }, { tune: [5, 5, 5], up: 0, top: 9 }], ({ lines }, v) => {
               const n = v.tune.filter(Boolean).length, all = v.tune.length + 1
               if (lines.length !== all) return `${v.tune.length ? `The tune has ${v.tune.length} notes` : 'The tune is empty'}. With the count that makes ${all === 1 ? '1 line' : `${all} lines`}, and ${lines.length} came.`
-              return number(lines.at(-1)) !== n && `In ${row(v.tune)} there ${n === 1 ? 'is 1 that sounds' : `are ${n} that sound`}. The last line was "${lines.at(-1)!.slice(0, 18)}".`
+              return number(lines.at(-1)) !== n && `${n === 1 ? '1 note sounds' : `${n} notes sound`} in ${row(v.tune)}. The last line should say ${n}, not "${lines.at(-1)!.slice(0, 18)}".`
             }),
         },
       ],
@@ -257,7 +261,8 @@ export const build: BuildPlan = {
       wrong: [
         { code: `${moved}\n${best}\n${plays(`${lift}\nprint(len(tune))`)}\n${ask}`, wish: 4, slip: 'counts the rests too' },
         { code: `${moved}\n${best.replace('best = 0', 'best = moved(notes[0])')}\n${count}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`, wish: 4, slip: 'looks at the first note of a tune that has none' },
-        { code: `${moved}\n${best}\n${count}\n${plays('for note in tune:\n    print(moved(note))\n    print(sounding(tune))')}\n${ask}`, wish: 4, slip: 'says the count after every single note' },
+        { code: `${moved}\n${best}\n${count}\n${plays('for note in tune:\n    print(moved(note))\n    print(sounding(tune))')}\n${ask}`, wish: 4, turn: 23, slip: 'says the count after every single note' },
+        { code: `${moved}\n${best}\n${count.replace('    return count', '        return count')}\n${plays(`${lift}\nprint(sounding(tune))`)}\n${ask}`, wish: 4, turn: 18, slip: 'hands the count back inside the loop, after the very first note' },
       ],
       done: 'Five. My knees say eight, but five.',
     },
@@ -271,7 +276,7 @@ export const build: BuildPlan = {
       walk: 'The 4 becomes 5. Then two rests, so 5 and 5 again. The 2 becomes 3.',
       came: r => r.lines.slice(0, 4).join(' '),
     },
-    from: { step: '65-history/floor1', idea: 'remembering how something was, while everything else goes on' },
+    from: { step: '65-history/floor1', idea: '`photo` remembers how the wall was, while the wall goes on changing.', has: /\bphoto\s*=/, code: 'def caught(wall, events):\n    photo = wall\n    for event in events:\n        if event == "CLICK":\n            photo = wall\n        else:\n            wall = event\n    return photo' },
     wishes: [
       {
         name: 'No holes',
