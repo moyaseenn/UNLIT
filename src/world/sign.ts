@@ -131,7 +131,12 @@ export class Sign {
     const x = -this.w2 + o.x / DOTS, y = this.h2 - o.y / DOTS, wide = o.wide / DOTS, high = o.high / DOTS, r = rng(Math.round(o.wide + o.high * 7)), [a, b] = this.hooks as [number, number]
     this.deep = this.arm - y + high
     this.piece(this.paper, 91, put => {
-      const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1]), from: V3 = [Math.min(a, x - 0.3), y + 0.34, 0.02], to: V3 = [Math.max(b, x + wide + 0.3), y + 0.3, 0.02]
+      const at = [0.13, 0.87].map((u): V3 => [x + wide * u, y + 0.015, 0.1])
+      // each end is tied to the next chain on its side, or to a ring under the arm where none hangs there
+      const [from, to] = ([[x, -1], [x + wide, 1]] as const).map(([edge, way]): V3 => {
+        const far = [a, b].map(hook => (hook - edge) * way).filter(d => d > 0.25); if (far.length) return [edge + way * Math.min(...far), y + 0.32, 0.02]
+        const end: V3 = [edge, this.arm - 0.3, 0.06]; put('ring' + way, 'strap', rod(Array.from({ length: 9 }, (_, k): V3 => { const q = (k / 8) * Math.PI * 2; return [end[0] + Math.cos(q) * 0.06, end[1] + 0.05 + Math.sin(q) * 0.07, end[2]] }), 0.02, 5)); return end
+      }) as [V3, V3]
       put('rope', 'rope', cord([...hangs(from, at[0]!, 0.05, 6), ...hangs(at[0]!, at[1]!, 0.045, 7).slice(1), ...hangs(at[1]!, to, 0.05, 6).slice(1)], 0.034, { lump: 0.08, seed: 'line' }))
       put('sheet', 'sheet', paper(x, y, wide, high, r, this.h2 + this.rim + 0.06))
       at.forEach((q, k) => this.clip(put, q, k, r.range(-0.1, 0.1)))
