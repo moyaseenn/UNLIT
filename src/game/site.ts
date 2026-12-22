@@ -167,7 +167,7 @@ export function sites(g: Game): void {
       stands = true
       for (const p of thing.plays ?? []) {
         offs.push(g.spot({
-          id: `${b.id} ${p.name}`, label: p.label, near: () => plays() && !busy && here(p.x, 0.9), at: () => w.out(l, p.x, 1.5, 0.8),
+          id: `${b.id} ${p.name}`, label: p.label, near: () => plays() && !busy && here(p.x, 0.9), at: () => w.out(l, ...(p.key ?? [p.x, 1.5, 0.8] as const)),
           go: () => { const turns = b.given[p.name]?.turns ?? [], k = turns.findIndex(v => JSON.stringify(v) === JSON.stringify(now[p.name])); now[p.name] = turns[(k + 1) % turns.length]!; w.places[i]?.thing?.night(now); void g.wait(0.9).then(speak) },
         }))
       }

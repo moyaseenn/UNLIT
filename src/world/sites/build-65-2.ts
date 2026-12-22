@@ -194,7 +194,7 @@ class Organ implements Thing {
   readonly owner: V3 = [WHEEL[0] - 0.52, 0, 0.12]
   readonly top: V3 = MAST
   readonly voice = 'none' as const
-  readonly plays = [{ name: 'tune', label: 'Turn the roll', x: 2.9 }]
+  readonly plays: NonNullable<Thing['plays']> = [{ name: 'tune', label: 'Turn the roll', x: 2.9, key: [3.75, 1.9, 0.8] }]
   readonly stays = true
   private place = new Group(); private stairs: Stair[] = []; private holes: Group[] = []; private reader: Group; private ribbons: { mesh: Group; blow: number }[] = []
   private rope: Group[] = []; private ropePlate: Group; private ropeText: Plate; private bell: Group; private cuff: Group; private flag: Group; private flagText: Plate; private count: Plate; private glow: Mesh

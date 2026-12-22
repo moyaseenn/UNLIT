@@ -51,7 +51,7 @@ export interface Thing {
   /** where its own light is: that's where the flame jumps when all of it is done */
   readonly top: V3
   /** what can be done with it in the street once it runs: the value it turns, what the key says, and where to stand for it */
-  readonly plays?: { name: string; label: string; x: number }[]
+  readonly plays?: { name: string; label: string; x: number; /** where the key hangs, when it isn't over that spot */ key?: V3 }[]
   /** the owner is somebody of flesh and blood: what they do with themselves this picture */
   keeper(o: Folk, at: { near: boolean; writing: boolean; level: number }): void
   update(dt: number, at: { camera: World['camera']; clock: number; level: number; writing: boolean }): void
