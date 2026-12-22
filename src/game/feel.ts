@@ -7,6 +7,7 @@ import type { Reacts } from '../world/life/person/react'
 import type { Player } from '../world/life/player/player'
 import type { V3 } from '../world/life/flesh'
 import type { Clear } from '../world/life/moth/fly'
+import { held } from '../world/shot'
 import type { Game } from './game'
 
 /** somebody whose whole body can react. Everybody in town gets that with their new body */
@@ -25,10 +26,11 @@ function covers(ahead: number, me: Place, way: number, all: Place[]): number {
 /** Whoever stops in front of somebody takes the stick over the shoulder, so that nothing hangs between the two. When it would be in the way back there as well, it goes straight up. It stays like that until there is room again, or they turn round. */
 class Stick {
   private fast = 0; private way = 0; private rest = 0
-  move(k: Player, me: Place, v: number, dt: number, all: Place[]): void {
+  /** answer: she looks at a whole answer, and this is where the lantern doesn't cover it (world/shot.ts) */
+  move(k: Player, me: Place, v: number, dt: number, all: Place[], answer: ReturnType<typeof held> = 'front'): void {
     const stops = v < 0.6 || (this.fast - v) / dt > 6, turned = this.way !== k.faces, was = [k.aside, k.upright]; this.fast = v; this.way = k.faces; this.rest -= dt // stops: they stand, or they are braking hard
     if (turned) this.rest = 0; else if (this.rest > 0) return // one move of the stick after the other
-    if (stops) { const looks = covers(0.85, me, this.way, all) > 0; k.aside = looks && covers(-0.8, me, this.way, all) <= 1; k.upright = looks && !k.aside }
+    if (stops) { const looks = answer !== 'front' || covers(0.85, me, this.way, all) > 0; k.aside = looks && answer !== 'up' && covers(-0.8, me, this.way, all) <= 1; k.upright = looks && !k.aside }
     else if (turned || !all.some(p => Math.abs(p.y - me.y) < 1.5 && (p.x - me.x) * this.way > -1.3 && (p.x - me.x) * this.way < 2.7)) k.aside = k.upright = false
     if (was[0] !== k.aside || was[1] !== k.upright) this.rest = 0.6
   }
@@ -75,7 +77,8 @@ export class Feel {
     }
     // nobody's face behind a lantern, not hers, not the other player's and nobody's in the street. Whoever just walks by doesn't count, or the stick would never rest
     const faces = near.filter(f => f.pose !== 'walk').map(f => ({ x: f.along, y: f.at.y, face: f.tall * 0.88 })), me = { x: w.body.x, y: w.body.y, face: 1.07 }
-    this.mine.move(kid, me, Math.abs(w.body.vx), dt, other ? [...faces, { ...other.at, face: 1.07 }] : faces)
+    const { shot } = w, answer = shot.k === 'stage' && shot.view === 'house' ? held(shot.climb, w.island.lots[shot.lot]!.flip) : 'front'
+    this.mine.move(kid, me, Math.abs(w.body.vx), dt, other ? [...faces, { ...other.at, face: 1.07 }] : faces, answer)
     if (other) this.theirs.move(other.kid, other.at, Math.abs(other.vx), dt, [...faces, me])
     // she looks at whoever talks to her
     const says = this.g.guide.talk.on ?? near.find(f => f.pose === 'talk') ?? null; kid.reacts.listen(says ? mouth(says) : null)

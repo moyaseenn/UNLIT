@@ -117,7 +117,7 @@ export class Player {
     const go = this.going, run = this.running, low = clamp(this.low.to(0, dt), -0.25, 1), crouch = Math.max(0, low), nod = this.nod.to(0, dt), breath = Math.sin(t * 1.75), still = (1 - go) * (1 - this.flying), wave = gait.bounce(this.phase, Math.max(v, 1))
     // along the street: forward in a run, far forward for a moment at the start, back when they brake
     const lean = this.lean.to(Math.sign(o.v) * mix(1.5, 7.5, run) * go + (air || hangs ? 0 : clamp(gain * 0.34, -25, 25) + 15 * start * this.dir) + this.flying * sp * Math.sign(o.v) * (o.vy > 0 ? 9 : 3), dt)
-    const shoulder = this.aside && !air && !hangs && (o.raise ?? 0) < 0.5
+    const shoulder = this.aside && !air && !hangs && (o.raise ?? 0) < 0.6 // (lifted a little towards an answer it still stays there, only the flame needs it in front)
     // the stick has to get to the other side (they turn round where they stand, or take it over the shoulder because somebody is in front of them): right across the face is no way for a lantern. So first it goes up, then the body turns under it, and it comes down on the other side
     if (shoulder !== this.over) { this.over = shoulder; this.under = true } if (air || hangs) this.under = false
     const atTop = this.aloft.x > 0.7; if (!this.under || v > 3 || atTop) this.sees = this.dir
