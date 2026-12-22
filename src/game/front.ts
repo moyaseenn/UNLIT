@@ -8,7 +8,6 @@ import { ASIDE, quay } from './cold-open'
 import type { Game } from './game'
 import { meet } from './meet'
 import { lost } from './question'
-import { Together } from './together'
 
 /** Papers pegged to a rope across the picture (world/hung.ts paints them). Arrow keys and Enter, or the mouse: every paper has a button that nobody sees. */
 export class Rope {
@@ -88,8 +87,8 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   const moon = w.moon.az; w.moon.az = ASIDE
   w.go({ k: 'pose', pose: quay(w) }, 0.001)
   const lit = (async () => { await g.wait(0.25); for (const [i, k] of now.entries()) if (k) { void g.glide(0.6, u => title?.light(i, k * u)); await g.wait(0.13) } })()
-  // a reload while two were playing: the line to the other one is open again before anybody presses anything
-  if (Together.room) g.together.join(Together.room, Together.name || 'friend')
+  // whoever played with somebody the last time: the line to them is open again before anybody presses anything
+  g.together.again()
   if (g.lost) await lost(g)
   await new Promise<void>(done => {
     const rope = new Rope(w, [

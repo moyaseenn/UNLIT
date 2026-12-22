@@ -48,6 +48,9 @@ export class Friend {
   side = 1
   /** are they on this island right now? */
   here = false
+  /** nothing comes from their laptop any more: they stand where they stood and their flame burns low, until they're back or really gone */
+  low = false
+  private dim = 0
   /** where they are, as we draw them: along the street, and how high */
   at: { x: number; y: number } | null = null
 
@@ -109,12 +112,14 @@ export class Friend {
     const zone = strip.lotAt(s).i, cam = this.w.camera
     k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock), floor: next > -99 ? next : undefined, ground: held && !rides && Math.abs(up - ground) < 0.4 ? d => strip.tread(s + d) : undefined })
     this.boots.tick(k.stands, g.position, s, up, Math.abs(this.vx), held)
+    this.dim += ((this.low ? 1 : 0) - this.dim) * Math.min(1, dt * 2.6); this.fire.low = this.dim
     this.fire.update(dt, cam, k.lamp, Math.max(-1, Math.min(1, this.vx / 3))); const p = k.light.copy(this.fire.light); k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
     // the glow hangs behind the lantern and behind them, so it never lies over a face
     const c = this.halo.geometry.getAttribute('aC'); A.copy(p).sub(cam.position); A.setLength(Math.max(0.75, B.copy(g.position).sub(cam.position).length() - A.length() + 0.6)).add(p)
     for (let q = 0; q < 4; q++) c.setXYZW(q, A.x, A.y, A.z, 99); c.needsUpdate = true
-    this.own.set(p.x, p.y, p.z, 4.1); this.shine(); (this.w.ink.shared.uRing?.value as Vector3[] | undefined)?.[1]?.copy(this.ring.step(dt, p, g.position))
+    const h = this.halo.geometry.getAttribute('aH'), glow = 1 - 0.6 * this.dim; if (h.getX(0) !== 2 * glow) { for (let q = 0; q < 4; q++) h.setXYZW(q, 2 * glow, 1.25 * glow, 0, 0); h.needsUpdate = true }
+    this.own.set(p.x, p.y, p.z, 4.1 * (1 - 0.45 * this.dim)); this.shine(); (this.w.ink.shared.uRing?.value as Vector3[] | undefined)?.[1]?.copy(this.ring.step(dt, p, g.position))
     if (this.w.paint) this.w.ink.passers.here.push({ body: g, s, at: new Vector3(g.position.x, up + 1, g.position.z), r: 1.2, feet: new Vector3(g.position.x, held ? up : ground, g.position.z), wide: 0.8 * Math.max(0.3, 1 - (held ? 0 : up - ground) * 0.2) })
   }
   /** Nobody stands inside anybody, and nobody stands between two who talk. */

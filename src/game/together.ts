@@ -4,7 +4,7 @@ import type { IslandId } from '../content/town'
 import { nameOf } from '../content/town/all'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
-import { openRoom, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
+import { openRoom, readCode, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
 import { Friends, openDrawer } from '../play/friends'
 import { Keepsake, type Host } from '../play/keepsake'
 import { apart, MADE } from '../play/made'
@@ -17,21 +17,33 @@ import { BEACON } from '../world/lot'
 import type { Shape } from '../world/shape'
 import type { Ledge } from '../move/body'
 import { hanging, peg, rope, sheet } from '../stage/paper'
-import { EDGE } from '../stage/plan'
+import { EDGE, type Rect } from '../stage/plan'
+import { paperAt } from '../stage/say'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
 import type { Game } from './game'
 import { Kept } from './kept'
-import { around } from './mouth'
+import { around, faces, lamps, names } from './mouth'
 import { question } from './question'
 
-/** The words of this window. A reload comes back into the same room by itself, a new window starts with new words. */
+/** The words of this window, and the coat we wear. A reload comes back into the same room by itself. */
 const ROOM = 'unlit/room', COAT = 'unlit/coat', NAME = 'unlit/called'
+/** Who we were with the last time, and which laptop this is. Both are on the disk: a window gets closed, and the two of us still find each other again without a word. */
+const LAST = 'unlit/with', DESK = 'unlit/desk'
 /** Whoever turns up in a room may be on their way into another one of ours as well. So we look a moment before we choose. */
 const SETTLE = 900
 const read = (box: () => Storage, key: string): string => { try { return box().getItem(key) ?? '' } catch { return '' } }
 const write = (box: () => Storage, key: string, v: string): void => { try { box().setItem(key, v) } catch { /* then it is typed again next time */ } }
 const tab = (): Storage => sessionStorage, disk = (): Storage => localStorage
+/** The last time: behind which words, in which coat, and what the other one is called. */
+export interface Last { room: string; coat: Coat; who: string }
+const lastTime = (): Last | null => {
+  try { const q = JSON.parse(read(disk, LAST)) as Partial<Record<keyof Last, unknown>>, room = readCode(String(q.room)); return room ? { room, coat: q.coat === 'blue' ? 'blue' : 'red', who: typeof q.who === 'string' ? q.who.slice(0, 16) : '' } : null } catch { return null }
+}
+/** This laptop. Two windows of it are the same person twice, and nobody plays with themselves. */
+const thisDesk = (): string => { const kept = read(disk, DESK); if (/^[a-z0-9]{6,24}$/.test(kept)) return kept; const made = Array.from({ length: 12 }, () => Math.floor(Math.random() * 36).toString(36)).join(''); write(disk, DESK, made); return made }
+/** Their laptop is stuck, asleep or without Wi-Fi: for so many seconds they stand where they stood with a low flame, and only then they're gone. Whoever closes the window is gone after five. */
+const GONE = 20
 
 const HOUSES = new Set(road.flatMap(r => r.lessons)), GATES = CITY.flatMap(i => i.districts.map((_, n) => `${i.id}-${n + 1}`))
 // The two may have different files, with other houses and other streets. So a house is looked up under today's name, and a gate goes over the line by the number that saves know its street by (play/moved.ts).
@@ -52,6 +64,10 @@ const inside = (name: string): string => (name.startsWith('The ') ? `the ${name.
 /** Somebody without a name is still somebody. */
 const called = (p: Peer): string => (p.name === 'friend' ? 'Your friend' : p.name)
 
+/** The same person, also when they come back in a new window: the id in their save, or else the one of the window. */
+const personOf = (p: Peer): string => p.player || p.id
+/** short: the few words of it for somebody who writes right now. read: it hangs there, so they know */
+interface News { short?: string | undefined; read?: (() => void) | undefined; /** it hangs there until a key is pressed, and whoever saw the few words of it while they wrote still gets all of it */ stays?: boolean | undefined }
 /** A piece of paper on the glass: the svg is the sheet, the b holds the words. */
 interface Paper { el: HTMLElement; says: string; /** the size it was last drawn in */ drawn?: string }
 const paper = (): Paper => { const el = document.createElement('div'); el.className = 'flag'; el.innerHTML = '<svg></svg><b></b>'; return { el, says: '' } }
@@ -81,12 +97,24 @@ export class Together {
   /** the words again, small, for as long as the other one isn't there yet */
   private slip = document.createElement('div')
   /** what is still to be said. holds: it's told as long as it's true. Without that it is news, and news of more than three seconds ago is nobody's */
-  private lines: { line: string; kind: string; age: number; holds: (() => boolean) | undefined }[] = []
-  private reading: { left: number; holds: (() => boolean) | undefined } | null = null
+  private lines: ({ line: string; kind: string; age: number; holds: (() => boolean) | undefined } & News)[] = []
+  private reading: { left: number; small: boolean; holds: (() => boolean) | undefined; /** what hangs there until a key is pressed */ stays: Together['lines'][number] | null } | null = null
+  /** seconds until a paper without a place looks for one again */
+  private search = 0
   /** a paper with their name, on a wire above their hood, and the one on the lift that says who it waits for */
   private flag = paper()
   private tag = paper()
-  private missed = false
+  /** Who we've been with in the street, how long their lantern has been out, and whether we have read that. */
+  private with = { id: '', name: '' }
+  private dark = 0
+  /** they're really gone, and we have been told */
+  private out = false
+  private knew = false
+  /** we look for somebody we know, and they need no words for it */
+  private quiet = false
+  private desk = thisDesk()
+  /** the file of theirs we have read about */
+  private file = 0
   /** have we stood next to each other since they came? Then nobody has to be told that they are here */
   private near = false
   private clock = performance.now()
@@ -100,40 +128,58 @@ export class Together {
   constructor(private g: Game) {
     this.news.className = 'news'; this.news.innerHTML = '<svg></svg><b></b>'; this.slip.className = 'words-slip'; this.slip.innerHTML = '<svg></svg><b></b><span></span>'; g.hints.el.append(this.flag.el, this.tag.el, this.news, this.slip)
     g.each(dt => this.step(dt))
+    for (const e of ['keydown', 'pointerdown']) addEventListener(e, () => { if (this.reading?.stays && this.reading.left <= 0.5) this.reading.stays = null }, true)
   }
   /** what this window called itself and its room the last time */
   static get room(): string { return read(tab, ROOM) }
   static get name(): string { return read(disk, NAME) }
+  static get last(): Last | null { return lastTime() }
   get friendName(): string { return this.peer ? called(this.peer) : '' }
   /** Is somebody there, in any of the rooms? */
-  get state(): LinkState { const all = [...this.rooms.values()].map(l => l.state()); return (['together', 'lost', 'waiting'] as const).find(s => all.includes(s)) ?? 'joining' }
+  get state(): LinkState { const all = [...this.rooms.values()].map(l => { const s = l.state(), others = this.others(l); return s !== 'together' && s !== 'lost' ? s : !others.length ? 'waiting' : others.some(p => !p.away) ? 'together' : 'lost' }); return (['together', 'lost', 'waiting'] as const).find(s => all.includes(s)) ?? 'joining' }
+  /** Everybody in that room but another window on this very laptop. A second double click on the file opens one, and that's us. */
+  private others(link: Link): Peer[] { return link.peers().filter(p => p.look.desk !== this.desk) }
   get trouble(): Trouble | null { return this.link?.trouble() ?? [...this.rooms.values()].map(l => l.trouble()).find(t => t) ?? null }
 
+  /**
+   * The title is up. Whoever was with somebody looks for them again right away and says nothing about it: after a reload behind the words of this window, and after the
+   * window was closed behind the ones of the last time. So the two of us are together again whenever both have UNLIT open, and nobody types anything.
+   */
+  again(): void {
+    const last = lastTime(), room = read(tab, ROOM) || last?.room; if (!room || this.link) return
+    if (last && !read(tab, COAT)) write(tab, COAT, last.coat)
+    // (in the coat of the last time from the first step on, also as long as nobody is there)
+    if (last && last.room === room) { this.coat = last.coat; this.g.world.wear(whoIn(last.coat)) }
+    this.join(room, Together.name || 'friend'); this.quiet = last?.room === room
+  }
   /** Listen behind these words too. typed: they are the other one's words, and not ours. */
   join(words: string, name: string, typed = false): void {
-    this.sign(name)
+    this.sign(name); this.quiet = false
     if (typed || !read(tab, COAT)) write(tab, COAT, typed ? 'blue' : 'red')
     if (!this.chosen) write(tab, ROOM, words)
     const was = this.rooms.get(words)
     if (was) { this.link = was; return }
-    const link = openRoom(words, { name, look: { coat: read(tab, COAT) || 'red', made: String(MADE) }, player: this.g.book instanceof Kept ? this.g.book.keeper.player().id : '' })
+    const link = openRoom(words, { name, look: { coat: read(tab, COAT) || 'red', made: String(MADE), desk: this.desk }, player: this.g.book instanceof Kept ? this.g.book.keeper.player().id : '' })
     this.rooms.set(words, link); if (!this.chosen) this.link = link
     this.copies.set(link, new Keepsake(this.host, this.friends, link))
-    link.onPeer(all => { if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
-    link.on('~at', (m, from) => { if (this.link !== link) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z) }, at)
+    link.onPeer(() => { const all = this.others(link); if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
+    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z) }, at)
     link.on('won', m => this.share(m), won)
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
   }
   /** Somebody is there. When it's more than one room, both of us take the one that comes first in the alphabet. */
   private choose(): void {
     this.choosing = undefined
-    const link = [...this.rooms.values()].filter(l => l.peers().length).sort((a, b) => (a.code < b.code ? -1 : 1))[0]; if (!link) return
+    const link = [...this.rooms.values()].filter(l => this.others(l).length).sort((a, b) => (a.code < b.code ? -1 : 1))[0]; if (!link) return
     this.chosen = true; this.link = link; write(tab, ROOM, link.code)
     for (const [words, l] of this.rooms) if (l !== link) { l.leave(); this.rooms.delete(words); this.copies.delete(l) }
-    this.met(this.best(link.peers()))
+    this.met(this.best(this.others(link)))
   }
-  /** Whoever comes back with a new window is somebody new to the room, and the old window lingers for a minute. The one who's really there counts. */
-  private best(all: Peer[]): Peer | null { return all.find(p => !p.away && p.id === this.peer?.id) ?? all.find(p => !p.away) ?? all.find(p => p.id === this.peer?.id) ?? all[0] ?? null }
+  /** Whoever comes back with a new window is somebody new to the room, and the old window lingers for a minute, or it's still open behind the new one. The one who's really there counts, and of two windows of the same person the one that came last. */
+  private best(all: Peer[]): Peer | null {
+    const was = this.peer, here = all.filter(p => !p.away), them = was ? here.filter(p => p.id === was.id || (!!p.player && p.player === was.player)).sort((a, b) => b.since - a.since)[0] : undefined
+    return them ?? here[0] ?? all.find(p => p.id === was?.id) ?? all[0] ?? null
+  }
   /** What somebody is called stands in their save as well, so that a copy of it knows whose it is. */
   private sign(name: string): void { write(disk, NAME, name); const { book } = this.g; if (name !== 'friend' && book instanceof Kept) book.keeper.change((p, at) => rename(p, name, at)) }
   /** A new name, without leaving the room. */
@@ -148,16 +194,35 @@ export class Together {
   private met(p: Peer | null): void {
     const was = this.peer; this.peer = p
     if (p) { const [mine, theirs] = this.coats(); this.coat = mine; this.g.world.wear(whoIn(mine)); this.friend ??= new Friend(this.g.world); this.friend.wear(theirs); this.friend.side = (this.link?.me ?? '') < p.id ? 1 : -1 }
-    if (!p) { if (was) this.say(`${called(was)} went home. The words stay open, so they can come back.`, 'who', () => !this.peer); this.theirs = null; this.friend?.show(false); return }
+    if (!p) { this.theirs = null; this.friend?.show(false); return } // (their lantern is out by now, and that's what we read)
+    write(disk, LAST, JSON.stringify({ room: this.link?.code ?? '', coat: this.coat, who: p.name === 'friend' ? '' : p.name } satisfies Last)); this.quiet = true
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
       this.told.clear(); this.gates.clear(); this.last = ''; void this.copy?.meet(p.id)
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
-      if (was?.id !== p.id) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near); const file = apart(called(p), Number(p.look.made)); if (file) this.say(file, 'file', () => !!this.peer) }
-    } else if (p.away && !was.away) this.say(`I can’t hear ${called(p)} right now. Keep playing, I keep calling.`, 'who', () => (this.missed = !!this.peer?.away))
-    // only somebody who has read that they were gone wants to know that they are back
-    else if (!p.away && was.away && this.missed) { this.missed = false; this.say(this.theirs && this.theirs.i !== this.on ? `${called(p)} is back, over on ${island(this.theirs.i)}.` : `${called(p)} is back.`, 'who') }
+      if (was?.id !== p.id && this.with.id !== personOf(p)) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
+      const made = Number(p.look.made), file = apart(called(p), made); if (file && made !== this.file) { this.file = made; this.say(file, 'file', () => !!this.peer, { short: `${called(p)} has ${made > MADE ? 'a newer' : 'an older'} UNLIT`, stays: true }) }
+    }
+  }
+  /**
+   * Their lantern. It burns low while nothing comes from their laptop, and it's out when they closed the window or when that has lasted too long. Then they're gone, and whoever
+   * stays reads one short paper about it, and one when they're back. Nobody has to do anything for that, and the paper says so.
+   */
+  private lantern(dt: number): void {
+    if (this.g.titling) return
+    const { peer, theirs } = this, now = peer && !peer.away && theirs && theirs.w !== 3 ? peer : null
+    if (now) {
+      const id = personOf(now), name = called(now)
+      if (this.knew && id === this.with.id) { const far = theirs!.i !== this.on ? `, over on ${island(theirs!.i)}` : ''; this.say(`${name} is back${far}.`, 'who', () => !this.dark, { short: `${name} is back` }) }
+      this.with = { id, name }; this.dark = 0; this.out = this.knew = false; return
+    }
+    if (!this.with.id) return
+    this.dark += dt; if (this.out || (peer && this.dark < GONE)) return
+    this.out = true; const { name } = this.with
+    const read = (): void => { this.knew = true }, holds = (): boolean => this.dark > 0
+    if (navigator.onLine) this.say(`${name}’s lantern went out. It burns again as soon as ${name} is back.`, 'who', holds, { short: `${name}’s lantern went out`, read })
+    else this.say(`The Wi-Fi is gone here. Keep playing, you and ${name} find each other again by yourselves.`, 'who', holds, { short: 'The Wi-Fi is gone', read })
   }
   private get copy(): Keepsake | null { return (this.link && this.copies.get(this.link)) ?? null }
   /** Somebody with an empty town waits at the door until the other laptop has said whether it keeps one of theirs. Otherwise the story would begin from the start. */
@@ -201,7 +266,7 @@ export class Together {
     g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
     const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
     // the light first, and then the paper that says who it was
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit', undefined, 1.2)
+    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit', undefined, { after: 1.2 })
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
@@ -209,7 +274,8 @@ export class Together {
 
   /** Whatever is alight here and they have not been told yet. It goes on over there when it goes on here, and not while somebody still stands at the lamp and is asked to light it. */
   private tell(id: string): void {
-    const n = Math.min(4, this.g.book.level(id), this.g.burns(id)); if (!n || !this.link || !this.peer) return
+    // (the roof is bright as soon as its words are right, and the big lamp over it is the fifth step: that one waits for the key)
+    const lit = this.g.burns(id), n = Math.min(4, this.g.book.level(id), lit >= 5 ? 4 : Math.min(3, lit)); if (!n || !this.link || !this.peer) return
     const signs = this.g.book.answers(id)
     for (let c = 0; c < n; c++) {
       const a = signs[c] ?? null, now = sig(a), key = `${id}/${c}`
@@ -224,7 +290,7 @@ export class Together {
   private step(dt: number): void {
     // by the clock on the wall: a slow laptop's own time runs slower, and the other one waits
     const now = performance.now(), real = Math.min(2, (now - this.clock) / 1000); this.clock = now
-    this.read(real); this.remind()
+    this.lantern(real); this.read(real); this.remind()
     const { link, peer, g } = this
     if (!link || !peer) return
     const w = g.world, b = w.body, i = this.on, opening = !g.titling && !g.book.seen('opening')
@@ -236,8 +302,8 @@ export class Together {
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
-    const here = !peer.away && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
-    f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
+    const here = !this.out && this.theirs?.i === i && this.theirs.w !== 3 && !g.titling
+    f.low = peer.away; f.show(here); f.update(dt, link.clock(), this.theirs?.w === 1, this.room(), this.lift(real, opening && here && this.theirs?.w === 2))
     if (f.at && f.drawn && !g.busy && !g.scene && Math.abs(f.at.x - b.x) < 9) this.near = true
     // when the lift's paper hangs at the edge of the picture and names them already, a second paper there would only lie on top of it
     const spot = w.project(f.crown), twice = this.tag.el.classList.contains('on') && this.tag.says.endsWith('→') && spot.x > innerWidth || this.tag.says.startsWith('←') && this.tag.el.classList.contains('on') && spot.x < 0
@@ -287,7 +353,8 @@ export class Together {
 
   /** Until somebody is there our words hang in the corner of the sky, to be read out again. */
   private remind(): void {
-    const { link, g } = this, on = !!link && !this.peer && !g.busy && !g.scene, own = [...this.rooms.keys()][0]
+    // (nobody has to be told any words when we look for somebody we know, only that something is in the way when they are there)
+    const { link, g } = this, on = !!link && !this.peer && !g.busy && !g.scene && (!this.quiet || this.trouble === 'blocked' || this.trouble === 'version'), own = [...this.rooms.keys()][0]
     this.slip.classList.toggle('on', on); if (!on || !own) return
     const words = own.replaceAll('-', ' '), t = this.trouble, says = t === 'offline' ? 'no internet, I keep trying' : t === 'blocked' ? 'try the same phone hotspot' : t === 'version' ? 'you need the same UNLIT file' : 'read this to the other one'
     const [svg, b, span] = this.slip.children as unknown as [Element, HTMLElement, HTMLElement]
@@ -298,8 +365,8 @@ export class Together {
   }
 
   // ---------------------------------------------------------------- a line of news at the top of the sky
-  /** kind: a newer line of the same kind takes the place of one that still waits. after: so many seconds from now */
-  say(line: string, kind: string, holds?: () => boolean, after = 0): void { this.lines = this.lines.filter(l => l.kind !== kind); this.lines.push({ line, kind, age: -after, holds }) }
+  /** kind: a newer line of the same kind takes the place of one that still waits */
+  say(line: string, kind: string, holds?: () => boolean, o: News & { after?: number } = {}): void { this.lines = this.lines.filter(l => l.kind !== kind); this.lines.push({ line, kind, age: -(o.after ?? 0), holds, short: o.short, read: o.read, stays: o.stays }) }
   /**
    * The middle of the paper along the top of the picture, for one that is so wide and high: in the middle of the picture, or beside a lamp that would hang behind it.
    * Whoever reads that a lamp went on wants to see that lamp.
@@ -310,22 +377,44 @@ export class Together {
     const free = (x: number): boolean => x - half >= air && x + half <= innerWidth - air && lamps.every(r => x + half <= r.x0 || x - half >= r.x1)
     return [mid, ...lamps.flatMap(r => [r.x0 - half - air, r.x1 + half + air])].filter(free).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid))[0] ?? mid
   }
+  /**
+   * While somebody writes there's only room for a few words, and only on the bare wall over it all: the middle of a place where the paper and its cords cover no face, no lamp,
+   * no name, no code and nobody's words. As close as it gets to where the other one stands. Null when there's none, and then it waits.
+   */
+  private bare(wide: number, high: number): number | null {
+    const { world: w, stage } = this.g, air = innerHeight * 0.02, low = this.news.offsetTop + high + air, i = w.island.strip.lotAt(w.body.x).i, { sign } = stage.plan, says = paperAt()
+    // (the board and the papers up here hang on ropes and chains of their own, and they go all the way up, the board's to a beam that's a little wider than it is)
+    const beam = innerHeight * 0.075, all: Rect[] = [...[...stage.taken(), { ...sign, x0: sign.x0 - beam, x1: sign.x1 + beam }].map(r => (r.y0 < innerHeight * 0.4 ? { ...r, y0: 0 } : r)), ...(says ? [says] : []), ...faces(w), ...lamps(w, i), ...names(w, i)].filter(r => r.y0 < low && r.y1 > 0)
+    const free = (x: number): boolean => x >= air && x + wide <= innerWidth - air && all.every(r => x + wide + air <= r.x0 || x - air >= r.x1), at = this.friend?.crown ? w.project(this.friend.crown).x : innerWidth / 2, to = Math.max(0, Math.min(innerWidth, at)) - wide / 2
+    const x = [to, air, innerWidth - air - wide, ...all.flatMap(r => [r.x0 - air - wide - 1, r.x1 + air + 1])].filter(free).sort((a, b) => Math.abs(a - to) - Math.abs(b - to))[0]
+    return x === undefined ? null : x + wide / 2
+  }
   private read(dt: number): void {
     for (const l of this.lines) l.age += dt
     this.lines = this.lines.filter(l => (l.holds ? l.holds() : l.age < 3))
-    const now = this.reading, free = !this.g.busy && !this.g.scene // nothing lies over the code, and not over the opening either
+    // nothing lies over the code, and not over the opening either. Beside the code there's a small paper for the very few things that can't wait
+    const { g, reading: now } = this, street = !g.busy && !g.scene, wall = g.busy && !g.scene && g.world.shot.k === 'stage'
     if (now) {
-      now.left -= dt; if (!free || (now.holds && !now.holds())) now.left = Math.min(now.left, 0.4)
+      const open = (now.small ? wall : street) && (!now.holds || now.holds()); now.left -= dt
+      if (now.stays && open) now.left = Math.max(now.left, 0.5)
+      // (somebody opened a door before they could read it: it comes once more)
+      if (now.stays && !open && now.left > 1.5) { this.lines.push(now.stays); now.stays = null }
+      if (!open) now.left = Math.min(now.left, 0.4)
       if (now.left <= 0.4) this.news.classList.remove('on')
-      if (now.left <= 0) this.reading = null
+      if (now.left <= 0) { this.reading = null; g.world.slip = null }
       return
     }
-    const next = this.lines.findIndex(l => l.age >= 0); if (next < 0 || !free) return
-    const { line, holds } = this.lines.splice(next, 1)[0]!, text = this.news.lastElementChild as HTMLElement; text.style.width = ''; text.textContent = line
+    this.search -= dt
+    const next = street ? this.lines.findIndex(l => l.age >= 0) : wall && this.search <= 0 ? this.lines.findIndex(l => l.age >= 0 && l.short) : -1; if (next < 0) return
+    const q = this.lines[next]!, small = !street, line = small ? q.short! : q.line, { holds } = q, text = this.news.lastElementChild as HTMLElement; this.news.classList.toggle('small', small); text.style.width = ''; text.textContent = line
     // two lines are shorter than the paper could be, so it's cut to the longer one
     const words = document.createRange(); words.selectNodeContents(text); const rows = [...words.getClientRects()]
     if (rows.length > 1) text.style.width = `${Math.ceil(Math.max(...rows.map(r => r.width))) + 1}px`
+    const wide = text.offsetWidth, high = text.offsetHeight, at = small ? this.bare(wide, high) : this.beside(wide, high); if (at === null) { this.search = 0.6; return }
+    if (small && q.stays) q.short = undefined; else this.lines.splice(next, 1)
+    q.read?.()
     // it comes down from above the picture on two cords, like the washing
-    this.news.firstElementChild!.innerHTML = hanging(text.offsetWidth, text.offsetHeight, 31 + line.length, innerHeight * 0.0056); this.news.style.left = `${this.beside(text.offsetWidth, text.offsetHeight).toFixed(1)}px`; this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), holds }
+    this.news.firstElementChild!.innerHTML = hanging(wide, high, 31 + line.length, innerHeight * (small ? 0.0046 : 0.0056)); this.news.style.left = `${at.toFixed(1)}px`; this.news.classList.add('on'); this.reading = { left: Math.max(4.4, 1.6 + line.length / 15), small, holds, stays: !small && q.stays ? q : null }
+    if (small) g.world.slip = { x0: at - wide / 2, y0: 0, x1: at + wide / 2, y1: this.news.offsetTop + high }
   }
 }

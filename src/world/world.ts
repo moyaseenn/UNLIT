@@ -452,6 +452,8 @@ export class World {
   rider: Ledge | null = null
   /** where the second player's feet are: a hoist goes up for them as well */
   guest: { x: number; y: number; vx: number; feet: V3; lamp: V3; runs: boolean } | null = null
+  /** a small paper that hangs in the picture for a few seconds while somebody writes (together.ts), on the page: nobody's words go there */
+  slip: { x0: number; y0: number; x1: number; y1: number } | null = null
   /** the hoists of one house */
   rides(i: number): { ledge: Ledge; y0: number; y1: number }[] { return (this.answers.get(i) ?? []).flatMap(a => (a as unknown as { rides: { ledge: Ledge; y0: number; y1: number }[] } | null)?.rides ?? []) }
   go(shot: Shot, seconds = 0.95): void { this.shot = shot; this.since = 0; this.length = Math.max(0.001, seconds); if (this.follow.calm && seconds > 0.3) { fade(this.ink.gl.domElement); seconds = 0 } this.onward(seconds) }

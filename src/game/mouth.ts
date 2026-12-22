@@ -42,12 +42,13 @@ export function around(w: World, [x, y, z]: V3, side: number, up: number, down: 
 const seen = (r: Rect): boolean => r.x1 > 0 && r.y1 > 0 && r.x0 < innerWidth && r.y0 < innerHeight
 /** Somebody's whole face, with what they wear on their head. */
 export const faceOf = (w: World, who: Folk): Rect => { const p = who.middle(A); return around(w, [p.x, p.y, p.z], who.round * 1.15, who.round * 1.4, who.round * 1.15) }
-/** Every face in the picture but one: ours, the other player's, and everybody's in the street. */
+/** Every face in the picture but one: ours, the other player's, and everybody's in the street. And the small paper that says when the other one comes or goes. */
 export function faces(w: World, but?: Folk): Rect[] {
   const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))
   if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
   // the other one of us, with the paper over their hood that has their name on it (friend.ts). For somebody who only runs by nobody's paper is hung somewhere else
   if (w.guest && !w.guest.runs) { const [x, y, z] = w.guest.feet; all.push(around(w, [x, y + 1.1, z], 0.36, 1, 0.3), around(w, w.guest.lamp, 0.2, 0.28, 0.24)) }
+  if (w.slip) all.push(w.slip)
   return all.filter(seen)
 }
 /** Every lamp in the picture that is alight or could be: over doors, on posts, the ones of the sign, and the lantern in our hand. And what a house itself wants to keep free. */
