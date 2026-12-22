@@ -46,7 +46,7 @@ export class Somebody {
     this.features = { ...featuresOf(as.look, as.seed), ...OWN[as.name] }; const size = Math.min(1.5, 0.72 + thick * 9)
     this.hands = [{ side: 1, wrist: [0, 0, 0], size }, { side: -1, wrist: [0, 0, 0], size }]; this.shut = [pose(this.hands[0], this.holds[0]), pose(this.hands[1], this.holds[1])]
     const f = new Flesh(); this.swing = head(f, this.features, 0).swing; for (const s of [0, 1] as const) { hand(f, this.hands[s], HANDS + s * HAND, s ? 4.5 : 3.5, handPaper(HANDS_AT, SHEET), 6); if (tools[s]) tool(f, tools[s], 2 + s) }
-    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheetOf(`town/${as.name}`, [176, 118, 84]), black: BLACK, dial: 0.2, bright: 1.55, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) }); this.mesh = this.body.mesh
+    this.body = new Body(ink, f.geometry(), { bones: N, number, sheet: sheetOf(`town/${as.name}`, [176, 118, 84]), black: BLACK, dial: 0.2, bright: { skin: 0.72, skinMid: 0.8, skinDark: 0.95, skinDeep: 1.1 }[as.skin] ?? 0.8, faces: [0], again: faceAgain({ at: [0, 0], sheet: SHEET, fine: FINE }) }); this.mesh = this.body.mesh
   }
   /** how high the middle of the head sits over the neck */
   get up(): number { return 0.15 * this.features.high * this.features.size }
