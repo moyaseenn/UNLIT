@@ -87,6 +87,15 @@ The first jump of the game is 1.8 m, on to HELLO, and somebody new taps the key.
 
 **Rubbish.** Her scarf and cape alone made 3 MB of it in every picture and were the biggest single piece of work in one (4.5 ms on a processor four times slower). They're written without throw-away lists now, and move the same to within a third of a millimetre after 400 steps in a storm. Every bone of everybody comes out exactly the same in a third of the time.
 
+**Her feet are on something** (`src/world/footing.ts`, `src/move/body.ts`). Her body lives on a flat drawing, along the street and up, and doesn't know how deep in the picture a wall lies. So the walls between two houses held her where they weren't drawn: 1.1 to 2.1 m further back. Two new players saw it at once, boots below the edge, or in the air past the end of a wall. Of 183 things that carry somebody between the quay and the tenth house 119 had such a place. Now three things are true:
+- When a place is built, everything that says it holds gets looked at: at which depth is there a drawn top at that height, along most of it? That's where she walks, and the second player 30 cm behind her, or in front where a ledge is thin. What isn't drawn doesn't hold, and neither does what stands so close under another ledge that she'd have to go round it.
+- A low wall between two houses is as deep as a bench and comes forward to where she runs. On the arch it's a shelf on two stone brackets, from roof to roof.
+- At an edge she comes to rest with her middle no more than 12 cm beyond it, so one boot is always on it. No key pressed: she stops with her toes there, from full speed in 0.15 s. A key pressed: she runs over it as before, and the 0.1 s in which she can still jump begins at the same place. Whatever catches her by its edge pulls her on to it.
+
+`node tools/watch/feet.mjs dist/UNLIT.html` goes over every ledge a step at a time for both players and then runs and jumps the whole way with real keys, there and back.
+
+**Lay it on the card before you draw with it.** A picture the size of a shadow (4096 x 4096) is really made by the card the first time it's drawn into or read from. Did that happen in the middle of a jump, the picture stood for 0.2 s. So the first trial draw of a shader comes after its shadows and its papers are there. The wood of the coding sign is painted by the helper while she walks to the door (it was 0.3 s of our own work in the picture in which the screen opened), and the shapes of the lanterns are cut once and kept.
+
 ## Not found
 
 Nintendo's own numbers for Mario's jump, only measured ones. How long Chrome really takes from a key to the screen on an HP laptop: that needs the laptop and a fast phone camera.

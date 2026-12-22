@@ -1,0 +1,2 @@
+export const describe = (n, f) => { console.log(n); f() }, it = (n, f) => { try { f(); console.log('  ok  ', n) } catch (e) { console.log('  NOT ', n, '\n' + e.message) } }
+export const expect = a => ({ toEqual: b => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(Array.isArray(a) ? a.length + ' lines\n' + a.slice(0, 60).join('\n') : JSON.stringify(a)) }, toBe: b => { if (a !== b) throw new Error(`${a} instead of ${b}`) } })

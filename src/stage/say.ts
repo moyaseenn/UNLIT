@@ -10,7 +10,7 @@ import { speech } from '../audio/speech'
 import type { Voice } from './balloon'
 import { seedOf, words } from './paper'
 import type { Rect } from './plan'
-import { along, farFrom, past, price, REACH, room, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
+import { along, farFrom, footOf, past, price, REACH, room, tongue, type Found, type Mouth, type Room, type Side, type Spot, type Tongue } from './room'
 import './say.css'
 
 export type { Voice } from './balloon'
@@ -332,9 +332,9 @@ export class Say {
       this.looked += dt; if (this.looked > LOOKS) this.look(s, m)
       this.last = { x: s.x, y: s.y, side, when: clock }
     }
-    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, t = swung(s, tongue({ x0: x, y0: y, x1: x + w, y1: y + h }, m, em, side, s.bend, s.lean), m, x, y, dt)
+    const x = Math.abs(s.vx) < 3 ? Math.round(s.x) : s.x, y = Math.abs(s.vy) < 3 ? Math.round(s.y) : s.y, b = { x0: x, y0: y, x1: x + w, y1: y + h }, t = swung(s, tongue(b, m, em, side, s.bend, s.lean), m, x, y, dt)
     const ease = (q: number, n: number): number => 1 - (1 - Math.max(0, Math.min(1, q))) ** n, grow = ease(s.t / 0.42, 2.6), open = ease((s.t - 0.3) / 0.7, 2)
-    press.paper?.lay({ x, y, t, grow, open, foot: em * 0.6, behind: this.o.behind?.() ?? null })
+    press.paper?.lay({ x, y, t, grow, open, foot: footOf(b, t.side, em), behind: this.o.behind?.() ?? null })
     // the letters are written on it: they grow with it, and where it's still rolled up there are none
     const L = side === 'up' || side === 'down' ? h : w, cut = `${Math.min(L, (1 - open) * L + 9 * Math.min(1, (1 - open) * 12)).toFixed(1)}px`, st = this.el.style
     st.transform = `translate(${(t.tip.x + (x - t.tip.x) * grow).toFixed(2)}px, ${(t.tip.y + (y - t.tip.y) * grow).toFixed(2)}px) scale(${grow.toFixed(4)})`
