@@ -125,7 +125,7 @@ class Place {
       this.owner = w.person(cast.get(q.id)?.owner.look ?? { build: 'small', head: 'cap' }, numberOf(q.id, i)); this.owner.zone = i
     }
     const site = q.kind === 'site' && w.paint ? sites[q.id] : undefined
-    if (site) { const m = site.make(w, l, i); this.thing = 'next' in m ? yield* m : m; this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
+    if (site) { const m = site.make(w, l, i); this.thing = Symbol.iterator in m ? yield* m : m; this.group.add(this.thing.mesh); yield; this.owner = w.person(site.who, 11 + i * 3); this.owner.zone = i }
     const set = q.kind === 'set' ? island.sets?.[q.id] : undefined
     if (set) {
       const pos = (x: number, y: number, z: number): V3 => w.out(l, x, y, z)
@@ -585,7 +585,7 @@ export class World {
     ink.ink.uSky!.value.set((Math.atan2(-Math.cos(turn), -Math.sin(turn)) * 180) / Math.PI, 0)
     const md = turn - (m.az * Math.PI) / 180
     ink.sea.uniforms.uMoonDir!.value.set(-Math.sin(md), -Math.cos(md)); ink.sea.uniforms.uFwd!.value.set(-Math.sin(turn), -Math.cos(turn))
-    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.shared.uSoft!.value = this.glim.soft; (ink.shared.uBurns!.value as Vector2).x = this.glim.burns; (ink.shared.uFlame!.value as Vector3).copy(this.glim.pool); (ink.shared.uBoard!.value as Vector4).copy(this.glim.back); (ink.shared.uBlind!.value as Vector4).copy(this.glim.blind); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1)
+    if (this.paint) { ink.carry(k.light.x, k.light.y, k.light.z, 4.1 * this.glim.bright); ink.shared.uBare!.value = this.glim.bare; ink.shared.uSoft!.value = this.glim.soft; (ink.shared.uBurns!.value as Vector2).x = this.glim.burns; (ink.shared.uFlame!.value as Vector3).copy(this.glim.pool); (ink.shared.uBoard!.value as Vector4).copy(this.glim.back); (ink.shared.uBlind!.value as Vector4).copy(this.glim.blind); (ink.shared.uPost!.value as Vector3).copy(this.glim.post); ink.brush.uFocus!.value = cam.position.distanceTo(look) } else (ink.shared.uLantern!.value as Vector4).set(k.light.x, k.light.y, k.light.z, 4.1)
     k.lit({ zone: i, camera: cam, s: b.x, z: this.lane, ground: under })
     const c = this.lampHalo.geometry.getAttribute('aC'), wide = this.lampHalo.geometry.getAttribute('aH'); P1.copy(this.glim.glow).sub(cam.position); P1.setLength(Math.max(0.75, P0.copy(k.group.position).sub(cam.position).length() - P1.length() + 0.6)).add(this.glim.glow); /* always behind her and her lantern, or it would lie over them like fog */ for (let q = 0; q < 4; q++) { c.setXYZW(q, P1.x, P1.y, P1.z, 99); wide.setXY(q, ...this.glim.halo) } c.needsUpdate = wide.needsUpdate = true // the glow hangs behind the lantern and behind us, so it never lies over a face. When our flame is out on the board it lies on the wood right behind it
     ink.face(RIGHT.x, RIGHT.z); if (this.drawn++ % this.every === 0) ink.render(this.scene, cam, this.town, this.trail[0]!.spot.s, this.clock)

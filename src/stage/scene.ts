@@ -4,7 +4,7 @@
  * hang a night's lanterns). The small games in openers/ and the writing in
  * floor.ts all work through this.
  */
-import type { Broken, Night, Ran, Test } from '../content/build'
+import type { Broken, BuildPlan, Night, Ran, Test, Turn } from '../content/build'
 import { before } from '../content/python'
 import type { Explanation } from '../engine/explain'
 import type { Check, DemoReport, Engine, Json, Lang, RunReport, TraceEvent, Val } from '../engine/types'
@@ -62,7 +62,9 @@ export interface Host {
   /** and it has printed all of it */
   over?(): Promise<void>
   /** an evening that is only shown: the thing does all these lines, one after the other */
-  perform?(lines: string[], fast: boolean): Promise<void>
+  perform?(turns: Turn[], fast: boolean): Promise<void>
+  /** every night has been tried: the street is back at tonight, and what the program makes tonight stands there, before anybody says a word about it */
+  back?(turns: Turn[]): Promise<void>
   /** what it is working with tonight has changed: biscuits, hours, a tune */
   night?(values: Record<string, Json>): void
   /** what the program said stands there at once, or goes away */
@@ -107,6 +109,23 @@ function held(setup: string, trace: readonly TraceEvent[], lang: Lang): Record<s
 export const linesOf = (out: string): string[] => {
   const all = out.replace(/\s+$/, '').split('\n')
   return all.length === 1 && !all[0] ? [] : all
+}
+/** The same with everything somebody typed in between, each where it was typed. */
+export function turnsOf(ran: DemoReport): Turn[] {
+  const most = linesOf(ran.out).length, all: Turn[] = []; let row = '', n = 0
+  const say = (text: string): void => { if (n++ < most) all.push(text) }
+  for (const e of ran.trace) if (e.k === 'out' || e.k === 'ask') { const rows = (row + e.s).split('\n'); row = rows.pop()!; rows.forEach(say); if (e.k === 'ask') all.push({ typed: e.reply }) }
+  if (row) say(row)
+  return all
+}
+/** Somebody comes and talks to a program. What they say depends on what they've heard so far, so it runs again with one more answer each time, until it asks no more or they've had enough. */
+export async function meet(talks: BuildPlan['talks'], night: Night, run: (night: Night) => Promise<DemoReport>): Promise<Night> {
+  if (!talks || night.typed) return night
+  for (const typed: string[] = []; ;) {
+    const ran = await run({ ...night, typed }), next = ran.error?.kind === 'EOFError' ? talks.next(linesOf(ran.out), typed) : null
+    if (next === null) return { ...night, typed }
+    typed.push(next)
+  }
 }
 
 

@@ -138,7 +138,7 @@ export class Ink {
       uWave: { value: new Vector4(0, -999, 0, -1) },
       // painted things
       tPaint: { value: null }, tFull: { value: null }, tOwn: { value: null }, uOwn: { value: new Float32Array(32).fill(-1) }, tPaints: { value: paintsTexture() }, tStrips: { value: stripsTexture() },
-      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uBare: { value: 0 }, /* 1 = the border of our own light is soft, because it travels */ uSoft: { value: 0 }, uBurns: { value: new Vector2(1, 1) }, uFlame: { value: new Vector3(0, -999, 0) }, uBoard: { value: new Vector4(0, 0, 0, -999) }, uBlind: { value: new Vector4(0, 0, 0, -999) }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 }, 
+      uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uBare: { value: 0 }, /* 1 = the border of our own light is soft, because it travels */ uSoft: { value: 0 }, uBurns: { value: new Vector2(1, 1) }, uFlame: { value: new Vector3(0, -999, 0) }, uBoard: { value: new Vector4(0, 0, 0, -999) }, uBlind: { value: new Vector4(0, 0, 0, -999) }, uPost: { value: new Vector3(0, -999, 0) }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 },
     }
     this.shadowMat = new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, side: DoubleSide, uniforms: { uShWin: this.shared.uShWin!, uShDir: this.shared.uShDir!, tPal: this.shared.tPal! } })
     this.sea = new RawShaderMaterial({
@@ -208,7 +208,7 @@ export class Ink {
     const own = (key * 0.6180339) % 1, t = time / (2.6 + 1.2 * own) + own * 7, n = Math.floor(t), f = Math.min(1, (t - n) * 3.2), h = (k: number) => { const x = Math.sin(k * 127.1 + own * 311.7) * 43758.5453; return x - Math.floor(x) - 0.5 }
     return 1 + 0.055 * (h(n - 1) + (h(n) - h(n - 1)) * f * f * (3 - 2 * f))
   }
-  /** The light we carry. */
+  /** The light we carry. Its border is brushed after a noise that stands still in the world, so it moves along with us and never jumps from one picture to the next. */
   carry(x: number, y: number, z: number, reach: number) { (this.shared.uLantern!.value as Vector4).set(x, y, z, reach) }
 
   /** Which way the street runs where we are (level, a unit long). The town's one light comes from the upper left of it, a little flatter for the painted world: its shadows are short and calm. */
@@ -320,7 +320,7 @@ export class Ink {
     const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; this.more = 0; for (const f of this.before) f(dt, camera)
     this.gl.info.reset(); this.meter?.begin()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
-    const boil = Math.floor(time * 2) % 5
+    const boil = this.painted ? 0 : Math.floor(time * 2) % 5 // (the old pen line is drawn anew twice a second. A painting stands still: what the pen still draws in it, a neighbour's sign or a wall, had a border of light that jumped between five shapes)
     this.shared.uBoil!.value = boil * 0.137
     if (!(this.shared.uKey!.value as Vector3).lengthSq()) this.face(1, 0) // (whoever draws a street says so before)
     this.shadows(town, s)
