@@ -597,6 +597,8 @@ export class Floor extends Desk {
     if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
     if (!c || c.error) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
+    // Nothing came back: then the sign says so, or nobody sees what went wrong.
+    if (c.got === null && !c.ok) return shapeOf(c.gotText || 'None', true)
     return c.got === undefined ? null : shapeOf(c.got, false)
   }
 

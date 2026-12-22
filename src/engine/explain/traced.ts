@@ -269,10 +269,16 @@ function spoken(k: Look, h: Heard, s: Spot): Finding | undefined {
   }
   const said = fixed(k, h, s, gave, need) ?? history(k, h, s, need)
   if (said) return said
+  // Two boxes and three quarters are three boxes, and nobody rounded anything.
+  const whole = Number(String(want ?? 'none'))
+  if (x.k === 'bin' && !Number.isInteger(Number(plain)) && Number.isInteger(whole) && Math.ceil(Number(plain)) === whole && !/\bround\(|:\.0f/i.test(k.c.answer ?? '')) {
+    return finding(k, 'cut-coin', [did && `${L} works out ${did} and gets ${gave}. What is left over counts as one more.`, `${L} gets ${gave}. What is left over counts as one more.`],
+      h.java ? 'A division of whole numbers drops the rest. `%` says how much that is.' : ['`//` drops what is left over, and `%` says how much that is.', '`//` drops what is left over.', 'A piece of one still counts as a whole one.'], sit(x))
+  }
   if (x.k === 'bin' && (typeof v === 'number' || v instanceof Real)) {
     const wrongSum = known && (typeof want === 'number' || /^-?\d/.test(String(want ?? '')))
     return finding(k, wrongSum ? 'crossed-sign' : 'plain-moth', [did && `${L} works out ${did} and gets ${gave}. ${need}`, `${L} works out ${source(k, x)} and gets ${gave}. ${need}`, `${L} gets ${gave}. ${need}`],
-      spare ?? (wrongSum ? 'Work tonight out on paper, one step at a time. The line leaves one of them out, or does one too often.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
+      spare ?? (wrongSum ? 'Work tonight out in your head, one step at a time. The line leaves one of them out, or does one too often.' : 'If one of those numbers looks wrong, go to the line that made it.'), sit(x))
   }
   if (x.k === 'sub' && x.i.k !== 'slice') {
     const from = s.values.get(x.x), at = code(h.m, s.values.get(x.i))
@@ -333,7 +339,7 @@ function history(k: Look, h: Heard, s: Spot, need: string): Finding | undefined 
   if (steps.length < 2) return undefined
   const round = own.some(e => e.loop)
   return finding(k, 'plain-moth', [`${name} goes ${some.join(', ')} tonight. ${need}`, `${name} ends at ${steps.at(-1)} tonight. ${need}`],
-    round ? `Go round by round on paper, and write down what ${name} should be after each one.` : `Go line by line on paper, and write down what ${name} should be after each one.`, { line: end!.stmt.line })
+    round ? `Press Esc, then walk through it with the arrow keys. Look at ${name} after every round, and stop where it goes wrong.` : `Press Esc, then walk through it with the arrow keys. Look at ${name} after every line, and stop where it goes wrong.`, { line: end!.stmt.line })
 }
 const setsName = (s: Stmt, id: string): boolean => (s.k === 'aug' ? [s.target] : s.k === 'set' ? s.targets : []).some(t => (t.k === 'name' && t.id === id) || (t.k === 'attr' && t.name === id))
 
