@@ -146,7 +146,7 @@ export function sites(g: Game): void {
       busy = true
       try {
         const engine = await engineFor(b.id.replace('build-', '')), it = loose('python', code), run = (night: Night): Promise<DemoReport> => engine.demo(it.mode, it.code, { setup: before(night, now) }), ran = await run(await meet(b.talks, {}, run))
-        voice ??= new Voice(g, thing, () => ({ along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, clear: () => ({ keep: [...faces(w), ...lamps(w, i), ...thing.keep().filter(q => !q[4]).map(([p, side, up, low]) => around(w, p, side, up, low))], spare: names(w, i).map(box => ({ box, price: 260 })) }) }))
+        voice ??= new Voice(g, thing, () => ({ along: true, within: { x0: 14, y0: 14, x1: innerWidth - 14, y1: innerHeight * 0.86 }, clear: () => ({ keep: [...faces(w), ...lamps(w, i), ...names(w, i), ...thing.keep().filter(q => !q[4]).map(([p, side, up, low]) => around(w, p, side, up, low))] }) }))
         if (!ran.error) { const turns = turnsOf(ran).slice(0, 30); let n = 0; voice.lay(turns.filter(t => typeof t === 'string')); await perform(thing, turns, { rest: s => g.wait(s), say: () => { n++; if (!g.busy) voice!.upto(n) } }) }
         await g.wait(3.2)
       } finally { voice?.hide(); busy = false }
