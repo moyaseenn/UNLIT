@@ -228,10 +228,14 @@ const ROPE = { x: 0.5, z: -0.03 }
 const HUT = -0.95, LEVER = 1.3, MID = 3.3, GATE = 5.22
 /** how wide the gate's leaf is */
 const LEAF = 2.4
-/** The last lamp of the town that isn't alight: it hangs under the roof of the lift, right over where she stands (game/cold-open.ts lights it). Its hook, and where the keeper stands. */
-export const LAST = { x: MID + 0.95, y: HI + 3.98, z: 0.9 }, KEEPER = 0.72, KNOB = (): V3 => { const a = LEAN(); return [LEVER - Math.sin(a) * 0.84, 0.56 + Math.cos(a) * 0.84, 0.44] }
+/** The last lamp of the town that isn't alight: it hangs under the roof of the lift, right over where she stands (game/lift.ts lights it), on a chain, so it hangs close to her. The end of the chain, and how long it is. */
+export const LAST = { x: MID + 1.12, y: HI + 3.44, z: 0.9 }, CHAIN = 0.54
+/** The keeper stands behind his lever, so one sees his hands on it. Where he stands, and the knob: as high as his chest */
+export const KEEPER = { x: LEVER - 0.18, z: 0.3 }, KNOB = (): V3 => { const a = LEAN(); return [LEVER - Math.sin(a) * ROD, PIVOT + Math.cos(a) * ROD, LEVERS] }
+/** the lever's joint above the ground, how long it is, and how far in front of the wall it stands: next to the lane, not in it */
+const PIVOT = 0.16, ROD = 0.62, LEVERS = 0.52
 /** how far his lever leans, to the left when he has pulled it */
-const LEAN = (): number => -0.2 + 0.52 * works.lever
+const LEAN = (): number => -0.36 + 0.52 * works.lever
 /** What people move here: the lever, 0 to 1 pulled, and the gate, 0 shut to 1 open. It is only shut on the night the game begins. Nothing moves unless somebody or something moves it. */
 export const works = { lever: 0, gate: 1 }
 const lift: SetPiece = {
@@ -247,7 +251,8 @@ const lift: SetPiece = {
       for (let y = 0.5; y < HI + 3; y += 2.9) { const out = y < 1 || y > HI + 2 ? 1.75 : 2.22; p.ink('wood'); p.box(-out, y, -0.2, out, y + 0.14, -0.06); p.tube([[-1.7, y + 0.1, -0.16], [1.7, y + 2.9, -0.16]], 0.045, 5); p.tube([[1.7, y + 0.1, -0.2], [-1.7, y + 2.9, -0.2]], 0.045, 5); if (out > 2) for (const q of [-1, 1]) k.lantern(q * 2.12, y - 0.22, -0.13, 0.6, 4.4, { from: y + 0.03 }) }
       k.striped(-2.3, HI + 4.2, -0.9, 2.3, HI + 4.42, 1.3)
       // the beam the last lamp hangs from
-      p.ink('wood'); p.box(-1.86, HI + 3.98, LAST.z - 0.07, 1.86, HI + 4.14, LAST.z + 0.07); for (const x of [-1.75, 1.75]) p.box(x - 0.07, HI + 3.98, -0.1, x + 0.07, HI + 4.14, LAST.z + 0.05)
+      p.ink('iron'); for (let i = 0; i < 7; i++) p.group(() => { p.move(LAST.x - MID, LAST.y + (CHAIN * (i + 0.5)) / 7, LAST.z); if (i % 2) p.ry(Math.PI / 2); p.scale(0.66, 1, 1); p.ring(0.05, 0.011, 12, 5) })
+      p.ink('wood'); p.box(-1.86, LAST.y + CHAIN, LAST.z - 0.07, 1.86, HI + 4.14, LAST.z + 0.07); for (const x of [-1.75, 1.75]) p.box(x - 0.07, HI + 3.98, -0.1, x + 0.07, HI + 4.14, LAST.z + 0.05)
       // the hauling rope runs round two wheels, behind the platform, which holds on to its right half
       for (const y of [HI + 3.4, 0.75]) p.group(() => {
         p.move(0, y, ROPE.z); p.ink('mustard'); p.group(() => { p.rx(Math.PI / 2); p.ring(ROPE.x, 0.07, 22, 6) }); for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; p.tube([[-Math.cos(a) * 0.48, -Math.sin(a) * 0.48, 0], [Math.cos(a) * 0.48, Math.sin(a) * 0.48, 0]], 0.03, 4) }
@@ -259,14 +264,14 @@ const lift: SetPiece = {
     // the keeper's hut
     p.group(() => { p.move(HUT, 0, 0); p.ink('mint', PAT.plankV, 'bone'); p.box(-1.1, 0, -0.4, 1.1, 2.5, 0.5); k.window(0, 1.0, 1.0, 0.95, { z: 0.51, kind: 'flat', bars: 'cross' }); p.ink('coral'); p.box(-1.3, 2.5, -0.6, 1.3, 2.66, 0.9, { tx: 0.1 }); k.board(0, 3.2, 0.1, 'Up', 0.62, { w: 1.5, frame: 'mustard', back: 'board', mat: 'cream', legs: 0.44 }) })
     // the iron stand of his lever, with the toothed arc it clicks into
-    p.ink('iron'); p.box(LEVER - 0.16, 0, 0.3, LEVER + 0.16, 0.07, 0.58); p.box(LEVER - 0.07, 0.07, 0.36, LEVER + 0.07, 0.62, 0.52); p.tube(arc(LEVER, 0.56, 0.36, 0.5, Math.PI - 0.5, 12).map(([x, y]) => [x, y, 0.37] as V3), 0.028, 5)
+    p.ink('iron'); p.box(LEVER - 0.26, 0, LEVERS - 0.12, LEVER + 0.26, 0.07, LEVERS + 0.12); p.box(LEVER - 0.06, 0.07, LEVERS - 0.1, LEVER + 0.06, PIVOT + 0.06, LEVERS - 0.045); p.tube(arc(LEVER, PIVOT, 0.3, 0.75, Math.PI - 0.75, 12).map(([x, y]) => [x, y, LEVERS - 0.06] as V3), 0.024, 5)
     k.streetLamp(-4.9, 0, 0.4, { h: 3.2, side: 1, r: 5 }); k.crate(-3.5, 0.4, 0.7); k.barrel(-2.85, 0.3, 0.9)
     // the town gate, shut for the feast: today everybody goes up by lift. Its post stands at the wall, with a lamp on it, and its one leaf reaches as far as the edge of the quay
     p.ink('copper'); p.box(GATE - 0.24, 0, -0.76, GATE + 0.24, 4.3, -0.34); p.box(GATE - 0.3, 4.3, -0.82, GATE + 0.3, 4.44, -0.28); k.lantern(GATE, 5.16, -0.55, 1.05, 4.6)
     gallows(k, -4.3, 0, SLIDE.to[1], 'mustard', 'plum')
   },
   moves: [
-    { at: [LEVER, 0.56, 0.44], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, 0.78, 0]], 0.036, 7); p.ink('redDark'); p.ball(0, 0.84, 0, 0.085, { seg: 10, rings: 7 }) }, move(g) { g.rotation.z = LEAN() } },
+    { at: [LEVER, PIVOT, LEVERS], draw(p) { p.ink('copper'); p.tube([[0, 0, 0], [0, ROD - 0.05, 0]], 0.032, 7); p.ink('redDark'); p.ball(0, ROD, 0, 0.075, { seg: 10, rings: 7 }) }, move(g) { g.rotation.z = LEAN() } },
     // one great leaf with its hinges at the wall. Shut it stands a little aslant, so one sees boards, straps and the ring, and not an edge that looks like a post
     { at: [GATE, 0, -0.32], draw(p) { p.group(() => { p.ry(-Math.PI / 2); greatDoor({ p, r: rng(7) } as unknown as Kit, LEAF / 2, LEAF, 3.3, -1) }) }, move(g) { g.rotation.y = 0.3 + 1.24 * works.gate } },
   ],
@@ -281,7 +286,7 @@ const lift: SetPiece = {
       p.ink('iron'); p.tube([[0, 3.06, -0.8], [x, 3.06, -0.82], [x, 3.06, z]], 0.035, 5); p.group(() => { p.move(x, 3.06, z); p.lathe([[0.045, -0.16], [0.06, -0.14], [0.06, 0.14], [0.045, 0.16]], 8) })
     },
   },
-  people: [some(who('old', 'cap', 'glasses'), [KEEPER, 0, 0.7], 'beckon', { face: -0.4 }), some(who('tall', 'headscarf', 'bag'), [-5.45, 0, 0.9], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-2.35, 0, 0.95], 'point', { face: 0.3 })],
+  people: [some(who('old', 'cap', 'glasses'), [KEEPER.x, 0, KEEPER.z], 'beckon', { face: -0.4 }), some(who('tall', 'headscarf', 'bag'), [-5.45, 0, 0.9], 'wave', { face: 0.4 }), some(who('child', 'bun'), [-2.35, 0, 0.95], 'point', { face: 0.3 })],
 }
 
 export const pier: Record<string, SetPiece> = { 'pier-1': landing, 'pier-2': market, 'pier-3': nets, 'pier-4': band, 'pier-5': lift }

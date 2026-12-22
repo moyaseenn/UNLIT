@@ -188,6 +188,8 @@ export class World {
   motions: Motion[] = []
   /** the pole goes up: something is about to be lit */
   raise = 0
+  /** the story shows her something: her head turns there (game/feel.ts) */
+  shows: V3 | null = null
   /** the room the page leaves for the picture while code is written (stage/plan.ts) */
   frame: Frame = { w: 1, h: 1, x0: 0, x1: 0.5, floor: 0.8, text: { x0: 0.5, y0: 0.3, x1: 1, y1: 0.6 } }
 

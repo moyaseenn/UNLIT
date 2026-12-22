@@ -6,19 +6,17 @@
  * It hangs from a hand the way anything hangs: its weight pulls it under the hand, so it stays behind when the hand sets off, swings through
  * when it stops, and the wind has it a little. Nobody animates that.
  */
-import { Group, Mesh, Vector2, Vector3, Vector4 } from 'three'
+import { Group, Vector2, Vector3, Vector4 } from 'three'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh, type HaloMesh } from './extras'
 import { cord } from './fronts/tower/forms'
 import { lathe } from './fronts/tower/build'
 import type { Lamp } from './kit'
-import type { Shape } from './fronts/tower/shape'
-import { Make } from './make'
-import { Pen, Sink, wedges, type V3 } from './pen'
-import type { Piece, Rule } from './pieces'
+import type { V3 } from './pen'
+import type { Rule } from './pieces'
+import { clear, LIT, prop } from './prop'
 import { yawAt } from './strip'
 import type { World } from './world'
-import { ZONES } from '../render/shaders'
 
 /** A ship's anchor lantern stands 28 to 56 cm high. This one is 46 with its handle up. */
 const TALL = 0.46
@@ -139,17 +137,3 @@ export class HandLamp {
   gone(): void { this.shine(0); clear(this.group); this.group.removeFromParent(); this.halo.geometry.dispose(); this.halo.removeFromParent() }
 }
 const NOW = new Vector3(), PULL = new Vector3()
-
-// Painted pieces in a group of their own, for which it is never dark. The coding screen brings the same few lines in world/prop.ts; as soon as that is here, these go
-const LIT = ZONES - 1
-function prop(w: World, into: Group, seed: number, rules: Record<string, Rule>, draw: (put: (name: string, of: string, S: Shape) => void) => void): void {
-  const list: Piece[] = []; if (!w.paint) return
-  draw((name, of, S) => { list.push({ name, of, S }) })
-  const p = new Pen(new Sink()).free(0, 0, 0); p.zone = LIT; p.paint = new Sink(true); p.marks = new Sink(true); p.repaint = true
-  new Make(p, seed).pieces(list, rules)
-  for (const [sink, mat, order] of [[p.paint, w.paint.solid, 0], [p.marks, w.paint.marks, 3]] as const) {
-    const g = sink.count ? wedges(sink, 1, !order)[0] : undefined; if (!g) continue
-    const m = new Mesh(g, mat); m.renderOrder = order; m.frustumCulled = false; into.add(m)
-  }
-}
-function clear(g: Group): void { g.traverse(o => { if (o instanceof Mesh) o.geometry.dispose() }); g.clear() }

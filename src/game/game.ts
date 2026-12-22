@@ -36,7 +36,7 @@ import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
 import { Kept } from './kept'
-import { faceOf, lamps, names } from './mouth'
+import { faces, lamps, names } from './mouth'
 import { Together } from './together'
 
 const params = new URLSearchParams(location.search)
@@ -357,7 +357,7 @@ export class Game {
   /** What a key in the air gives way to: somebody's words, lamps, the names over the doors, and every face but ours (it hangs over that one). */
   private overhead(): Rect[] {
     const w = this.world, i = w.island.strip.lotAt(w.body.x).i, paper = paperAt()
-    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...w.folk.filter(f => f.mesh.visible && Math.abs(f.along - w.body.x) < 9).map(f => faceOf(w, f))]
+    return [...(paper ? [paper] : []), ...lamps(w, i), ...[i - 1, i, i + 1].flatMap(n => names(w, n)), ...([0, 1, 2, 3] as const).flatMap(n => (n < w.level(i) ? w.answer(i, n).front ?? [] : [])), ...faces(w)]
   }
   /** A door without a program behind it says so. */
   private closed(): void {
