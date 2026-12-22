@@ -72,10 +72,13 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     draft: id => g.book.draft(id),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
     keep: (id, code) => { last = code; g.book.keep(id, code) },
-    sign: down => { w.haul(!down); return g.wait(0.72) },
+    // it hangs when it hangs: on a busy laptop its wood isn't painted yet, and then it comes down later than anybody would guess
+    sign: down => { w.haul(!down); return down ? Promise.race([g.until(() => !w.moving), g.wait(8)]) : g.wait(0.72) },
     home: () => {
-      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
+      w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true
+      w.raise = side === theirs && Math.abs(where.owner[0] - mine) < 1.3 ? 0 : 0.55 // (up on the roof the two stand so close that a lantern held up would hang right in front of that face)
       if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
+      if (climb === 3 && !back && place.far) void g.wait(1.6).then(() => w.fleet?.say(place.far!)) // somebody far out has read it, and answers
       return g.wait(1.3)
     },
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
@@ -98,13 +101,13 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   // a click beside the code must not take the keyboard away from it
   const hold = (e: MouseEvent): void => {
     if ((e.target as Element).closest?.('.cm-editor, input')) return
-    e.preventDefault(); if (!stage.code.classList.contains('fixed') && !stage.editor.view.hasFocus) stage.editor.focus()
+    e.preventDefault(); if (!/\b(fixed|resting)\b/.test(stage.code.className) && !stage.editor.view.hasFocus) stage.editor.focus()
   }
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
     talk(); owner.voice = 0; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
-    w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
+    w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false; if (how !== 'lit') w.fleet?.say(null)
   }
   if (back) {
     if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }

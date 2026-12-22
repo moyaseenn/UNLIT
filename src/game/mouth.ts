@@ -43,12 +43,13 @@ export function around(w: World, [x, y, z]: V3, side: number, up: number, down: 
 const seen = (r: Rect): boolean => r.x1 > 0 && r.y1 > 0 && r.x0 < innerWidth && r.y0 < innerHeight
 /** Somebody's whole face, with what they wear on their head. */
 export const faceOf = (w: World, who: Folk): Rect => { const p = who.middle(A); return around(w, [p.x, p.y, p.z], who.round * 1.15, who.round * 1.4, who.round * 1.15) }
-/** Every face in the picture but one: ours, the other player's, and everybody's in the street. */
+/** Every face in the picture but one: ours, the other player's, and everybody's in the street. And the small paper that says when the other one comes or goes. */
 export function faces(w: World, but?: Folk): Rect[] {
   const k = w.kid.group.position, all = w.folk.filter(f => f !== but && f.mesh.visible).map(f => faceOf(w, f))
   if (w.kid.group.visible) all.push(around(w, [k.x, k.y + 1.1, k.z], 0.25, 0.34, 0.2))
   // the other one of us. For somebody who only runs by nobody's paper is hung somewhere else
   if (w.guest && !w.guest.runs) { const [x, y, z] = w.guest.feet; all.push(around(w, [x, y + 1.1, z], 0.36, 0.44, 0.3), around(w, w.guest.lamp, 0.2, 0.28, 0.24)) }
+  if (w.slip) all.push(w.slip)
   return all.filter(seen)
 }
 /** Everybody who stands somewhere, from their shoes to their shoulders. A key doesn't hang in front of them either, because whoever waits up there has to be seen. Whoever walks by only walks by. */
@@ -72,6 +73,7 @@ export function lamps(w: World, at: number): Rect[] {
   }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
   if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
+  if (w.fleet?.talks) { const f = w.fleet.lamp, q = w.project([f.x, f.y, f.z]), r = innerHeight * 0.045; out.push({ x0: q.x - r, y0: q.y - r, x1: q.x + r, y1: q.y + r * 2.4 }) } // the light that answers from far out, and the road under it
   return out.filter(seen)
 }
 /** Both ends of what is written over the door where we stand, in the building's own metres (Frame.names in world/shot.ts). mine: where I stand along the front */

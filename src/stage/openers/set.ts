@@ -29,7 +29,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
   s.order()
   s.lanterns(night)
   host.board.want(null)
-  const note = paper(s, spec.tell[0] ?? o.ask, Math.max(1, lines.length)), { box } = note
+  const real = printed ? lines.join('\n') : written(want), note = paper(s, spec.tell[0] ?? o.ask, Math.max(1, lines.length), real), { box } = note
   box.maxLength = 34 * box.rows + (printed ? String(want) : written(want)).length // room for a wrong guess that is longer than the right one
   box.classList.add('guess') // the scripts that play every house know this round by it
   /** What stands on the paper goes up on the building at once, as far as it can be read. */
@@ -55,7 +55,7 @@ export async function set(s: Scene, o: Extract<Opener, { kind: 'set' }>): Promis
       box.readOnly = false
       box.focus()
     }
-    const wrong = near === null, real = printed ? lines.join('\n') : written(want), other = near && near !== 'same' ? near : null
+    const wrong = near === null, other = near && near !== 'same' ? near : null
     const marked = note.mark(wrong ? 'wrong' : 'right', wrong || other ? real : undefined, wrong ? off(said) : [])
     box.blur()
     await marked

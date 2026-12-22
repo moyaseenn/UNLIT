@@ -20,8 +20,13 @@ export const how = (r: Rule, made: Rule = '#8f8f8f plain'): How => {
   const [s, o] = typeof r === 'string' ? [r, {}] : r, [mat, paint] = s.trim().split(/\s+/); if (!mat || !paint || (paint !== 'plain' && !(paint in PAINT))) throw new Error(`how is this painted: "${s}"? First a colour, then a strip, like "sea board"`); return { mat, paint: paint as How['paint'], ...o }
 }
 
+/** How long this is. The same number as Math.hypot to the last bit, but it needs no list, and a house asks for it a hundred thousand times. */
+function hypot3(x: number, y: number, z: number): number {
+  x = Math.abs(x); y = Math.abs(y); z = Math.abs(z); const m = x > y ? (x > z ? x : z) : y > z ? y : z; if (!(m > 0)) return m
+  const a = x / m, b = y / m, c = z / m, s = a * a, d = b * b, p = s + d; return Math.sqrt(p + (c * c - (p - s - d))) * m
+}
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a: V3) => Math.hypot(...a), norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a: V3): number => hypot3(a[0], a[1], a[2]), norm = (a: V3): V3 => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l] }
 /** Edges that look this way are the pale, worn ones: up, to the left and a little to us, where the moon stands. */
 export const PALE: V3 = norm([-0.45, 0.8, 0.35])
 const DEG = Math.PI / 180, NONE = 0.4
@@ -40,8 +45,11 @@ export function study(S: Shape, crease = 50): Studied {
   const T = S.p.length / 3, id = places(S.p, 1000, SPOTS)
   const F: V3[] = [], area: number[] = []; for (let t = 0; t < T; t++) { const c = cross(sub(S.p[t * 3 + 1]!, S.p[t * 3]!), sub(S.p[t * 3 + 2]!, S.p[t * 3]!)); F.push(norm(c)); area.push(len(c) / 2) }
   // ---- neighbours: two faces that share an edge
-  const at = new Map<number, number[]>(), links: { a: number; b: number; i: number; j: number; turn: number; ea: number; eb: number }[] = []
-  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) { const i = id[t * 3 + e]!, j = id[t * 3 + ((e + 1) % 3)]!; if (i === j) continue; const k = Math.min(i, j) * 1e6 + Math.max(i, j), l = at.get(k); if (l) { for (const o of l) { const ot = Math.floor(o / 3); if (ot !== t) links.push({ a: ot, b: t, i, j, turn: dot(F[ot]!, F[t]!), ea: o % 3, eb: e }) } l.push(t * 3 + e) } else at.set(k, [t * 3 + e]) }
+  const links: { a: number; b: number; i: number; j: number; turn: number; ea: number; eb: number }[] = [], P = SPOTS.count, first = new Int32Array(P).fill(-1), last = new Int32Array(P), then = new Int32Array(T * 3).fill(-1), far = new Int32Array(T * 3) // every place keeps a row of the edges that start there and lead to a higher number (far)
+  for (let t = 0; t < T; t++) for (let e = 0; e < 3; e++) {
+    const i = id[t * 3 + e]!, j = id[t * 3 + ((e + 1) % 3)]!; if (i === j) continue; const lo = i < j ? i : j, hi = i < j ? j : i, me = t * 3 + e; far[me] = hi
+    if (first[lo]! < 0) first[lo] = me; else { for (let o = first[lo]!; o >= 0; o = then[o]!) { if (far[o] !== hi) continue; const ot = (o / 3) | 0; if (ot !== t) links.push({ a: ot, b: t, i, j, turn: dot(F[ot]!, F[t]!), ea: o % 3, eb: e }) } then[last[lo]!] = me } last[lo] = me
+  }
   const up = Array.from({ length: T }, (_, i) => i), root = (i: number): number => { while (up[i] !== i) { up[i] = up[up[i]!]!; i = up[i]! } return i }
   // cut ends: the paper of the body stops there, all along one line across the grain
   const across = (t: number, e: number) => { const a = S.uv[t * 3 + e]!, b = S.uv[t * 3 + ((e + 1) % 3)]!; return Math.abs(a[0] - b[0]) < 0.35 * Math.abs(a[1] - b[1]) }
@@ -58,8 +66,10 @@ export function study(S: Shape, crease = 50): Studied {
   for (const [a, b] of soft) up[root(a)] = root(b)
   const groups = new Map<number, number[]>(); for (let t = 0; t < T; t++) { const r = root(t), l = groups.get(r); if (l) l.push(t); else groups.set(r, [t]) }
   // ---- directions: faces that meet softly share their light
-  const near = new Map<number, number[]>(), n: V3[] = [], cr = Math.cos(crease * DEG); id.forEach((k, i) => { const l = near.get(k); if (l) l.push(i); else near.set(k, [i]) })
-  for (let i = 0; i < S.p.length; i++) { const f = Math.floor(i / 3); let s: V3 = [0, 0, 0]; for (const j of near.get(id[i]!)!) { const e = Math.floor(j / 3); if (dot(F[f]!, F[e]!) > cr) s = add(s, F[e]!, area[e]!) } n.push(norm(s)) }
+  const n: V3[] = [], cr = Math.cos(crease * DEG), from = new Int32Array(P + 1), near = new Int32Array(T * 3); for (const k of id) from[k + 1]!++ // the faces at place k are near[from[k]] to near[from[k + 1]]
+  for (let k = 0; k < P; k++) from[k + 1]! += from[k]!
+  { const fill = from.slice(); for (let i = 0; i < id.length; i++) near[fill[id[i]!]!++] = (i / 3) | 0 }
+  for (let i = 0; i < S.p.length; i++) { const f = F[(i / 3) | 0]!; let x = 0, y = 0, z = 0; for (let q = from[id[i]!]!, end = from[id[i]! + 1]!; q < end; q++) { const e = near[q]!, g = F[e]!; if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] > cr) { const k = area[e]!; x = x + g[0] * k; y = y + g[1] * k; z = z + g[2] * k } } n.push(norm([x, y, z])) }
   // ---- what each side is
   const sides: Side[] = [], of = new Array<number>(T), border = new Map<number, { l: (typeof links)[0]; mine: number; e: number; other: number }[]>()
   for (const tris of groups.values()) { let s: V3 = [0, 0, 0], A = 0; for (const t of tris) { s = add(s, F[t]!, area[t]!); A += area[t]!; of[t] = sides.length } const flat = len(s) / (A || 1); sides.push({ tris, kind: flat < 0.5 ? 'round' : 'flat', wide: 0, n: norm(s), v0: 0, high: 1 }) }
@@ -69,11 +79,12 @@ export function study(S: Shape, crease = 50): Studied {
     const cut = b.filter(x => { const o = x.l.a === x.mine ? [x.l.b, x.l.eb] : [x.l.a, x.l.ea]; return across(o[0]!, o[1]!) && !same(x.l) }).length; if (cut > b.length * 0.8 && s.kind === 'flat') { s.kind = 'end'; return }
     const big = b.filter(x => sides[x.other]!.wide > s.wide * 1.8).length; if (s.wide < 0.2 && big > 0) s.kind = 'edge' })
   // A beam whose paper folds round its corner into the end has no cut line there. It is an end all the same when the grain of all its neighbours runs straight at it: ask the faces up to two steps away (the first step is mostly a chamfer) that turn from it by more than 60 degrees
+  const seen = new Int32Array(T).fill(-1)
   sides.forEach((s, i) => {
     if (s.kind === 'end' || s.kind === 'round') return
-    const seen = new Set(s.tris); let ring = s.tris, all = 0, at = 0
+    for (const t of s.tris) seen[t] = i; let ring = s.tris, all = 0, at = 0
     for (let step = 0; step < 2; step++) {
-      const next: number[] = []; for (const t of ring) for (let q = 0; q < 3; q++) for (const j of near.get(id[t * 3 + q]!)!) { const f = Math.floor(j / 3); if (!seen.has(f)) { seen.add(f); next.push(f) } }
+      const next: number[] = []; for (const t of ring) for (let q = 0; q < 3; q++) { const k = id[t * 3 + q]!; for (let j = from[k]!, end = from[k + 1]!; j < end; j++) { const f = near[j]!; if (seen[f] !== i) { seen[f] = i; next.push(f) } } }
       ring = next; for (const f of ring) if (of[f] !== i && Math.abs(dot(F[f]!, s.n)) < 0.5) { const w = Math.sqrt(area[f]!); all += w; at += w * Math.abs(dot(grain(S, f), s.n)) } }
     if (all > 0 && at > all * 0.9) s.kind = 'end' })
   // its chamfer: a narrow side that lies along the end with one of its long borders, not one that only touches it with a corner

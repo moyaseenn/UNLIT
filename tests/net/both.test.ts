@@ -21,14 +21,19 @@ describe('two words on one wall', () => {
     const two = both(s('hi'), s('yo'), 'red')!
     expect(sig(both(two, s('yo'), 'red'))).toBe(sig(two)); expect(sig(both(s('yo'), two, 'blue'))).toBe(sig(two)); expect(sig(both(two, two, 'blue'))).toBe(sig(two))
   })
-  test('many lines go side by side, and an empty line stays where it was', () => {
-    const a = 'NURA\n\nIT IS ME\nNURA', b = 'NURA\n\nSEND CAKE\nNURA', sam = both(s(a), s(b), 'red')!, mia = both(s(b), s(a), 'blue')!
-    expect(sig(sam)).toBe(sig(mia)); expect(sam.rows.length).toBe(4)
-    expect(says(sam)[2]).toMatch(/^IT IS ME +SEND CAKE$/)
+  test('two secrets on a roof: everybody has rows of their own, and an empty line stays where it was', () => {
+    const a = 'NURA CALLING\n\n"YOU HID MY SHOES"\nNURA CALLING', b = 'NURA CALLING\n\n"YOU SNORE"\nNURA CALLING', sam = both(s(a), s(b), 'red')!, mia = both(s(b), s(a), 'blue')!
+    expect(sig(sam)).toBe(sig(mia)); expect(says(sam).map(r => r.trim())).toEqual([...a.split('\n'), ...b.split('\n')])
+    expect(sam.rows.every(r => new Set(r.map(c => c.coat)).size === 1)).toBe(true)
+    expect(sig(both(sam, s(b), 'red'))).toBe(sig(sam)); expect(sig(both(s(a), mia, 'red'))).toBe(sig(sam))
+  })
+  test('short words with many lines go side by side', () => {
+    const a = 'A\nB\n\nDOG', b = 'E\nF\nG\nCAT', sam = both(s(a), s(b), 'red')!, mia = both(s(b), s(a), 'blue')!
+    expect(sig(sam)).toBe(sig(mia)); expect(sam.rows.length).toBe(4); expect(says(sam)[3]).toBe('DOG  CAT')
     expect(sig(both(sam, s(b), 'red'))).toBe(sig(sam))
   })
   test('when both do not fit, both screens keep the same one', () => {
-    const a = Array(8).fill('A'.repeat(20)).join('\n'), b = Array(8).fill('B'.repeat(20)).join('\n')
+    const a = Array(8).fill('A'.repeat(40)).join('\n'), b = Array(8).fill('B'.repeat(40)).join('\n')
     expect(sig(both(s(a), s(b), 'red'))).toBe(sig(both(s(b), s(a), 'blue')))
   })
   test('numbers that differ are the same one on both sides', () => {

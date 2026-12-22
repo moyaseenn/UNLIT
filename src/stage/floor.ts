@@ -16,7 +16,7 @@ import { given, nextLine } from '../engine/explain/next-line'
 import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
-import { Desk, readOut, runKey } from './desk'
+import { Desk, readOut, runKey, tripOf } from './desk'
 import type { Hole } from './editor'
 import { rollers, starts } from './dials'
 import { codeOf, needOf, play as playOpener } from './openers'
@@ -77,6 +77,7 @@ export class Floor extends Desk {
       later = window.setTimeout(() => s.settle(!this.busy), 300) // once more when the camera has moved too, because words look where faces are
     }
     addEventListener('keydown', key, true)
+    stage.editor.view.contentDOM.addEventListener('focus', this.clicked)
     addEventListener('resize', refit)
     try {
       stage.editor.setup({ lang: spec.lang, closing: false })
@@ -95,6 +96,7 @@ export class Floor extends Desk {
       clearInterval(this.flip)
       clearTimeout(later)
       removeEventListener('keydown', key, true)
+      stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
       removeEventListener('resize', refit)
       s.leave()
       stage.listening = false
@@ -369,7 +371,7 @@ export class Floor extends Desk {
     const { stage, host } = this.s, { notes } = this
     if ((!notes.length && !this.stuck) || this.busy) return
     host.sound('paper')
-    const who = host.once?.('n') ? 'N., the old lamplighter' : undefined
+    const who = host.once?.('n') ? 'N., the lamplighter before you' : undefined
     stage.scrap({ ...(this.stuck ? this.line() : notes[this.hints % notes.length]!), who })
     this.hints++
     this.prompts()
@@ -455,7 +457,7 @@ export class Floor extends Desk {
       // The nights before the one worth watching go by quickly.
       if (!ok && !s.album) for (let i = 0; i < f; i++) await this.pass(report, i, Math.min(900, each(f)))
       s.lanterns(f)
-      perf.load(moments, new Set(stage.wire.names))
+      perf.load(moments, new Set(stage.wire.names), tripOf(said))
       const first = this.tries === 1
       await perf.play({ fast: this.fast, first: first ? 620 : ok ? 420 : 560, budget: first ? 5200 : ok ? 2600 : 5200 })
       s.here()
@@ -597,6 +599,8 @@ export class Floor extends Desk {
     if (this.s.album) return shapeOf(lastSaid(this.moments, report.ok), true)
     if (!c || (c.error && !this.s.printed)) return null
     if (this.s.printed) return c.gotText ? shapeOf(c.gotText, true) : null
+    // Nothing came back: then the sign says so, or nobody sees what went wrong.
+    if (c.got === null && !c.ok) return shapeOf(c.gotText || 'None', true)
     return c.got === undefined ? null : shapeOf(c.got, false)
   }
 

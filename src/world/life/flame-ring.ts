@@ -8,6 +8,8 @@ import { Vector3 } from 'three'
 
 /** It goes after the lantern in two steps, and each of them takes this many seconds. */
 const LAG = 0.55
+/** Nobody holds a lantern further away than this many metres. If it's further, it hasn't been hung into the hand yet (a new lamp starts in the middle of the world), and until then the border stays round whoever carries it. Otherwise it would come flying in from there, and somebody stands in the dark for four seconds beside their own burning lamp */
+const ARM = 3
 const OFF = new Vector3()
 
 export class Ring {
@@ -17,7 +19,8 @@ export class Ring {
 
   /** light: where it burns. body: who carries it. loose: up to 1 while the flame is out of its lantern or on its way, then the border goes wherever the flame goes. */
   step(dt: number, light: Vector3, body: Vector3, loose = 0): Vector3 {
-    OFF.copy(light).sub(body); if (this.fresh) { this.near.copy(OFF); this.far.copy(OFF); this.fresh = false }
+    OFF.copy(light).sub(body); if (loose < 0.05 && OFF.length() > ARM) OFF.copy(this.far)
+    if (this.fresh) { this.near.copy(OFF); this.far.copy(OFF); this.fresh = false }
     const u = 1 - Math.exp(-dt / (LAG * (1 - loose) + 1e-3))
     this.near.lerp(OFF, u); this.far.lerp(this.near, u); return this.at.copy(body).add(this.far)
   }

@@ -52,6 +52,8 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 .asks.street { place-content: center; padding-bottom: 14vh; }
 .asks.sorry { place-content: center; padding-bottom: 14vh; }
 .asks .paper { width: min(88vw, 96vh); }
+/* in a wide window it hangs beside the lantern and under the name of the game, and leaves both free */
+@media (min-aspect-ratio: 3/2) { .asks.sorry { place-content: start end; padding: 47vh 3vw 0 0; } .asks.sorry .paper { width: min(47vw - 23.5vh, 66vh); } } /* (so its left rope hangs beside the last letter, not in front of it) */
 .asks .in { padding: 1.5em 2em 1.6em; font-size: 1.24em; line-height: 1.3; text-wrap: balance; }
 
 /* and when it hangs in the world (world/hung.ts), the page only lays it out and keeps the fields: every word, every line and the cursor is written on the paper itself (ui/inked.ts). --m: one of its metres */
@@ -78,6 +80,13 @@ body:has(> .asks) > :is(.meet:not(.asks), .rope) { opacity: 0; pointer-events: n
 .news svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
 .news b { position: relative; display: block; padding: .72em 1.1em .5em; line-height: 1.15; font-weight: inherit; width: max-content; max-width: min(34em, 100vw - 2 * var(--edge) - 2.2em); white-space: normal; text-wrap: balance; }
 .news.on { opacity: 1; transform: translate(-50%, 0); }
+/* a few words of it for somebody who's writing, on a small paper over the bare wall */
+.news.small { top: max(var(--edge), 3vh); font-size: 1em; }
+.news.small b { padding: .62em .9em .4em; }
+/* where no wall is bare it stands behind the board with the keys, like a note that somebody stuck there, and it comes up from there */
+.news.tucked { top: auto; opacity: 1; transform: translate(-50%, 0); transition: none; clip-path: inset(-3em -3em 0); }
+.news.tucked > * { transform: translateY(112%); transition: transform .45s cubic-bezier(.3, 1.2, .5, 1); }
+.news.tucked.on > * { transform: none; }
 /* the words for the other player, as long as they aren't here */
 .words-slip { position: absolute; right: max(var(--edge) + 6px, 2.4vw); top: max(var(--edge) + 6px, 3.6vh); padding: .98em 1.5em .8em; color: #1a1034; rotate: 1.2deg; transform: translateY(calc(-115% - 3.6vh)); transition: transform .4s cubic-bezier(.3, 1.2, .5, 1); display: grid; justify-items: center; line-height: 1.2; }
 .words-slip.on { transform: none; }

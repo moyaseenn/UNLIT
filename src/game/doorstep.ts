@@ -5,6 +5,7 @@
  * whole house is in it, whatever sleeps in it wakes up (`alive`, world/deeds). Then it comes back to the two of you, they say what it means
  * to them (`lit`), and somebody in the next dark house strikes a lamp (guide.ts). One after the other, never two at once. What they say is in content/town/places, what they call is in calls.ts.
  */
+import { Vector3 } from 'three'
 import { places } from '../content/town/all'
 import { readingTime } from '../stage/say'
 import type { Folk } from '../world/people'
@@ -80,19 +81,21 @@ export class Doorstep {
   async back(after = 1.2): Promise<void> { await this.g.wait(after); if (!this.g.scene && !this.g.busy && this.g.guide.at < 0) this.call() }
 
   /** who is saying hello right now, and for how long you've been standing near somebody new */
-  private hello: Folk | null = null; private beside = 0
+  private hello: Folk | null = null; private hi = { id: '', text: '' }; private beside = 0
   /** Whoever you come near looks up and says hello, once. Not to somebody who only falls or runs past, or still stands in front of their face, and nobody talks on behind your back. */
   private step(dt: number): void {
     const { g } = this, w = g.world; if (!g.busy) w.closer = g.scene ? this.near : this.two ? 1 : g.guide.climbs ? 0.8 : g.hints.box('door') ? 1 : 0 // two who talk are worth a closer look. While somebody writes it stays as it was, so the way back out ends where it's needed
     if (g.busy || g.scene || !w.island) return
     const b = w.body, { hello } = this
-    if (hello && g.guide.talk.on !== hello) this.hello = null; else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) { g.guide.talk.hide(); this.hello = null }
+    if (hello && g.guide.talk.on !== hello) {
+      this.hello = null; if (!g.guide.talk.told(this.hi.text)) { this.greeted.delete(this.hi.id); this.beside = -0.6 } // it was gone before anybody could read it, so it still has to be said
+    } else if (hello && (Math.abs(hello.along - b.x) > NEAR + 2.5 || Math.abs(hello.at.y - b.y) > 3)) g.guide.talk.hide()
     const i = w.island.strip.lotAt(w.body.x).i, o = w.places[i]?.owner; if (!o || !this.dark(i)) { this.beside = 0; return }
-    const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : 0
+    const id = w.island.lots[i]!.id, gap = Math.abs(o.along - b.x), near = !!b.on && gap < NEAR && gap > 0.6 && Math.abs(o.at.y - b.y) < 2.5; this.beside = near ? this.beside + dt : Math.min(0, this.beside)
     if (this.greeted.has(id) || this.beside < 0.3 || (g.guide.talk.on && g.guide.talk.on !== o)) return
     this.greeted.add(id); if (g.book.mine(id) > 0) return // they know you by now
     // the other one of us was here already: nobody complains about the dark in front of a bright house
-    this.hello = o; g.guide.says(o, g.book.level(id) > 0 ? `${g.together.friendName || 'Your friend'} was here. Hang yours next to it.` : places.get(id)!.arrive)
+    this.hello = o; this.hi = { id, text: g.book.level(id) > 0 ? `${g.together.friendName || 'Your friend'} was here. Hang yours next to it.` : places.get(id)!.arrive }; g.guide.says(o, this.hi.text)
   }
 
   /** The last light of a house is on. Nobody's hands are tied: whoever runs off takes the picture along. */
@@ -107,10 +110,11 @@ export class Doorstep {
       // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(1.9), run])
-    } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
+      await g.wait(1.3); if (place.far) w.fleet?.say(place.far); await g.wait(0.3); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(place.far ? 3.6 : 1.9), run]) // (a light that answers wants to be watched)
+    } finally { w.go(place.far && o && !away() ? { k: 'pose', pose: answered(w, i) } : { k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
-    if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    if (o && !away()) { this.two = true; await Promise.race([g.wait(place.far ? 1.6 : 1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    if (place.far) { w.fleet?.say(null); w.go({ k: 'walk' }, 1.3) }
     await g.postcards.send(plan.id, !away())
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
@@ -138,4 +142,8 @@ function whole(w: World, i: number, to: number): Pose {
   const back = Math.max(20.5, wide / Math.max(0.6, w.camera.aspect)) / 0.63
   const p = across(w, mid, back, l.y + 10, l.y + 8.4)
   return { eye: p.eye.clone(), look: p.look.clone(), fov: p.fov }
+}
+/** The two of them on the roof from the side, and right beside them the water with the light that answers. */
+function answered(w: World, i: number): Pose {
+  const l = w.lot(i), f = w.island.lots[i]!.flip, at = (x: number, y: number, z: number): Vector3 => new Vector3(...w.out(l, x * f, y, z)); return { eye: at(8.2, 13.5, 14.5), look: at(3, 12.9, 0), fov: 35 }
 }
