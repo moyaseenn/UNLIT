@@ -29,7 +29,7 @@ import type { Trouble } from './line'
 import { Talk, newId } from './talk'
 import { isId, type Look } from './wire'
 
-export { makeCode, readCode, readPlace } from './code'
+export { makeCode, misread, readCode, readPlace } from './code'
 export type { Trouble } from './line'
 export type { Look } from './wire'
 
