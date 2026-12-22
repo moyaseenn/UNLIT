@@ -155,8 +155,10 @@ export class Game {
   async start(): Promise<void> {
     const at = params.get('at'); this.world.ink.early(this.world.scene, !params.has('plain')) // asks for the shaders of the first picture right away, they get built while everything else is on its way
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
-    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const houses = this.first(at); setTimeout(() => sound.prepare()); return houses }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
-    let got = 0; burn(0.45); await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')].map(p => p.then(() => burn(0.45 + 0.06 * ++got))))
+    // the flame grows with every house that stands (0.3 of it), and with the save, the paint and the letters (0.15)
+    let got = 0, houses = 0; const more = (): void => burn(0.45 + 0.025 * got + 0.3 * houses); more()
+    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const first = this.first(at, u => { houses = u; more() }); setTimeout(() => sound.prepare()); return first }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')].map(p => p.then(() => { got++; more() })))
     if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
     performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
     if (at !== null) this.skipTo(at)
@@ -179,9 +181,9 @@ export class Game {
   /** Where the player stopped the last time, if there was one. */
   private stopped(): Stand | null { const last = this.book.stand(); return last && this.book.seen('opening') && ISLANDS.includes(last.island) ? last : null }
   /** The houses of the first picture (`skipTo`, `sail` and `front` put up the same ones), built beside the game. */
-  private async first(at: string | null): Promise<void> {
+  private async first(at: string | null, stand: (u: number) => void): Promise<void> {
     const was = this.stopped(), id: IslandId = at !== null ? this.islandOf(at) : was && (!this.titling || was.island === 'saltwick') ? was.island : 'saltwick', { lots } = islands[id](), to = lots.findIndex(l => l.id === (at ?? was?.lot)), few = (from: number, n: number): number[] => Array.from({ length: n }, (_, i) => from + i)
-    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'))
+    await early(id, [...(this.titling ? few(0, 7) : []), ...(at !== null ? [...few(to - 2, 5), 0, 1, 2] : few(to - 1, Math.max(0, to) + 4 - to))].filter((i, n, all) => lots[i] && all.indexOf(i) === n), !params.has('plain'), (n, all) => stand(n / all))
   }
   private islandOf(lesson: string): IslandId { return road.find(r => r.lessons.includes(lesson))?.island ?? 'saltwick' }
   /** Somebody is on their way to a landing: its houses are built while the ship is still at sea. */
