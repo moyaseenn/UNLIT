@@ -197,7 +197,8 @@ export class World {
   private terraces: Ledge[][] = []
   private near = new Map<number, Ledge[]>()
   private wave: { from: Vector3; at: number; lots: number[]; /** how far up it was lit before */ top: number } | null = null
-  private hush = -1
+  /** the building that is being worked on, or the last one that was. hushed: how low the others have turned their light by now, 0 to 1 */
+  private hush = -1; private hushed = 0; private busy = false
   /** places where everybody is frightened, and until when */
   private alarms = new Map<number, number>()
   readonly crumbs: Crumbs
@@ -345,11 +346,11 @@ export class World {
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
     this.wave = { from, at: this.clock, lots: [i, ...also], top: this.glows[i]!.top }
-    this.light(i, 5, false); this.hush = -1
+    this.light(i, 5, false); this.busy = false
     for (const j of also) this.light(j, 5, false)
   }
   /** While one building is being worked on the others lower their voices. */
-  quiet(i: number): void { this.hush = i }
+  quiet(i: number): void { this.busy = i >= 0; if (i >= 0) this.hush = i }
 
   answer(i: number, n: Climb): Answer {
     let all = this.answers.get(i)
@@ -533,7 +534,7 @@ export class World {
     this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel && BOARD.set(...this.easel.at), post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
     this.boats?.update(dt)
-    this.lights()
+    this.lights(dt)
     this.show(dt)
     this.crowd(dt)
     if (this.paint) this.passing(under)
@@ -579,18 +580,21 @@ export class World {
     }
   }
 
-  private lights(): void {
+  private lights(dt: number): void {
+    // the light of the others goes back into their doors within half a second, and comes out again the same way
+    this.hushed = Math.max(0, Math.min(1, this.hushed + (this.busy ? dt : -dt) / 0.6)); const low = 19 * (1 - this.hushed) * (1 - this.hushed) - 1
     const ink = this.ink, now = this.clock, focus = P1.copy(this.shot.k === 'stage' ? this.now.look : this.kid.group.position)
     const wave = this.wave, w = ink.shared.uWave!.value as Vector4, age = wave ? now - wave.at : 0, reach = wave ? 1.5 + 5 * age + 9 * age * age : 0
     if (wave) { w.set(wave.from.x, wave.from.y, wave.from.z, reach); if (reach > 130) { this.wave = null; w.w = -1 } } else w.w = -1
     this.glows.forEach((g, i) => {
       const z = ink.zones[i]!, s = ink.spans[i]!, l = this.lot(i), t = now - g.at
-      const waiting = !!this.wave && (this.wave.lots.includes(i) || g.level === 5), low = this.hush >= 0 && this.hush !== i
+      const waiting = !!this.wave && (this.wave.lots.includes(i) || g.level === 5)
       const want = TOPS[g.level]!
       g.top = want > 100 ? want : g.top + Math.max(0, Math.min(want - g.top, 0.05 + (want - g.top) * 0.06)); g.heat = Math.max(0, g.heat - 0.007)
-      z.w = !g.level || low ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
+      z.w = !g.level ? -1 : t < WAVE ? 1.2 * Math.min(1, t * 8) + 16.5 * (1 - Math.pow(1 - t / WAVE, 1.55)) : 17.7 + (t - WAVE) * 24
       const first = waiting && this.wave!.lots[0] === i && g.level === 5 // what was lit already stays lit while the wave goes by
-      if (waiting) z.w = first && !this.wave!.top ? -1 : low ? -1 : z.w
+      if (first && !this.wave!.top) z.w = -1
+      if (this.hushed > 0 && this.hush !== i) z.w = Math.min(z.w, low)
       if (g.out !== undefined) { const u = (now - g.out) / (g.slow ?? 0.6); z.w = Math.min(z.w, 19 * (1 - u) * (1 - u) - 1); if (u >= 1) { g.out = undefined; this.douse(i) } }
       s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })

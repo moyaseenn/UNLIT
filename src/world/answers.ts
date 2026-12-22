@@ -74,6 +74,10 @@ export class Answer implements StageBoard {
     const all = this.blocks().filter(b => b.cell.text !== ' ').flatMap(b => [[b.x, b.y], [b.x + b.w, b.y - b.h]].map(([x, y]) => this.w.project(this.w.out(this.lot, x!, y!, FRONT)))), xs = all.map(p => p.x), ys = all.map(p => p.y)
     return all.length ? { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) } : null
   }
+  get low(): number | null {
+    if (!this.small || !this.peg || !this.places.size) return null
+    return Math.max(...[...this.places.values()].map(b => this.w.project(this.world(b.x, b.y - b.h, FRONT)).y))
+  }
   at(x: number, y: number): At | null {
     let best: At | null = null, far = 1e9
     for (const b of this.blocks()) {

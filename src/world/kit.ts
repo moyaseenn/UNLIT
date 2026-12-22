@@ -22,6 +22,8 @@ export class Notes {
   veils: Veil[] = []
   /** things that stand out over a ledge or over the way (the board with a name, a turret): whoever comes by there steps out in front of them. Along the street, and in height */
   bars: { x0: number; x1: number; y0: number; y1: number }[] = []
+  /** what nobody's words may cover, besides its lamps with a halo and its name: words it's built from, a lamp that is a piece of its own. The corners of a box, in the world */
+  clear: V3[][] = []
 }
 
 /** Pushes a ball in and out a little, so its edge is a row of petals. */
