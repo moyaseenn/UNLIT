@@ -46,14 +46,14 @@ export function knee(hip: V3, foot: V3, l1: number, l2: number, out: V3): V3 {
 }
 
 // ---- the mesh
-export interface Mark { /** the bone it hangs on */ bone: number; /** which thing it belongs to: where two things meet, the pen draws a line */ thing: number; /** how fat the line round it is, 0 none .. 7 the fattest (LINE in ink.ts) */ line: number; /** how big and round the body is here, in metres */ round: number; /** how its black gets drawn (INK in ink.ts) */ ink: number }
+export interface Mark { /** the bone it hangs on */ bone: number; /** which thing it belongs to: where two things meet, the pen draws a line */ thing: number; /** how fat the line round it is, 0 none .. 7 the fattest (LINE in ink.ts) */ line: number; /** how big and round the body is here, in metres */ round: number; /** how its black gets drawn (INK in ink.ts) */ ink: number; /** a second bone that pulls on it too, and how hard (0..1): cloth and elbows bend softly. The body needs `soft: true` then */ also?: number; share?: number }
 
 export class Flesh {
-  private p: number[] = []; private n: number[] = []; private paper: number[] = []; private mark: number[] = []; private ink: number[] = []; private i: number[] = []
+  private p: number[] = []; private n: number[] = []; private paper: number[] = []; private mark: number[] = []; private ink: number[] = []; private i: number[] = []; private both: number[] = []; private soft = false
   get tris(): number { return this.i.length / 3 }
   get points(): number { return this.p.length / 3 }
   /** paper: its place on the painted sheet, in metres of the picture that is drawn from the side */
-  point(at: V3, looks: V3, paper: V2, m: Mark): number { this.p.push(...at); this.n.push(...unit(looks)); this.paper.push(...paper); this.mark.push(m.bone, m.thing, m.line, m.round); this.ink.push(m.ink); return this.points - 1 }
+  point(at: V3, looks: V3, paper: V2, m: Mark): number { this.p.push(...at); this.n.push(...unit(looks)); this.paper.push(...paper); this.mark.push(m.bone, m.thing, m.line, m.round); this.ink.push(m.ink); const k = m.share ?? 0; this.both.push(m.bone, m.also ?? m.bone, k); if (k > 0) this.soft = true; return this.points - 1 }
   /** A triangle always looks the way its corners say, however it was given: where feathers fold over each other nothing turns inside out */
   tri(a: number, b: number, c: number): void {
     const at = (i: number): V3 => [this.p[i * 3]!, this.p[i * 3 + 1]!, this.p[i * 3 + 2]!], n = cross(sub(at(b), at(a)), sub(at(c), at(a))), looks = [a, b, c].reduce((s, i) => s + n[0] * this.n[i * 3]! + n[1] * this.n[i * 3 + 1]! + n[2] * this.n[i * 3 + 2]!, 0)
@@ -73,7 +73,9 @@ export class Flesh {
   }
   /** everything the graphics chip needs. aHang: bone, thing, line, roundness */
   geometry(): BufferGeometry {
-    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new Float32BufferAttribute(this.n, 3)); g.setAttribute('aPaper', new Float32BufferAttribute(this.paper, 2)); g.setAttribute('aHang', new Float32BufferAttribute(this.mark, 4)); g.setAttribute('aInk', new Float32BufferAttribute(this.ink, 1)); g.setIndex(this.i); return g
+    const g = new BufferGeometry(); g.setAttribute('position', new Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new Float32BufferAttribute(this.n, 3)); g.setAttribute('aPaper', new Float32BufferAttribute(this.paper, 2)); g.setAttribute('aHang', new Float32BufferAttribute(this.mark, 4)); g.setAttribute('aInk', new Float32BufferAttribute(this.ink, 1)); g.setIndex(this.i)
+    if (this.soft) { const n = this.points, on = new Float32Array(n * 4), hold = new Float32Array(n * 4); for (let i = 0; i < n; i++) { on[i * 4] = this.both[i * 3]!; on[i * 4 + 1] = this.both[i * 3 + 1]!; hold[i * 4] = 1 - this.both[i * 3 + 2]!; hold[i * 4 + 1] = this.both[i * 3 + 2]! } g.setAttribute('aBones', new Float32BufferAttribute(on, 4)); g.setAttribute('aHold', new Float32BufferAttribute(hold, 4)) }
+    return g
   }
 }
 

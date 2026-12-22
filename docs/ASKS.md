@@ -328,3 +328,9 @@ These are only examples. The helper who plays me should look at every picture li
 
 And the cap is 82 percent now, not 80.
 
+
+## 21. Mo, Tuesday December 22, 2026, about 1:51 AM (word for word): no letters over the code
+
+> I just restarted the program on my Mac that watches files (fseventsd), because it was holding 28 GB. If your server doesn't notice a change anymore, restart the server.
+>
+> And after I press Enter in the new coding screen, little letters still fly over the code for a moment. I don't want that, so please fix it too.
