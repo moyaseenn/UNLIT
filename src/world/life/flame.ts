@@ -65,7 +65,7 @@ const FRONT = [{ x: -0.62, long: 0.36, wide: 0.075, every: 0.35, seed: 0.4 }, { 
 const FREE = LICKS - LICK.length
 
 /** a piece that tore off: it goes on rising on its own and is gone after two tenths of a second */
-interface Torn { at: Vector3; go: Vector3; way: P; age: number; life: number; long: number; wide: number; bend: number }
+interface Torn { at: Vector3; go: Vector3; way: P; age: number; life: number; long: number; wide: number; bend: number; /** the letters it may not reach, how high they are in the world */ top: number }
 
 /** What it is told, once for every picture. */
 export interface Tell {
@@ -172,7 +172,7 @@ export class Fire {
     const on = (s: number): { p: P; d: P; r: number } => { let i = 1; while (i < AT.length - 1 && AT[i]! < s) i++; const u = clamp((s - AT[i - 1]!) / (AT[i]! - AT[i - 1]!)), a = pts[i - 1]!, b = pts[i]!, c = bent[i - 1]!, g = bent[i]!; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], d: unit(mix(c[0], g[0], u), mix(c[1], g[1], u)), r: mix(thick[i - 1]!, thick[i]!, u) } }
 
     const u = this.card.u, AB = u.uAB!.value as Vector4[], RS = u.uRS!.value as Vector4[]; let n = 0; const { box } = this; box[0] = box[1] = 1e3; box[2] = box[3] = -1e3
-    const put = (a: P, b: P, ra: number, rb: number, sa: number, sb: number): void => { AB[n]!.set(a[0], a[1], b[0], b[1]); RS[n++]!.set(ra, rb, sa, sb); for (const [p, r] of [[a, ra], [b, rb]] as const) { box[0] = Math.min(box[0], p[0] - r); box[1] = Math.min(box[1], p[1] - r); box[2] = Math.max(box[2], p[0] + r); box[3] = Math.max(box[3], p[1] + r) } }
+    const put = (a: P, b: P, ra: number, rb: number, sa: number, sb: number): void => { AB[n]!.set(a[0], a[1], b[0], b[1]); RS[n++]!.set(ra, rb, sa, sb); if (ra + rb > 1e-4) for (const [p, r] of [[a, ra], [b, rb]] as const) { box[0] = Math.min(box[0], p[0] - r); box[1] = Math.min(box[1], p[1] - r); box[2] = Math.max(box[2], p[0] + r); box[3] = Math.max(box[3], p[1] + r) } }
     for (let i = 0; i < SPINE; i++) put(pts[i]!, pts[i + 1]!, thick[i]!, thick[i + 1]!, AT[i]!, AT[i + 1]!)
 
     // ---- the licks: each one starts at its side, climbs along it, bends in again, and at the end lets go
@@ -189,11 +189,11 @@ export class Fire {
     const tip = on(0.93), beat = Math.floor(this.beats + 0.42) > before && chance(Math.floor(this.beats) * 2.3) < 0.35 + f.beat * 4
     this.tore -= dt; if ((this.face || o.trail) && (beat || (fly > 0.5 && this.tore <= 0)) && this.torn.length < FREE) {
       const from = on(0.93 - fly * 0.35 * chance(this.clock * 91)); this.tore = 0.035
-      this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * 0.7).addScaledVector(RIGHT, blown[0]), way: tip.d, age: 0, life: fly > 0.5 ? 0.13 : 0.24, long: S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6), wide: S * (0.034 + 0.03 * chance(this.clock * 53)), bend: (chance(this.clock * 71) - 0.5) * 1.6 })
+      this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * 0.7).addScaledVector(RIGHT, blown[0]), way: tip.d, age: 0, life: fly > 0.5 ? 0.13 : 0.24, long: S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6), wide: S * (0.034 + 0.03 * chance(this.clock * 53)), bend: (chance(this.clock * 71) - 0.5) * 1.6, top: o.at.dot(UP) + sky })
     }
     this.torn = this.torn.filter(t => (t.age += dt) < t.life)
     for (const t of this.torn) {
-      t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, l = t.long * (0.5 + 0.5 * h), w = t.wide * Math.sqrt(h) * soft(0, S * 0.15, sky - a[1] - l), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]
+      t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, l = t.long * (0.5 + 0.5 * h), w = t.wide * Math.sqrt(h) * soft(0, S * 0.15, t.top - o.at.dot(UP) - a[1] - l), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]
       put(a, p1, 0, w, 0.9, 0.95); put(p1, p2, w, w * 0.6, 0.95, 1); put(p2, p3, w * 0.6, 0, 1, 1.15)
     }
     u.uLicks!.value = LICK.length + this.torn.length

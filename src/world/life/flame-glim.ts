@@ -80,6 +80,8 @@ export class Glim {
   readonly back = new Vector4(0, 0, 0, -999); readonly blind = new Vector4(0, 0, 0, -999)
   /** 0 in its glass, 1 out on the board: how much of its light is a naked flame's, orange and close (render/paint/light.ts, uBare) */
   bare = 0
+  /** how soft the border of its light is: 0 is the hard painted one, for a light that stands still. 1 on its way, so the light goes along in one sweep (uSoft) */
+  soft = 0; private wide = 0
   /** the glow in the air round it: how wide (metres) and how strong. On the board there is none, the wood right behind it has all of its light */
   readonly halo: [number, number] = [2.3, 1.4]
   /** and where that glow is, as we see it */
@@ -145,7 +147,10 @@ export class Glim {
     // its spark burns along under the words as along a fuse, and the light on the wood goes with it: the line it is reading is the bright one
     const runs = this.is === 'there' && !!e.spark; if (runs) place(this.tip, e.spark!); this.along += ((runs ? 1 : 0) - this.along) * Math.min(1, dt * 9)
     this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up, behind: GLASS, glass: INSIDE })
-    this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * (inside ? 8 : 16)); this.bright = 1 + 0.8 * this.gone
+    this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * (inside ? 8 : 16)); 
+    // Its light gets wide while it still gets ready to jump, so nothing goes dark first and then bright again, and narrow when it's back
+    const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7); this.bright = 1 + 0.8 * this.wide
+    const moves = this.is === 'crouch' || flies || Math.abs(wide - this.wide) > 0.04; this.soft += ((moves ? 1 : 0) - this.soft) * Math.min(1, dt * (moves ? 18 : 3.5))
     this.burns = 1 + 0.03 * Math.sin(this.clock * 3.1 + 0.8 * Math.sin(this.clock * 1.27)) + 0.12 * this.flare
     // Where its light is. The flame's own middle wobbles, so the light stands over its foot (in the glass: in the middle of the glass) and a hand further out, or it would only graze the wood
     const out = C.set(m[8]!, m[9]!, m[10]!); this.pool.copy(this.at).addScaledVector(D.set(m[4]!, m[5]!, m[6]!), this.high * 0.4); if (this.along > 0.01) this.pool.lerp(this.tip, 0.7 * this.along); this.glow.copy(this.pool); this.pool.addScaledVector(out, 0.14)
