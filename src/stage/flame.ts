@@ -24,7 +24,9 @@ interface Spark {
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 /** how far left of the first column its foot stands, in its own size. The board keeps a strip free there (FACE.left in plan.ts), and in that strip it stands on every line, on indented ones too: so there is never a letter over it, and at least half a letter of air beside it */
-export const BESIDE = 0.81
+export const BESIDE = 0.85
+/** under or over letters: how high it gets with its longest tongue, in its own size, and how much air stays free over that */
+const TALL = 1.6, AIR = 0.2
 
 /** A piece of its way. run: along a line, in the gap over the letters. jump: up or down in the free strip on the left. over: from the strip up on to the words, off: back again, round the corner of the first letter both times. throw: through the air, where nothing is written */
 interface Leg {
@@ -238,7 +240,11 @@ export class Flame {
     const far = Math.hypot(x - this.x, y - this.y), beside = Math.abs(x - this.x) < this.size * 0.6
     if (!hasty) {
       if (beside && Math.abs(y - this.y) > this.size * 0.2) return leg('jump')
-      if (this.low < 1 && low < 1) return leg('run', Math.min(this.high * 0.3, far * 0.1, Math.max(0, y - this.roof(x, y) - this.size * 1.3 * low)))
+      if (this.low < 1 && low < 1) {
+        // a hop along the beam is only as high as the room up to the letters allows, everywhere on the way
+        const room = Math.min(...[0, 0.25, 0.5, 0.75, 1].map(t => mix(this.y, y, t) - this.roof(mix(this.x, x, t), Math.max(this.y, y)))) - this.size * (TALL * Math.max(this.low, low) + AIR)
+        return leg('run', Math.max(0, Math.min(this.high * 0.3, far * 0.1, room)))
+      }
       if (low < 1) return leg('over')
       if (this.low < 1) return leg('off')
     }
@@ -279,12 +285,12 @@ export class Flame {
       const b = e.box(n)
       if (b && b.y1 <= y + 2 && this.written(x, (b.y0 + b.y1) / 2)) return b.y1
     }
-    return this.top - this.size * 0.3
+    return this.top - this.size * 0.45
   }
 
-  /** How high it can stand here. */
+  /** How high it can stand here, with the longest tongue it has when it's happy, and air over that. */
   private fits(x: number, y: number): number {
-    return Math.max(0.6, Math.min(0.9, (y - this.roof(x, y)) / (this.size * 1.22)))
+    return Math.max(0.6, Math.min(0.9, (y - this.roof(x, y) - this.size * AIR) / (this.size * TALL)))
   }
 
   private free(x: number, y: number, low: number): number {
