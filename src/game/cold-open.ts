@@ -73,7 +73,7 @@ async function moths(g: Game, end: number, tower: number): Promise<void> {
   lift.order = 'stay'
   g.push = {}
   // the whole harbour, for the last time
-  const wide = across(w, s + 16, 74, 27, 13, 46)
+  const wide = across(w, s + 16, 74, 25.2, 11.2, 46)
   w.go({ k: 'pose', pose: wide }, 3)
   void g.glide(2.6, u => (w.moon.size = 1 + 0.55 * u * u * (3 - 2 * u)))
   g.hints.clear()
@@ -108,7 +108,7 @@ async function name(g: Game, tower: number): Promise<void> {
   const w = g.world, l = w.lot(tower), s = l.s + 7, title = new Title(w.ink, w.sheet, s)
   w.scene.add(title.mesh)
   g.push = {}; g.input.let()
-  w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 2.2)
+  w.go({ k: 'pose', pose: across(w, s, 66, 11.2, 13.2, 40) }, 2.2)
   await g.wait(1.5)
   for (let i = 0; i < 5; i++) { void g.glide(0.6, u => title.light(i, u)); sound.play('letter', { n: i }); await g.wait(0.2) }
   await g.wait(1.7)

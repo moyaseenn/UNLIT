@@ -60,7 +60,7 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   for (let i = 0; i <= 6; i++) w.raiseLot(i)
   const title = new Title(w.ink, w.sheet, s); w.scene.add(title.mesh)
   const moon = w.moon.az; w.moon.az = -26 // out of the way of the letters
-  w.go({ k: 'pose', pose: across(w, s, 66, 13, 15, 40) }, 0.001)
+  w.go({ k: 'pose', pose: across(w, s, 66, 11.2, 13.2, 40) }, 0.001)
   const lit = (async () => { await g.wait(0.35); for (let i = 0; i < 5; i++) { void g.glide(0.5, u => title.light(i, u)); await g.wait(0.13) } })()
   // a reload while two were playing: the line to the other one is open again before anybody presses anything
   if (Together.room) g.together.join(Together.room, Together.name || 'friend')

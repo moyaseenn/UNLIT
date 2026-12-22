@@ -537,10 +537,13 @@ export class World {
   /** What the sea in front of the quay throws back to us: those twelve lights that reach our eye the brightest, every one in its own colour. Each is one road of light on the water, like in every harbour at night. */
   private mirror(): void {
     const eye = this.camera.position, u = this.ink.sea.uniforms, to = u.uGlint!.value as Vector4[], colour = u.uGlintC!.value as Vector4[], all: { x: number; y: number; z: number; w: number; tint: number; far: number }[] = []
-    const add = (x: number, y: number, z: number, size: number, tint: number, far: number, more = 0): void => { all.push({ x, y, z, tint, far, w: more + (size * size) / Math.max(1, (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2) }) }
+    const add = (x: number, y: number, z: number, r: number, tint: number, far: number, more = 0): void => { all.push({ x, y, z, tint, far, w: more + (r * r) / Math.max(1, (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2) }) }
     if (this.kid.group.visible) { const l = this.kid.light; add(l.x, l.y, l.z, 1, 0, 30, 10) }
     for (const l of this.carried) add(l.x, l.y, l.z, 1, 0, 30, 9)
-    for (const q of this.places) if (q) for (const h of q.notes.halos) if (this.past(h.zone, h.p) > 0) add(h.p[0], h.p[1], h.p[2], h.size * h.power, h.tint, h.size > 0.8 ? 30 : 12)
+    for (const q of this.places) if (q) {
+      for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) add(l.p[0], l.p[1], l.p[2], l.r, 0, 30)
+      for (const h of q.notes.halos) if (h.power < 1 && this.past(h.zone, h.p) > 0) add(h.p[0], h.p[1], h.p[2], 2.4, h.tint, 12) // paper lanterns
+    }
     all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
     to.forEach((g, i) => { const l = all[i]; if (l) { g.set(l.x, l.y, l.z, 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); colour[i]!.set(...SHINE[l.tint]!, l.far) } else g.w = 0 })
   }
