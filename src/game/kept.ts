@@ -1,14 +1,14 @@
 /** The book that stays: everything a player has done, written into the save as it happens. */
 import type { Keeper } from '../play/save'
 import {
-  beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, seeBeat, signOf, standAt, typeDraft, win,
+  beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
   type LightId, type Stand, type Step,
 } from '../play/progress'
 import { CITY } from '../play/streets'
 import type { IslandId } from '../content/town'
 import type { StepName } from '../stage/spec'
 import type { Shape } from '../world/shape'
-import type { Book } from './book'
+import { isSite, siteLevel, type Book } from './book'
 
 const STEPS: Record<string, LightId> = { floor0: 0, floor1: 1, floor2: 2, beacon: 'beacon', return0: 'copper', return1: 'silver', return2: 'gold' }
 const CLIMBS: readonly LightId[] = [0, 1, 2, 'beacon']
@@ -29,10 +29,12 @@ export class Kept implements Book {
   private get me() { return this.keeper.player() }
 
   level(building: string): number {
+    if (isSite(building)) return siteLevel(this.draft(`${building}/at`))
     const { lights } = buildingOf(this.me, building)
     return lights.beacon ? 5 : !lights[0] ? 0 : !lights[1] ? 1 : !lights[2] ? 2 : 3
   }
   mine(building: string): number {
+    if (isSite(building)) return this.level(building)
     const { lights } = buildingOf(this.me, building), own = (light: LightId): boolean => !!lights[light] && lights[light].how !== 'code'
     return own('beacon') ? 5 : !own(0) ? 0 : !own(1) ? 1 : !own(2) ? 2 : 3
   }
@@ -48,8 +50,24 @@ export class Kept implements Book {
     this.keeper.change((p, at) => carryOver(p, { lights: [step], gates: [] }, at))
   }
   answers(building: string): (Shape | null)[] { return CLIMBS.map(light => signOf(this.me, { building, light })) }
-  draft(id: string): string | null { const step = stepOf(id); return (step && draftOf(this.me, step)?.code) ?? null }
-  keep(id: string, code: string): void { const step = stepOf(id); if (step) this.keeper.change((p, at) => typeDraft(p, step, { code }, at)) }
+  draft(id: string): string | null { if (isSite(id)) return this.piece(id); const step = stepOf(id); return (step && draftOf(this.me, step)?.code) ?? null }
+  /** A whole program is a piece of the player's own, and every step of it that is done or said is a beat. Neither is new to an old save. */
+  private piece(id: string): string | null {
+    const [site, what] = id.split('/')
+    if (!what) return pieceOf(this.me, id)?.code ?? null
+    if (what !== 'at') return this.seen(id) ? (pieceOf(this.me, id.replace('/', '-'))?.code ?? '') : null
+    if (this.seen(`${site}/all`)) return 'all'
+    let n = 0; while (this.seen(`${site}/done${n + 1}`)) n++; return n ? String(n) : null
+  }
+  keep(id: string, code: string): void {
+    if (isSite(id)) {
+      const [site, what] = id.split('/')
+      if (what === 'at') { if (code !== '0') this.see(code === 'all' ? `${site}/all` : `${site}/done${code}`); return }
+      if (what) this.see(id)
+      this.keeper.change((p, at) => keepPiece(p, id.replace('/', '-'), { name: '', code }, at)); return
+    }
+    const step = stepOf(id); if (step) this.keeper.change((p, at) => typeDraft(p, step, { code }, at))
+  }
   seen(what: string): boolean { return hasSeen(this.me, what) }
   see(what: string): void { if (!this.seen(what)) this.keeper.change((p, at) => seeBeat(p, what, at)) }
   beaten(gate: string): boolean { return this.me.gates[streetOf(gate)] !== undefined }
