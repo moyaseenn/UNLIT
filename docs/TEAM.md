@@ -766,3 +766,4 @@ If you see a `careful` or a `help` you can do something about, do it and say so.
 - 12:22 PM **Real game** done: IN play: House 4: after a wrong answer the little paper hangs under what Glim says now, never on nothing (seen by the lead)
 - 12:26 PM **words** done: Everything of mine is in and saved, my server 4196 and my browsers are closed. Seen at noon: calls and hellos off the names, Why? after 0.3 seconds, the cards one thing after the other, and the climb through the Ferry Office up to the fourth light. What's left stands in docs/later/words.txt
 - 12:28 PM **Real game** done: IN sound: The band has a little more floor and air, closer to ordinary records and just as loud as before (measured in numbers, docs/research/real/sound.md)
+- 12:30 PM **Real game** done: IN first: In the opening with two the name of the other one hangs over their own head, and goes up as soon as the key pushes it aside
