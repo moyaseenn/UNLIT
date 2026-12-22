@@ -18,6 +18,7 @@ import type { RepoView, RunReport } from '../engine/types'
 import { compare, shapeOf, type Shape } from '../world/shape'
 import { lastSaid } from './album'
 import { Desk, readOut, runKey } from './desk'
+import type { Hole } from './editor'
 import { codeOf, needOf, play as playOpener } from './openers'
 import { Left } from './pick'
 import { readingTime } from './say'
@@ -65,7 +66,7 @@ export class Floor extends Desk {
       stage.editor.setup({ lang: spec.lang, closing: false })
       stage.expect(needOf(spec))
       // Somebody who wrote here before comes back to their own lines, not to the wish and the small game before them.
-      const fresh = s.host.draft(spec.id) === null
+      const fresh = this.kept === null
       await this.greet(fresh)
       const well = spec.opener && fresh ? await this.open() : true
       await this.write(well)
@@ -87,6 +88,17 @@ export class Floor extends Desk {
       s.album?.remove()
       stage.close()
     }
+  }
+
+  /**
+   * What somebody wrote here before. A newer version of the game can ask for another program on this floor, and then the old lines don't
+   * fit into its gaps any more: it starts like new, with the wish and the small game, and not in the middle of something nobody explained.
+   */
+  private get kept(): { code: string; gaps: Hole[] | null } | null {
+    const { spec, host } = this.s, code = host.draft(spec.id)
+    if (code === null || !spec.holes) return code === null ? null : { code, gaps: null }
+    const gaps = refill(spec.starter, spec.holes, code)
+    return gaps && { code, gaps }
   }
 
   // ---- before writing ----
@@ -155,8 +167,8 @@ export class Floor extends Desk {
     host.board.got(null)
     host.board.moth(null)
     stage.picture.set(spec.picture)
-    const kept = host.draft(spec.id), gaps = kept !== null && spec.holes ? refill(spec.starter, spec.holes, kept) : null
-    if (kept !== null && (gaps || !spec.holes)) e.write(kept, gaps)
+    const { kept } = this
+    if (kept) e.write(kept.code, kept.gaps)
     else e.write(spec.starter, spec.holes)
     const single = oneLine(spec.starter) && spec.answers.every(oneLine)
     e.setup({

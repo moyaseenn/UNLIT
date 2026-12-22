@@ -12,6 +12,7 @@
  * bytes a second and not the whole save, and one damaged row costs one row.
  */
 import { isObject, type Dict } from './join'
+import { today } from './moved'
 import { blankPlayer, EMPTY_SAVE, findPlayer, merge, readSave, SCHEMA, type Building, type Player, type Save } from './player'
 
 const WORD = 'UNLIT '
@@ -112,8 +113,10 @@ export function rowOf(save: Save, key: RowKey): Save | null {
   const p = findPlayer(save, id)
   if (!p) return null
   if (building === undefined) return piece({ ...p, buildings: {} })
-  const b = p.buildings[building]
-  return b ? piece({ ...blankPlayer(p.id), buildings: { [building]: b } }) : null
+  // A row can still lie there under the name a house had before. What belongs in it is that house, whatever it's called today.
+  const now = today(building)
+  const b = p.buildings[now]
+  return b ? piece({ ...blankPlayer(p.id), buildings: { [now]: b } }) : null
 }
 
 /** The rows in which `to` differs from `from`. Saves are never changed in place, so parts that are the same object are the same. */
