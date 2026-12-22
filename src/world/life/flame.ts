@@ -83,6 +83,7 @@ export interface Tell {
   /** it is talking: 0 to 1, how far its mouth is open right now */ talk?: number
   /** it was put somewhere else, it didn't move there */ put?: boolean
   /** a fire without a face that flies and leaves sparks behind */ trail?: boolean
+  /** so many metres are free over its foot, up to the letters it stands under: it burns no higher than that, like a flame under a pot */ head?: number
   /** so many metres are free on its right, there a word begins: that arm stays on its own side */ room?: number
 }
 
@@ -166,6 +167,7 @@ export class Fire {
       const a = p[0] - tube.at[0], b = p[1] - tube.at[1], h = (a * tube.up[0] + b * tube.up[1]) / (hole.scale * tube.long), side = a * tube.up[1] - b * tube.up[0], free = (h < ROOF ? mix(0.115, 0.034, soft(ROOF - 0.12, ROOF, h)) : 0.034 + 0.42 * Math.max(0, h - RING)) * hole.scale, r = Math.min(thick[i]!, free), over = Math.abs(side) - (free - r)
       thick[i] = r; if (h < RING + 0.25 && over > 0) { const back = over * Math.sign(side) * (1 - soft(RING, RING + 0.25, h)); p[0] -= tube.up[1] * back; p[1] += tube.up[0] * back }
     })
+    const sky = o.head ?? 1e3, tall = Math.max(...pts.map(p => p[1])); if (tall > sky) for (const p of pts) p[1] *= sky / tall
     pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!; bent.push(unit(b[0] - a[0], b[1] - a[1])); void p })
     const on = (s: number): { p: P; d: P; r: number } => { let i = 1; while (i < AT.length - 1 && AT[i]! < s) i++; const u = clamp((s - AT[i - 1]!) / (AT[i]! - AT[i - 1]!)), a = pts[i - 1]!, b = pts[i]!, c = bent[i - 1]!, g = bent[i]!; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], d: unit(mix(c[0], g[0], u), mix(c[1], g[1], u)), r: mix(thick[i - 1]!, thick[i]!, u) } }
 
@@ -179,6 +181,7 @@ export class Fire {
       const low = l.from < 0.1, a = on(l.from + (low ? 0.05 : 0.3) * t), out = soft(0, 0.38, t), gone = soft(0.72, 1, t), long = S * l.long * luck * f.licks * out * (1 + 0.5 * fly) * (low ? 1 + 2.4 * Math.max(0, -q) : 1), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.75) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
       const p0: P = [a.p[0] - a.d[1] * -side * a.r * (0.42 + 0.3 * t) + a.d[0] * gone * S * 0.14, a.p[1] + a.d[0] * -side * a.r * (0.42 + 0.3 * t) + a.d[1] * gone * S * 0.14]
       const d0 = turned(a.d, -side * l.out * (low ? 1 : 1 - 0.55 * t) * open), d1 = turned(a.d, -side * (low ? 0.8 : 0.16) * open), d2 = turned(a.d, side * (0.42 + 0.3 * t) * open), p1: P = [p0[0] + d0[0] * long * 0.36, p0[1] + d0[1] * long * 0.36], p2: P = [p1[0] + d1[0] * long * 0.36, p1[1] + d1[1] * long * 0.36], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
+      const top = Math.max(p1[1], p2[1], p3[1]); if (top > sky) { const k = clamp((sky - p0[1]) / Math.max(1e-4, top - p0[1])); for (const p of [p1, p2, p3]) { p[0] = p0[0] + (p[0] - p0[0]) * (0.4 + 0.6 * k); p[1] = p0[1] + (p[1] - p0[1]) * k } }
       put(p0, p1, w * (1 - gone), w * 0.86, 0.4, 0.6); put(p1, p2, w * 0.86, w * 0.5, 0.6, 0.85); put(p2, p3, w * 0.5, 0, 0.85, 1.1)
     }
 
@@ -190,7 +193,7 @@ export class Fire {
     }
     this.torn = this.torn.filter(t => (t.age += dt) < t.life)
     for (const t of this.torn) {
-      t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, w = t.wide * Math.sqrt(h), l = t.long * (0.5 + 0.5 * h), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]
+      t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, l = t.long * (0.5 + 0.5 * h), w = t.wide * Math.sqrt(h) * soft(0, S * 0.15, sky - a[1] - l), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]
       put(a, p1, 0, w, 0.9, 0.95); put(p1, p2, w, w * 0.6, 0.95, 1); put(p2, p3, w * 0.6, 0, 1, 1.15)
     }
     u.uLicks!.value = LICK.length + this.torn.length

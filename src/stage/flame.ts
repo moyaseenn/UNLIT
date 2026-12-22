@@ -25,8 +25,8 @@ interface Spark {
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t
 /** how far left of the first column its foot stands, in its own size. The board keeps a strip free there (FACE.left in plan.ts), and in that strip it stands on every line, on indented ones too: so there is never a letter over it, and at least half a letter of air beside it */
 export const BESIDE = 0.85
-/** under or over letters: how high it gets with its longest tongue, in its own size, and how much air stays free over that */
-const TALL = 1.6, AIR = 0.2
+/** under letters: how high it burns there when it's calm, in its own size, and how much air stays free up to them */
+const TALL = 1.25, AIR = 0.2
 
 /** A piece of its way. run: along a line, in the gap over the letters. jump: up or down in the free strip on the left. over: from the strip up on to the words, off: back again, round the corner of the first letter both times. throw: through the air, where nothing is written */
 interface Leg {
@@ -71,6 +71,8 @@ export class Flame {
   private editor: Editor | null = null
   /** how many dots are free on its right before the first letter begins: its hands stay on its side */
   private room = 1e3
+  /** the letters over it end here, plus some air: its tongues get no higher, like a flame under a pot. (a place on the page) */
+  private sky = -1e4
   private sparks: Spark[] = []
   private lookAt: { x: number; y: number } | null = null
   private frame = 0
@@ -167,6 +169,7 @@ export class Flame {
     this.y = y
     this.low = 1
     this.room = this.free(x, y, 1)
+    this.sky = -1e4
     errand.put = true
   }
 
@@ -222,6 +225,8 @@ export class Flame {
     if (low < 1) { y = this.over(y); low = this.fits(x, y) }
     this.lookAt = { x, y }
     this.room = this.free(x, y, low)
+    // along a beam all the letters on the way count
+    this.sky = low < 1 ? Math.max(...(this.low < 1 ? [0, 0.25, 0.5, 0.75, 1] : [1]).map(t => this.roof(mix(this.x, x, t), y))) + this.size * AIR : -1e4
     if (ms < 24 || Math.hypot(x - this.x, y - this.y) < 1) {
       this.x = x
       this.y = y
@@ -238,13 +243,12 @@ export class Flame {
   private way(x: number, y: number, low: number, hasty: boolean): Leg[] {
     const leg = (how: Leg['how'], lift = 0): Leg[] => [{ how, x0: this.x, y0: this.y, x1: x, y1: y, lift, low, t: 0, life: 0 }]
     const far = Math.hypot(x - this.x, y - this.y), beside = Math.abs(x - this.x) < this.size * 0.6
+    if (this.low < 1 && low < 1 && Math.abs(y - this.y) < this.size * 0.2) {
+      // a hop along the beam is only as high as the room up to the letters allows, everywhere on the way
+      return leg('run', Math.max(0, Math.min(this.high * 0.3, far * 0.1, y - this.sky - this.size * TALL * Math.max(this.low, low))))
+    }
     if (!hasty) {
       if (beside && Math.abs(y - this.y) > this.size * 0.2) return leg('jump')
-      if (this.low < 1 && low < 1) {
-        // a hop along the beam is only as high as the room up to the letters allows, everywhere on the way
-        const room = Math.min(...[0, 0.25, 0.5, 0.75, 1].map(t => mix(this.y, y, t) - this.roof(mix(this.x, x, t), Math.max(this.y, y)))) - this.size * (TALL * Math.max(this.low, low) + AIR)
-        return leg('run', Math.max(0, Math.min(this.high * 0.3, far * 0.1, room)))
-      }
       if (low < 1) return leg('over')
       if (this.low < 1) return leg('off')
     }
@@ -288,7 +292,7 @@ export class Flame {
     return this.top - this.size * 0.45
   }
 
-  /** How high it can stand here, with the longest tongue it has when it's happy, and air over that. */
+  /** How big it is here: as big as anywhere, unless the letters over it are too low for that. */
   private fits(x: number, y: number): number {
     return Math.max(0.6, Math.min(0.9, (y - this.roof(x, y) - this.size * AIR) / (this.size * TALL)))
   }
@@ -354,7 +358,7 @@ export class Flame {
 
   private tell(): void {
     const l = this.lookAt, y = this.y - this.high * 0.35, dx = l ? l.x - this.x : 0, dy = l ? l.y - y : 0, d = Math.max(this.high * 0.8, Math.hypot(dx, dy))
-    Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room })
+    Object.assign(errand, { out: this.want, x: this.x, y: this.y, high: this.high, mood: this.mood, speed: this.speed, room: this.room, head: this.y - this.sky })
     errand.look = [dx / d, -dy / d]
     errand.talk = this.words > 0 ? Math.abs(Math.sin(this.words * 17) * Math.sin(this.words * 7.3 + 1)) : 0
   }
