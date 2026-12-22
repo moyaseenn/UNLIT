@@ -138,6 +138,7 @@ export class Ink {
       uShWin: { value: new Vector4(0, 1 / 80, -14, 1 / 30) }, uShDir: { value: new Vector3(0.8, 1.15, 1) },
       uTime: { value: 0 }, uBoil: { value: 0 }, uFar: { value: 44 }, uHaze: { value: new Vector4(0.365, 0.335, 0.64, 1.7) }, uNear: { value: 1 }, uAfar: { value: 0 }, uSide: { value: 1 }, uRound: { value: 135 }, /* metres from the island's middle to its street, for the wind (src/physics/wind.ts) */
       uWave: { value: new Vector4(0, -999, 0, -1) },
+      uNod: { value: new Vector4(0, -999, 0, 0) }, uLean: { value: new Vector3() }, // the great lamp that has just been lit (world/nod.ts)
       // painted things
       tPaint: { value: null }, tFull: { value: null }, tOwn: { value: null }, uOwn: { value: new Float32Array(32).fill(-1) }, tPaints: { value: paintsTexture() }, tStrips: { value: stripsTexture() },
       uMoonDir: { value: new Vector3(-0.45, 0.48, 0.65).normalize() }, uKey: { value: new Vector3() }, uAway: { value: new Vector3(1, 0, 0) }, uFront: { value: new Vector3(0, 0, 1) }, uTown: { value: 0.62 }, uHush: { value: 0 }, uBare: { value: 0 }, /* 1 = the border of our own light is soft, because it travels */ uSoft: { value: 0 }, uBurns: { value: new Vector2(1, 1) }, uFlame: { value: new Vector3(0, -999, 0) }, uBoard: { value: new Vector4(0, 0, 0, -999) }, uBlind: { value: new Vector4(0, 0, 0, -999) }, uPost: { value: new Vector3(0, -999, 0) }, uDusk: { value: 0 }, uShow: { value: 0 }, uDay: { value: 0 }, uTanY: { value: 0.315 }, uResY: { value: 720 },
@@ -152,7 +153,7 @@ export class Ink {
     this.halo = new RawShaderMaterial({
       glslVersion: GLSL3, vertexShader: HALO_VERT, fragmentShader: HALO_FRAG, side: DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
       blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneMinusSrcAlphaFactor,
-      uniforms: { uZone: this.shared.uZone!, uSpan: this.shared.uSpan!, uWave: this.shared.uWave!, uSide: this.shared.uSide!, uTime: this.shared.uTime!, tNoise: this.shared.tNoise!, uBoil: this.shared.uBoil!, uPainted: { value: 0 } },
+      uniforms: { uZone: this.shared.uZone!, uSpan: this.shared.uSpan!, uWave: this.shared.uWave!, uSide: this.shared.uSide!, uTime: this.shared.uTime!, tNoise: this.shared.tNoise!, uBoil: this.shared.uBoil!, uFront: this.shared.uFront!, uPainted: { value: 0 } },
     })
 
     this.quadGeo.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))

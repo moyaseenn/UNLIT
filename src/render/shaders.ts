@@ -27,6 +27,17 @@ float pastOf(vec4 zone, vec4 span, vec3 p) {
 }
 `
 
+/** The great lamp on a roof, right after it went on (world/nod.ts). uNod: its foot, and how long the spring under it is. uLean: how far it leans along x and z, and in the middle how much shorter its spring is.
+ *  The spring bends, and what stands on it turns as one piece: iron and glass never change their shape. (The whole town used to be squeezed while the light went by, and the letters stayed behind in the air.) */
+export const NOD = /* glsl */ `
+uniform vec4 uNod; uniform vec3 uLean;
+vec3 nod(vec3 p) {
+  vec3 q = p - uNod.xyz; if (uNod.w < .001 || q.y <= 0. || dot(q.xz, q.xz) > 1.) return p;
+  float t = length(uLean.xz) + 1e-6, h = min(q.y, uNod.w), a = t * h / uNod.w, up = q.y - h; vec2 way = uLean.xz / t; float along = dot(q.xz, way), c = cos(a), s = sin(a);
+  q.xz += way * (t * h * h / (2. * uNod.w) + along * (c - 1.) + up * s); q.y = h * (1. - uLean.y) + up * c - along * s; return uNod.xyz + q;
+}
+`
+
 /** Shared by everything that belongs to a zone. */
 export const WORLD_VERT = /* glsl */ `${HEAD}
 in vec3 position; in vec4 normal; in vec4 aA; in vec4 aB; in vec2 aUV; in vec3 aS;
@@ -43,7 +54,7 @@ out vec3 vW; out vec3 vN; out vec2 vUV; out vec3 vS; out float vDepth;
 flat out vec4 vA; flat out vec4 vB; flat out vec4 vZone; flat out vec4 vPar; flat out int vZi;
 uniform float uSide;
 ${PAST}
-${WIND}
+${WIND}${NOD}
 void main() {
   vA = aA; vB = aB; vUV = aUV; vS = aS;
   int zi = int(aA.y + .5);
@@ -66,9 +77,7 @@ void main() {
   float past = pastOf(vZone, span, p); // metres since the wave of light went by
   float on = step(0., past);
   #ifndef DYN
-    // the town takes a breath as the light reaches it
-    float k = clamp(past / 7.5, 0., 1.);
-    p.y += on * min(1., span.w) * max(aS.y, 0.) * (1. - k) * (1. - k) * sin(k * 11.) * .075;
+    p = nod(p);
     // cloth and leaves: almost still in the dark, alive in the light
     float sw = aB.y / 255.;
     if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
@@ -543,7 +552,7 @@ void main() {
 /** Flat rings of light around lamps, beams and other see-through shapes. */
 export const HALO_VERT = /* glsl */ `${HEAD}
 in vec3 position; in vec4 aC; in vec4 aH; // centre and zone, then size, kind, tint, phase
-uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform float uTime, uSide; uniform vec3 cameraPosition;
+uniform mat4 viewMatrix, projectionMatrix; uniform vec4 uZone[${ZONES}], uSpan[${ZONES}]; uniform float uTime, uSide; uniform vec3 cameraPosition, uFront;
 out vec2 vP; flat out vec4 vH; flat out float vOn;
 ${PAST}
 void main() {
@@ -556,7 +565,9 @@ void main() {
   vP = position.xy; vH = aH;
   vec4 v = viewMatrix * vec4(aC.xyz, 1.);
   v.xy += position.xy * aH.x * vOn * pop * (1. + .025 * sin(uTime * 3. + aH.w * 9.));
-  v.z -= .22;
+  if (aC.w > 90.) { // the glow of a lantern somebody carries lies in a plane along the houses, so no wall and no bulging glass ever cuts a piece out of it. It looks the same, only its depth is another
+    vec3 n = (viewMatrix * vec4(uFront, 0.)).xyz; float b = dot(v.xyz, n), c = dot((viewMatrix * vec4(aC.xyz, 1.)).xyz, n); if (b * c > 0.) v.xyz *= clamp(c / b, .6, 1.6);
+  } else v.z -= .22;
   gl_Position = vOn > .01 ? projectionMatrix * v : vec4(5., 5., 5., 1.);
 }`
 export const HALO_FRAG = /* glsl */ `${HEAD}

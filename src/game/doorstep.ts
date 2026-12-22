@@ -5,6 +5,7 @@
  * whole house is in it, whatever sleeps in it wakes up (`alive`, world/deeds). Then it comes back to the two of you, they say what it means
  * to them (`lit`), and somebody in the next dark house strikes a lamp (guide.ts). One after the other, never two at once. What they say is in content/town/places, what they call is in calls.ts.
  */
+import { Vector3 } from 'three'
 import { places } from '../content/town/all'
 import { readingTime } from '../stage/say'
 import type { Folk } from '../world/people'
@@ -107,10 +108,11 @@ export class Doorstep {
       // first the whole house, while the light goes down over it and everything begins to move
       w.go({ k: 'pose', pose: whole(w, i, close ? to : -1) }, 1.6)
       ;(w as World & { deed?(i: number): Deed | undefined }).deed?.(i)?.start()
-      await g.wait(1.6); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(1.9), run])
-    } finally { w.go({ k: 'walk' }, 1.5); g.push = null; g.scene = false }
+      await g.wait(1.3); if (place.far) w.fleet?.say(place.far); await g.wait(0.3); g.push = null; g.input.let(); x = b.x; y = b.y; run = g.until(away); g.postcards.look(); await Promise.race([g.wait(place.far ? 3.6 : 1.9), run]) // (a light that answers wants to be watched)
+    } finally { w.go(place.far && o && !away() ? { k: 'pose', pose: answered(w, i) } : { k: 'walk' }, 1.5); g.push = null; g.scene = false }
     // then whoever lives here, close enough to see them say it
-    if (o && !away()) { this.two = true; await Promise.race([g.wait(1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    if (o && !away()) { this.two = true; await Promise.race([g.wait(place.far ? 1.6 : 1.1), run]); g.guide.says(o, place.lit, 1.7); await Promise.race([g.wait(readingTime(place.lit) / 1000 + 1.2), run]); this.two = false; if (!away()) { g.guide.talk.hide(); await g.wait(0.35) } }
+    if (place.far) { w.fleet?.say(null); w.go({ k: 'walk' }, 1.3) }
     await g.postcards.send(plan.id, !away())
     this.call(to)
     // they stay up there until you've gone, and are back at their door when nobody is looking
@@ -138,4 +140,8 @@ function whole(w: World, i: number, to: number): Pose {
   const back = Math.max(20.5, wide / Math.max(0.6, w.camera.aspect)) / 0.63
   const p = across(w, mid, back, l.y + 10, l.y + 8.4)
   return { eye: p.eye.clone(), look: p.look.clone(), fov: p.fov }
+}
+/** The two of them on the roof from the side, and right beside them the water with the light that answers. */
+function answered(w: World, i: number): Pose {
+  const l = w.lot(i), f = w.island.lots[i]!.flip, at = (x: number, y: number, z: number): Vector3 => new Vector3(...w.out(l, x * f, y, z)); return { eye: at(7.6, 13.5, 14.5), look: at(2.4, 12.9, 0), fov: 35 }
 }

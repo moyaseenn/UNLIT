@@ -75,6 +75,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     home: () => {
       w.haul(true); w.go({ k: 'stage', lot: i, climb, view: 'house' }, 1.25); board.fly(); home = true; w.raise = 0.55
       if (!back) void g.wait(0.5).then(shine) // it's the letters that light the house
+      if (climb === 3 && !back && place.far) void g.wait(1.6).then(() => w.fleet?.say(place.far!)) // somebody far out has read it, and answers
       return g.wait(1.3)
     },
     // written down in the moment it is right, so nobody loses a light by shutting the laptop while the owner is still talking
@@ -103,7 +104,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   let how: Outcome = 'left'
   try { how = await new Floor(stage, host, spec).play() } finally {
     talk(); owner.voice = 0; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
-    w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false
+    w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false; if (how !== 'lit') w.fleet?.say(null)
   }
   if (back) {
     if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }

@@ -20,6 +20,8 @@ import type { OwnerLook } from '../content/town'
 import { places as cast } from '../content/town/all'
 import { Bones } from './bones'
 import { Crumbs } from './crumbs'
+import { Fleet } from './fleet'
+import { footOf, Nod } from './nod'
 import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
@@ -228,6 +230,9 @@ export class World {
   private spot: Mesh
   private kidMat: RawShaderMaterial
   private lampHalo: ReturnType<typeof haloMesh>
+  /** what the great lamp of a house does when the flame lands in it, and the boats far out that see it */
+  private nod: Nod
+  fleet: Fleet | null = null
   /** the flame in our lantern, or out on the code */
   readonly glim: Glim
   /** the middle of the border of the light we carry, it doesn't swing with the lantern */
@@ -279,7 +284,7 @@ export class World {
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
-    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
+    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh); this.nod = new Nod(ink)
     this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
     this.comets = new Comets(ink); this.scene.add(this.comets.group)
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
@@ -317,7 +322,7 @@ export class World {
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
-    this.boats?.gone(); this.boats = new Boats(this)
+    this.boats?.gone(); this.boats = new Boats(this); this.fleet?.dispose(); this.fleet = new Fleet(this); this.scene.add(this.fleet.mesh)
     const inks = this.ink.ink.uSkyInk!.value as { set(h: string): { convertLinearToSRGB(): void } }[]
     island.sky.forEach((h, i) => inks[i]!.set(h).convertLinearToSRGB())
     this.title?.dispose(); if (island.id === 'saltwick' && this.paint) this.title = new Title(this, brought('title'))
@@ -394,6 +399,9 @@ export class World {
   beacon(i: number, also: number[] = []): void {
     const l = this.lot(i), from = new Vector3(...this.out(l, BEACON.x, BEACON.y, -0.4))
     this.wave = { from, at: this.clock, lots: [i, ...also], top: this.glows[i]!.top }
+    // the flame hits it: it nods away from there, and the dust of all the dark years comes down
+    const f = footOf(this.island.lots[i]!.id), at = this.out(l, 0, f.y, f.z), way = this.body.x > l.s ? -1 : 1
+    this.nod.hit(at, way, l.tx, l.tz, f.sprung); if (this.paint) this.crumbs.dust(P0.set(at[0], at[1] + (f.sprung ? 0.95 : 0.7), at[2]), P1.set(l.tx, 0, l.tz), 0.45, f.sprung ? 34 : 20)
     this.light(i, 5, false); this.busy = false
     for (const j of also) this.light(j, 5, false)
   }
@@ -595,7 +603,7 @@ export class World {
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
     this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel ? BOARD.set(...this.easel.at) : this.hung?.open ? this.hung.board : null, post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
-    this.boats?.update(dt)
+    this.boats?.update(dt); this.nod.update(dt); this.fleet?.update(dt)
     this.lights(dt)
     this.show(dt)
     this.crowd(dt)
@@ -681,6 +689,8 @@ export class World {
     for (const q of this.places) if (q) for (const l of q.notes.lamps) if (this.past(l.zone, l.p) > 0) see(l.p, l.r)
     all.sort((a, b) => b.w - a.w); const cut = all[to.length]?.w ?? 0 // whoever is about to drop out has faded before
     to.forEach((g, i) => { const l = all[i]; if (l) g.set(l.p[0], l.p[1], l.p[2], 0.3 * Math.min(1, (l.w / Math.max(cut, 1e-6) - 1) * 4)); else g.w = 0 })
+    // the lamp that answers from far out has a road of its own, all the way to us
+    const far = this.fleet, reach = this.ink.sea.uniforms.uGlintC!.value as Vector4[], last = to.length - 1, on = !!far && far.open > 0; reach[last]!.set(1, on ? 0.86 : 0.7, on ? 0.62 : 0.4, on ? 1300 : 30); if (on) to[last]!.set(far.lamp.x, far.lamp.y, far.lamp.z, 0.3 * far.open)
   }
   /** The same sum the shader does: metres since the light went by. */
   past(i: number, p: V3): number {

@@ -60,6 +60,7 @@ export function lamps(w: World, at: number): Rect[] {
   }
   for (const q of w.sign?.lamps ?? []) out.push(around(w, q.p, 0.1, 0.12, 0.05))
   if (w.kid.group.visible) out.push(around(w, [l.x, l.y, l.z], 0.2, 0.28, 0.24))
+  if (w.fleet?.talks) { const f = w.fleet.lamp, q = w.project([f.x, f.y, f.z]), r = innerHeight * 0.045; out.push({ x0: q.x - r, y0: q.y - r, x1: q.x + r, y1: q.y + r * 2.4 }) } // the light that answers from far out, and the road under it
   return out.filter(seen)
 }
 /** The names painted on a house. */

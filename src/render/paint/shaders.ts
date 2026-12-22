@@ -1,6 +1,6 @@
 // Painted things: finished = paint x light. The paint comes from the shared strips (names.ts), the light from our own lamps.
 import { WIND } from '../../physics/wind'
-import { ZONES } from '../shaders'
+import { NOD, ZONES } from '../shaders'
 import { HEAD, LIGHT, PAST } from './light'
 import { EDGE } from './names'
 
@@ -17,7 +17,7 @@ flat out vec4 vA; flat out vec4 vP; flat out vec4 vQ; flat out vec4 vR; flat out
 float h1(float n) { return fract(sin(n * 12.9898 + 4.1) * 143.7585); }
 ${PAST}
 uniform float uSide;
-${WIND}
+${WIND}${NOD}
 void main() {
   // aA: colours, zone, number of the thing, strip. aB: how worn (100 = as painted), how much it sways, how many of its lines are drawn (100 = all), weight of the outline + 8 x how it holds you
   // vA: colour, kind of thing (0 a thing, 2 and up: no outline), number of the thing, 1 = glass with a lamp behind it
@@ -28,8 +28,8 @@ void main() {
   if (vP.z > 5.5) { vP.z = 2.; vH = vec4(1., 0., 0., 0.); vEdge = vec2(9.); } // a leaf: every corner says itself where it lies on the sheet, chance has no say
   int zi = int(aA.y + .5); vZi = zi; vec4 zone = uZone[zi];
   vec3 p = (modelMatrix * vec4(position, 1.)).xyz;
-  // the town takes a breath as the light reaches it; cloth and leaves: almost still in the dark, alive in the light (the same as in the old shader, so that what hangs on a house stays on it)
-  float past = pastOf(zone, uSpan[zi], p), on = step(0., past), br = clamp(past / 7.5, 0., 1.); if (aS.x > -900.) p.y += on * min(1., uSpan[zi].w) * max(aS.y, 0.) * (1. - br) * (1. - br) * sin(br * 11.) * .075;
+  // cloth and leaves: almost still in the dark, alive in the light. The great lamp on a roof nods when the flame lands in it
+  float past = pastOf(zone, uSpan[zi], p); p = nod(p);
   float sw = aB.y / 255.; if (sw > 0.) p += windPush(p, sw, mix(.4, 1., smoothstep(0., 14., past)));
   #ifdef HULL
     // the black copy: pushed out by the same width in the world, but never thinner than about a dot and a half on the screen
@@ -85,9 +85,9 @@ vec4 paintAt(out float k, out vec3 full, out float cover) {
         rag = ((w.r - .5) * .20 + (noise(at * 2.3) - .5) * .07) * near * smoothstep(.09, .17, min(textureLod(tGlyph, vUV + n, 0.).r - g, g - textureLod(tGlyph, vUV - n, 0.).r));
       }
       float body = smoothstep(.5 - e, .5 + e, g + rag);
-      float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body); // under every letter, down to the right, the painter's thin dark shade
+      float g2 = texture(tGlyph, vUV - vec2(.016, .020) * um).r, paper = step(vLook.x, .01), shade = smoothstep(.5 - e, .5 + e, g2 + .02) * (1. - body) * (1. - paper); // under every letter, down to the right, the painter's thin dark shade. Ink on paper (not worn at all) has none, and no grain
       float bare = rubbed(w.b, vLook.x, k) * near; body *= 1. - .9 * bare; cover = max(body, shade * .80); full = vec3(.5);
-      return vec4(mix(.5, w.r, .9), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30), 0., 0.); }
+      return vec4(mix(.5, w.r, .9 - .75 * paper), max(shade * (1. - body), lines(w.g, vDrawn, k) * .30 * (1. - paper)), 0., 0.); }
   #endif
   #ifdef MARK // a mark: its place on the sheet is given, x and y in parts of the layer. It has a cover instead of the cool strokes
     vec2 mx = dFdx(vUV), my = dFdy(vUV), big = vec2(1024., 256.);
@@ -217,7 +217,7 @@ void main() {
     float near = 1. - far / max(vP.z > 4.5 ? vFar : vFar + vUV.x, .05) + wob * .16 + wobf * .10 + (vP.z > 4.5 ? 0. : (p.r - .5) * .22), mid = smoothstep(.0, .42, near), core = smoothstep(.30, .92, near);
     vec3 warm = vP.z > 4.5 ? a * mix(mix(vec3(.80, .56, .36), vec3(1., .92, .78), mid), vec3(1.06, 1.04, .98), core) : mix(mix(mix(pc(0), pc(1), .35), pc(1), mid), pc(2), core);
     if (vA.w < .75) { float px = vDepth * uTanY * 2. / uResY, q = abs(fract(vUV.y / .064 + .5) - .5) * .064; warm = mix(warm, pc(0), (1. - smoothstep(.0035, .0035 + px * 1.4, q)) * .42 * smoothstep(.030, .010, px)) * (.90 + .22 * mid); } // a paper lantern: hoops of split bamboo shine through as thin dark lines
-    c = mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), mix(warm, pc(4), p.g), lit); } // glass with a light behind it
+    c = mix(mix(vec3(dot(a, vec3(.3, .5, .2))) * vec3(.17, .19, .36), c, held * .8), mix(warm, pc(4), p.g), lit); } // glass with a light behind it. While that is out, the lantern somebody holds in front of it shows what is painted on it
   #ifdef MARK
     if (vP.z > 3.5 && vP.z < 4.5) { // clear glass: a black border just inside its outline, a pale line beside that, a bent window in it. What stands inside shows through
       float hand = noise(vW.xy * .43 + vW.z * .29), w = max(.030 * dots, 1.3) * (.72 + .56 * hand), ink = 1. - smoothstep(w - .7, w + .7, away), pale = smoothstep(w, w * 1.25, away) * (1. - smoothstep(w * 1.8, w * 2.3, away)) * smoothstep(.40, .50, noise(vW.xy * .37 + 7.) + .22 * nv.y), body = smoothstep(.10, .85, facing + wobf * .25);
