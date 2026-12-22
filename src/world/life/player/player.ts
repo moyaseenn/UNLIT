@@ -1,4 +1,4 @@
-// One of our two players, alive: the skin (shape.ts), the steps (gait.ts), the cloth (cloth.ts), the hands (../hand.ts) and a head that looks where it matters. It stands in for the old lamplighter, so the game asks it the same things.
+// One of our two players, alive: the skin (shape.ts), the steps (../person/gait.ts and boots.ts), the cloth (cloth.ts), the hands (../hand.ts) and a head that looks where it matters. It stands in for the old lamplighter, so the game asks it the same things.
 // Everything is worked out as if they looked along x (x ahead, y up, z to their right), then turned to where they really look, then put into the street. What we learned from films of real people: docs/research/real/runner.md
 import { Group, Vector3, type PerspectiveCamera } from 'three'
 import type { Ink } from '../../../render/ink'

@@ -1,4 +1,4 @@
-// How many steps a second somebody of our two's size (1.25 m) makes, and how long one is. The legs (world/life/player/gait.ts) and the sound of the boots (move/body.ts) both count with it, so every step is heard when it's seen.
+// How many steps a second somebody of our two's size (1.25 m) makes, and how long one is. The legs (world/life/person/gait.ts) and the sound of the boots (move/body.ts) both count with it, so every step is heard when it's seen.
 // Measured people: walking, steps get longer and quicker together, up to about 2.6 a second. Running, grown-ups make about three and a half in every second. A child's legs are short, so it has to make more of them: up to four and a half (docs/research/real/runner.md).
 
 const walk = (v: number): number => 2.45 * v ** 0.4, run = (v: number): number => 2.95 + 0.25 * v

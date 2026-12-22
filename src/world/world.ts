@@ -221,7 +221,7 @@ export class World {
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
     this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
-    this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh)
+    this.crumbs = new Crumbs(this.sheet); this.scene.add(this.crumbs.mesh)
     this.swarms = [77, 131].map(seed => new Swarm(this.sheet, 230, seed)); for (const q of this.swarms) this.scene.add(q.mesh)
     this.sparks = [1, 0.62, 0.4].map(k => { const g = new Group(), m = flamePiece(this.kidMat); m.scale.setScalar(k * 1.25); m.position.y = -0.2 * k; g.add(m); g.visible = false; this.scene.add(g); return g })
     ink.zones[ALWAYS]!.set(0, 0, 0, 1e6)
@@ -455,8 +455,8 @@ export class World {
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
     this.moths.update(dt, { lantern: k.group.visible ? k.light : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
-    this.dust(under)
-    this.crumbs.update(dt, RIGHT, UP)
+    this.dust(i, under)
+    this.crumbs.update(dt, RIGHT, UP, OUT)
     LEFT.set(1, 0, 0).applyQuaternion(cam.quaternion); TOP.set(0, 1, 0).applyQuaternion(cam.quaternion); BACK.set(0, 0, 1).applyQuaternion(cam.quaternion)
     for (const q of this.swarms) q.update(dt, LEFT, TOP, BACK)
     for (const p of this.places) {
@@ -481,15 +481,14 @@ export class World {
     return this.motions
   }
 
-  /** Boots meet something: drops from wet stones, sparks from a ledge of light. A walk throws up nothing. */
-  private dust(under: number): void {
-    const { vx, face } = this.body, fast = Math.abs(vx) / 6.5
+  /** Feet meet something: dust from stone, sparks from light. */
+  private dust(zone: number, under: number): void {
     for (const m of this.motions) {
-      FEET.set(this.kid.group.position.x, under + 0.02, this.kid.group.position.z)
-      if (m.k === 'land') { const hard = Math.min(1, m.speed / 14); if (m.ledge.stone) this.crumbs.drops(FEET, RIGHT, 4 + Math.round(hard * 12), 0, 0.04 + 0.14 * hard); else this.crumbs.sparks(FEET, RIGHT, 3 + Math.round(hard * 5), 0.5 + hard) }
-      else if (m.k === 'bounce') this.crumbs.sparks(FEET, RIGHT, 9, 1.2)
-      else if (m.k === 'jump') this.crumbs.drops(FEET, RIGHT, 5, 0, 0.1)
-      else if (m.k === 'step' && fast > 0.6 && m.ledge.stone) this.crumbs.drops(FEET.addScaledVector(RIGHT, -face * 0.25), RIGHT, 2 + Math.round(Math.random()), -face * 0.8, 0.22) // the sole lifts a little water and lets it go behind the heel
+      FEET.set(this.kid.group.position.x, under + 0.06, this.kid.group.position.z)
+      if (m.k === 'land') { const hard = Math.min(1, m.speed / 16); this.crumbs.throw(m.ledge.stone ? 'dust' : 'spark', FEET, RIGHT, zone, m.ledge.stone ? 4 + Math.round(hard * 7) : 3 + Math.round(hard * 5), 0.5 + hard) }
+      else if (m.k === 'bounce') this.crumbs.throw('spark', FEET, RIGHT, zone, 9, 1.2)
+      else if (m.k === 'jump') this.crumbs.throw('dust', FEET, RIGHT, zone, 4, 0.55)
+      else if (m.k === 'step' && Math.abs(this.body.vx) > 5 && m.ledge.stone) { FEET.addScaledVector(RIGHT, -this.body.face * 0.2); this.crumbs.throw('dust', FEET, RIGHT, zone, 1, 0.3) }
     }
   }
 
