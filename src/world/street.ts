@@ -164,7 +164,7 @@ export function gap(k: Kit, l: Lot, n: Lot, kind: Gap, d: Dress, open: [boolean,
     p.ink('bone'); p.box(-2.4, y + 0.9, -2.0, 2.4, y + 1.05, -0.6)
     // the way over it, from roof to roof, runs along its front on two stone brackets
     p.box(-0.9, y + 0.9, -0.6, 0.9, y + 1.05, 0.5); for (const x of [-0.62, 0.62]) { p.box(x - 0.11, y + 0.62, -0.72, x + 0.11, y + 0.9, 0.12); p.box(x - 0.09, y + 0.36, -0.72, x + 0.09, y + 0.62, -0.3) }
-    holds(k, -0.72, 0.72, y + 1.05) // (further out the letters of the houses beside it may stand before her)
+    holds(k, -0.62, 0.62, y + 1.05) // (further out the letters of the houses beside it may stand before her)
     for (const [i, q] of [[0, -1], [1, 1]] as const) if (open[i]) { // no house to lean on at this end: it stands on a pillar of its own
       const box = (from: number, to: number, y0: number, z0: number, y1: number, z1: number): void => p.box(Math.min(q * from, q * to), y0, z0, Math.max(q * from, q * to), y1, z1)
       p.ink('cream', PAT.brick, 'rose'); box(1.74, 2.36, -1, -1.86, y - 0.66, -0.74)

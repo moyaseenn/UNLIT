@@ -313,7 +313,7 @@ export class World {
     })
     this.terraces = lots.map((l, i) => {
       const q = island.lots[i]!
-      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip), round = t === ROOF ? 0.15 : 0 /* the ledge up there is worn round at its ends */; return { id: `t${i}.${n}`, x0: l.s + s.x0 + round, x1: l.s + s.x1 - round, y: l.y + s.y, lit: false } })
+      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip), round = t === ROOF ? 0.2 : 0 /* the ledge up there is worn round at its ends */; return { id: `t${i}.${n}`, x0: l.s + s.x0 + round, x1: l.s + s.x1 - round, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
