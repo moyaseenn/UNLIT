@@ -1,9 +1,10 @@
 /** The other player, seen from here: the other one of our two lamplighters, moved by what their laptop says ten times a second. */
 import { Vector3, Vector4 } from 'three'
-import { topAt, type Ledge } from '../move/body'
+import { depthOf, topAt, type Ledge } from '../move/body'
 import { Glide } from '../net/glide'
 import { BREEZE, gust } from '../physics/wind'
 import { haloMesh } from '../world/extras'
+import { BESIDE } from '../world/footing'
 import { shade } from '../world/figures'
 import type { Halo } from '../world/kit'
 import { Housed } from '../world/life/flame-glim'
@@ -38,7 +39,7 @@ export class Friend {
   private own = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
   private vx = 0
   private vy = 0
-  private lane = 0.9
+  private lane = 0.9 + BESIDE
   /** how far they stand aside so that nobody stands inside somebody else */
   private aside = 0
   /** which way they step when both are on the very same spot: 1 is to the right of us. The other laptop says -1 */
@@ -94,8 +95,8 @@ export class Friend {
     const strip = useStrip(this.w.island.strip), ground = strip.ground(s), f = strip.frame(s), yaw = yawAt(s), k = this.kid, g = k.group
     const up = rides ? lift.y : Math.abs(y - base) < 0.4 ? y + ground - base : y // beside us on the stairs is a step higher or lower
     this.at = { x, y: up }
-    if (held) this.lane += ((up - ground < 0.4 ? 0.9 : 1.6) - this.lane) * Math.min(1, dt * 9)
-    const lane = this.lane + 0.3 // half a step nearer to us, so that two on one spot are still two
+    if (held) { const low = up - ground < 0.4, on = low ? null : this.w.board({ x: s, y: up }); this.lane += ((on ? depthOf(on) : low ? 0.9 : 1.6) + (on?.beside ?? BESIDE) - this.lane) * Math.min(1, dt * 9) }
+    const lane = this.lane // half a step deeper than we are, so that two on one spot are still two
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane); this.w.guest = { x, y: up, feet: [g.position.x, up, g.position.z], lamp: [k.light.x, k.light.y, k.light.z], runs: Math.abs(this.vx) > 1.5 } // so nobody's words lie on their face (mouth.ts)
     // on the way down their legs reach for the next thing under them that carries, like ours
     const falls = by > 0.5 && by < 1.5 && this.vy < 0, next = falls ? Math.max(...this.w.ground.ledges(s, 1).filter(l => (l.lit || l.stone) && s > l.x0 && s < l.x1 && topAt(l, s) < up + 0.05).map(l => topAt(l, s))) : -Infinity

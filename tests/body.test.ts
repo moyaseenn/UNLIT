@@ -217,6 +217,30 @@ describe('feel', () => {
   })
 })
 
+describe('nobody stands in the air', () => {
+  // one boot is on it as long as her middle is no more than a hand beyond the edge
+  const HAND = 0.121, plank: Ledge = { id: 'p', x0: -2, x1: 2, y: 3, lit: true }
+  it('stops with her toes at an edge when no key is pressed, and the picture of her never jumps', () => {
+    for (let long = 0.1; long < 0.5; long += 0.02) {
+      const b = standing(0, 3), g = place([street, plank]); run(b, g, 0.2, () => ({}))
+      let was = b.drawn().x
+      for (let i = 0; i < 90; i++) { b.move(1 / 60, { ...none, right: i / 60 < long }, g); const x = b.drawn().x; expect(Math.abs(x - was), `${long.toFixed(2)} s`).toBeLessThan((FEEL.speed + 0.5) / 60); was = x }
+      if (b.y > 0) expect(b.x, `${long.toFixed(2)} s`).toBeLessThanOrEqual(2 + HAND); else expect(b.y).toBe(0)
+    }
+  })
+  it('is pulled on to what only just catches her', () => {
+    for (const x of [2.15, 2.31, -2.15, -2.31]) { const b = standing(x, 4), g = place([street, plank]); run(b, g, 1.5, () => ({})); expect(b.y).toBe(3); expect(Math.abs(b.x)).toBeLessThanOrEqual(2 + HAND) }
+    const b = standing(2.4, 4); run(b, place([street, plank]), 1.5, () => ({})); expect(b.y).toBe(0)
+  })
+  it('runs over the gaps between letters, and never comes to rest in one', () => {
+    const row: Ledge[] = [0, 1, 2, 3, 4].map(k => ({ id: `l${k}`, x0: k * 1.1, x1: k * 1.1 + 0.5, y: 2, lit: true }))
+    for (let long = 0.1; long < 0.7; long += 0.03) {
+      const b = standing(0.25, 2), g = place([street, ...row]); run(b, g, 0.2, () => ({})); run(b, g, 1.5, t => ({ right: t < long }))
+      if (b.y > 1) expect(row.some(l => b.x > l.x0 - HAND && b.x < l.x1 + HAND), `${long.toFixed(2)} s, at ${b.x.toFixed(2)}`).toBe(true); else expect(b.x).toBeGreaterThan(4.9)
+    }
+  })
+})
+
 describe('an answer can really be climbed', () => {
   // Not the arithmetic this time: a very simple player presses the keys.
   const board = { from: { x0: 0, x1: 3, y: 0 }, to: { x0: 8, x1: 11, y: 4.2 }, x0: 0.5, x1: 10.5 }

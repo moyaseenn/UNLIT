@@ -3,7 +3,7 @@
  * where things stand and how they look, and nothing about lessons or saves.
  */
 import { DoubleSide, FrontSide, Frustum, Group, Matrix4, Mesh, PerspectiveCamera, PlaneGeometry, Raycaster, Scene, Vector2, Vector3, Vector4, type RawShaderMaterial } from 'three'
-import { Body, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
+import { Body, depthOf, KERB, TOES, topAt, type Ground, type Keys, type Ledge, type Line, type Motion, type Rope } from '../move/body'
 import { Ink, LEVELS } from '../render/ink'
 import { loadPaint, OwnSheets } from '../render/paint/load'
 import { veilMaterial, veilMesh } from '../render/paint/veil'
@@ -163,7 +163,7 @@ export class Lift {
   private i: number
   constructor(private w: World, l: Lot, readonly way: { x0: number; x1: number; lo: number; hi: number; z: number; draw(p: Pen): void }, home: Place) {
     this.i = home.i
-    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0, x1: l.s + way.x1, y: l.y + way.lo, lit: false }
+    this.y = way.lo; this.ledge = { id: `lift${home.i}`, x0: l.s + way.x0 + 0.1, x1: l.s + way.x1 - 0.1, y: l.y + way.lo, lit: false }
     drawn(w, this.group, home.i, home.mat(), p => way.draw(p))
     this.group.position.set(...w.out(l, (way.x0 + way.x1) / 2, way.lo, way.z)); this.group.rotation.y = yawAt(l.s); home.group.add(this.group)
     w.carry(home.i, this.ledge)
@@ -313,7 +313,7 @@ export class World {
     })
     this.terraces = lots.map((l, i) => {
       const q = island.lots[i]!
-      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip); return { id: `t${i}.${n}`, x0: l.s + s.x0, x1: l.s + s.x1, y: l.y + s.y, lit: false } })
+      return q.kind !== 'house' ? [] : [LOW, HIGH, ROOF, PERCH].map((t, n) => { const s = spanOf(t, q.flip), round = t === ROOF ? 0.15 : 0 /* the ledge up there is worn round at its ends */; return { id: `t${i}.${n}`, x0: l.s + s.x0 + round, x1: l.s + s.x1 - round, y: l.y + s.y, lit: false } })
     })
     this.ink.shared.uSide!.value = island.strip.side; this.ink.shared.uRound!.value = (island.strip.plan.from + island.strip.plan.to) / 2
     const q = island.strip.frame(34); sea.open(q.tz * 0.9 + q.tx * 0.44, q.tz * 0.44 - q.tx * 0.9, island.shore, [island.strip.angleAt(0), island.strip.side, island.strip.angleAt(0) * island.strip.side - island.strip.angleAt(island.strip.max) * island.strip.side]) // near a shore every wave turns towards it: they run into the quay wall, a little along it
@@ -355,8 +355,8 @@ export class World {
   }
   private arrive(p: Place): void {
     const i = p.i, s = this.lot(i).s; this.places[i] = p; this.town.add(p.group); if (Math.abs(s - this.body.x) < 60) this.ink.freshShadows() // (the shadows round her don't reach further)
-    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, bounce: q.kind === 'awning' ? 4 : undefined })
-    this.near.clear()
+    for (const q of p.notes.platforms) this.carry(i, { id: `x${i}.${this.ledgeSets[i]!.length}`, x0: q.s0, x1: q.s1, y: q.y, lit: false, r: q.r, beside: q.beside, bounce: q.kind === 'awning' ? 4 : undefined })
+    this.near.clear(); for (const j of [i - 1, i, i + 1]) if (this.places[j]) this.ledgeSets[j] = this.ledgeSets[j]!.filter(l => l.stone || l.bounce || l.id.startsWith('lift') || this.trim(l)); this.near.clear()
   }
   /**
    * The next place that is missing goes up, long before anybody can see it: the street bends away, so from the pavement one sees the neighbour and no
@@ -544,7 +544,7 @@ export class World {
   }
 
   /** The board under somebody whose own game only tells us where their feet are. Their hoist is a little ahead of ours. null: they stand on the street */
-  private board(p: { x: number; y: number }): Ledge | null {
+  board(p: { x: number; y: number }): Ledge | null {
     let best: Ledge | null = null, far = p.y - this.island.strip.ground(p.x) < 0.3 ? 0 : 0.9
     for (const l of this.ground.ledges(p.x, 1)) { const off = Math.abs(topAt(l, p.x) - p.y); if ((l.lit || l.stone) && p.x > l.x0 && p.x < l.x1 && off < far) { best = l; far = off } }
     return best
@@ -555,13 +555,20 @@ export class World {
   /** Is there a ledge, a board of an answer, a turret or the name of a shop between her knees and the tip of her hood? Then she goes by in front of it: nobody walks through wood, and no beam ever hides her face. */
   private between(x: number, y: number): boolean {
     const i = this.island.strip.lotAt(x).i; for (let j = i - 1; j <= i + 1; j++) for (const b of this.places[j]?.notes.bars ?? []) if (x > b.x0 - 0.42 && x < b.x1 + 0.42 && b.y1 > y + 0.12 && b.y0 < y + 1.42) return true
-    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + 0.12 && top - (l.thick ?? 0.36) < y + 1.42) return true }
+    for (const l of this.ground.ledges(x, 1)) { if (l.stone || x < l.x0 - 0.42 || x > l.x1 + 0.42) continue; const top = topAt(l, x); if (top > y + (l.lit ? KERB + 0.01 : 0.12) && top - (l.thick ?? 0.36) < y + 1.42) return true } // (what's no higher than a kerb she just steps on to)
     return false
   }
   /** A door that stands open across the pavement (world/sites): one walks round it, so nobody goes through it. How far from the line of the road that leaves. */
   private round(x: number): number { const q = this.island.strip.lotAt(x), z = this.places[q.i]?.thing?.aside?.(x - q.s) ?? 0; return z ? FACADE - z : Infinity }
+  /** Where a higher ledge stands over one she'd go by in front of it, and there the lower one isn't: it holds as far as there's room for her on it. False: nowhere */
+  private trim(l: Ledge): boolean {
+    let a = 0, b = -1, from = -1; const n = Math.max(1, Math.round((l.x1 - l.x0) / 0.05)), at = (i: number): number => l.x0 + ((l.x1 - l.x0) * i) / n
+    for (let i = 0; i <= n + 1; i++) { const free = i <= n && ![-TOES, 0, TOES].some(d => this.between(at(i) + d, topAt(l, at(i)))); if (free && from < 0) from = i; if (!free && from >= 0) { if (i - 1 - from > b - a) { a = from; b = i - 1 } from = -1 } }
+    if (b < a) return false
+    const [x0, x1, y, y1] = [at(a), at(b), topAt(l, at(a)), topAt(l, at(b))]; l.x0 = x0; l.x1 = x1; if (l.y1 !== undefined) { l.y = y; l.y1 = y1 } return true
+  }
   /** What she comes down on, if that's less than so many seconds away: how high it is, and whether it's the street */
-  private lands(soon: number): { y: number; stone: boolean } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, stone: !!q.on.stone } : null }
+  private lands(soon: number): { y: number; on: Ledge } | null { const q = this.body.soon(soon, this.ground); return q.on ? { y: q.y, on: q.on } : null }
   /** gulls went up this frame */
   scared = false
   update(dt: number, keys: Keys): Motion[] {
@@ -579,7 +586,7 @@ export class World {
     // on the pavement you walk out in the street, on anything else close to the wall
     // a moment before she's there she knows what she comes down on. In depth she goes back to the ledges of the houses only for one of those, and forward again for the street. Straight up and down she stays in front of whatever stands there
     const hangs = !!(body.rope || body.line), next = body.on || hangs ? null : this.lands(0.4)
-    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? (body.on.stone ? 0.9 : 1.6) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? (next.stone ? 0.9 : 1.6) : this.lane, this.round(b.x))
+    const lane = Math.min(this.between(b.x, b.y) ? 0.9 : body.on ? depthOf(body.on) : hangs ? (b.y - strip.ground(b.x) > 1.4 ? 1.6 : this.lane) : next ? depthOf(next.on) : this.lane, this.round(b.x))
     this.lane += (lane - this.lane) * (1 - Math.exp(-9 * dt))
     const f = strip.frame(b.x), yaw = yawAt(b.x), k = this.kid
     k.group.position.set(f.x + f.tz * this.lane, b.y, f.z - f.tx * this.lane)
@@ -587,7 +594,7 @@ export class World {
     k.update(dt, this.clock, { v: body.vx, vy: body.vy, air: !body.on, rope: !!body.rope, line: !!body.line, dir: body.face, raise: Math.max(this.raise, this.cast ? 1 : 0, this.glim.raise), brace: ride?.brace, yaw, wind: BREEZE * gust(b.x, this.clock), room: body.face > 0 ? this.ground.max - b.x : b.x - this.ground.min + 0.4, ground: body.on?.stone ? d => strip.tread(b.x + d) : undefined, floor: body.on ? body.y : next ? this.lands(0.2)?.y : undefined }); body.stride = (k.phase * 2) % 1
     if (this.cast && this.clock - this.cast.at > 1.1) this.cast = null
     // the spot of shade falls on whatever is under the feet
-    let under = strip.ground(b.x)
+    let under = body.on ? Math.max(strip.ground(b.x), topAt(body.on, b.x)) : strip.ground(b.x)
     for (const l of this.ground.ledges(b.x, 1)) if ((l.lit || l.stone) && b.x > l.x0 && b.x < l.x1) { const y = topAt(l, b.x); if (y <= b.y + 0.05 && y > under) under = y }
     const deep = under > strip.ground(b.x) + 0.3 ? Math.max(this.lane, 1.42) : this.lane; this.spot.position.set(f.x + f.tz * deep, under, f.z - f.tx * deep); this.spot.rotation.y = yaw; this.spot.scale.setScalar(Math.max(0.35, 1 - (b.y - under) * 0.16))
 

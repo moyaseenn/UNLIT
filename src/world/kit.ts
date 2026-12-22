@@ -10,7 +10,7 @@ import { front, type Crown } from './plants'
 
 export interface Lamp { p: V3; r: number; zone: number; s: number; /** lights only its own house: from here to there along the street */ only?: [number, number] }
 export interface Halo { p: V3; zone: number; size: number; power: number; tint: number }
-export interface Platform { s0: number; s1: number; y: number; r: number; kind: 'awning' | 'roof' | 'crate' }
+export interface Platform { s0: number; s1: number; y: number; r: number; kind: 'awning' | 'roof' | 'crate'; /** where the second player stands on it (footing.ts) */ beside?: number }
 /** A name on a building. Its letters are cut by the world afterwards, because fonts only exist on the page. */
 export interface Words { text: string; size: number; at: V3; tx: number; tz: number; tilt: number; zone: number; s: number; r: number; mat: string; dark: string; face: 'sign' | 'code'; up?: boolean; /** no wider than this many metres */ fit?: number; /** shines by itself, no lamp needed */ own?: boolean }
 
@@ -445,14 +445,14 @@ export class Kit {
       p.sway = 0
     }
   }
-  /** Bougainvillea spilling down a wall. */
-  vine(x: number, y: number, w: number, h: number, flower = 'bloom', n = 12) {
+  /** Bougainvillea spilling down a wall. most: nothing further out than this is the wall. */
+  vine(x: number, y: number, w: number, h: number, flower = 'bloom', n = 12, most?: number) {
     const p = this.p, r = this.r
     if (p.paint) { // from the foot of the wall up to its edge, along it, and from there in long arms over the front
-      const m = this.grows, s = r.chance(0.5) ? 1 : -1, look = front(m, [x - w, x + w, y - h * 1.7, y + 0.1]), wall = look(x, y - 0.4)?.z ?? 0, fx = x - s * w * 0.34; let foot = y - h * 1.25
+      const m = this.grows, s = r.chance(0.5) ? 1 : -1, look = front(m, [x - w, x + w, y - h * 1.7, y + 0.1], most), wall = look(x, y - 0.4)?.z ?? 0, fx = x - s * w * 0.34; let foot = y - h * 1.25
       for (let q = foot; q < y - 0.5; q += 0.07) { const at = look(fx, q); if (at && at.z > wall + 0.2) foot = q + 0.07 } // steps or a bench in front of the wall: it grows out of the joint above them
       const up = y - foot
-      m.vine([[fx, foot], [fx + s * w * 0.1, foot + up * 0.36], [fx - s * w * 0.02, foot + up * 0.7], [fx + s * w * 0.16, y - 0.1], [x + s * w * 0.12, y - 0.02], [x + s * w * 0.56, y - 0.03]], { rad: 0.045, size: 0.8, leaves: 7, twin: 0.5, hang: [{ at: 0.99, long: h * 0.66, to: s }, { at: 0.88, long: h * 0.42, to: -s }, { at: 0.78, long: h * 0.58, to: s }, { at: 0.66, long: h * 0.36, to: -s }], flower: flower === 'leaf' ? undefined : flower, seed: this.sown() })
+      m.vine([[fx, foot], [fx + s * w * 0.1, foot + up * 0.36], [fx - s * w * 0.02, foot + up * 0.7], [fx + s * w * 0.16, y - 0.1], [x + s * w * 0.12, y - 0.02], [x + s * w * 0.56, y - 0.03]], { rad: 0.045, size: 0.8, leaves: 7, twin: 0.5, hang: [{ at: 0.99, long: h * 0.66, to: s }, { at: 0.88, long: h * 0.42, to: -s }, { at: 0.78, long: h * 0.58, to: s }, { at: 0.66, long: h * 0.36, to: -s }], flower: flower === 'leaf' ? undefined : flower, seed: this.sown(), most })
       m.crack([fx, foot - 0.02, wall + 0.06], { size: 0.5, coins: 4, seed: this.sown() }); return
     }
     for (let k = 0; k < n; k++) {
