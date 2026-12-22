@@ -1,7 +1,7 @@
 // How a moth is drawn. All of them are one mesh (shape.ts), drawn once for all moths at the same time: the chip itself turns every wing round its hinge, so hundreds cost hardly more than one.
 // The beat is the one from the films (docs/research/real/moth.md, "How it moves"): the front edge goes first, the hem is skin and follows a tenth of a beat later, so the wing twists and bends by itself.
 // The light is the same as on our people: three flat steps, black shapes, and one thing only a wing can do: a lamp behind it shines through, and then we see its veins like in a church window.
-import { DataTexture, DoubleSide, FloatType, GLSL3, NearestFilter, RawShaderMaterial, RGBAFormat, type IUniform, type Texture } from 'three'
+import { DataTexture, DoubleSide, FloatType, GLSL3, NearestFilter, RawShaderMaterial, RGBAFormat, Vector3, type IUniform, type Texture } from 'three'
 import type { Ink } from '../../../render/ink'
 import { HEAD, HELP } from '../../../render/paint/light'
 import { LAMPS } from '../../../render/shaders'
@@ -23,9 +23,9 @@ export function kindTable(): DataTexture {
 
 const VERT = /* glsl */ `${HEAD}
 in vec3 position, aSit, normal, aWide; in vec4 aPart; in vec2 aPaper; in float aThin;
-in vec4 iPlace, iTurn, iBeat, iSort; // where, how big. how it is turned. beat (0 = wings up), half the way of a beat, middle, folded (1 = shut). kind, a number of its own, sitting, how awake its marks are
+in vec4 iPlace, iTurn, iBeat, iSort; // where, how big. how it is turned. beat (0 = wings up), half the way of a beat, middle, folded (1 = shut). kind, a number of its own, sitting, how awake its marks are (0..1, and from there to 2: how full of stolen light it is)
 uniform mat4 viewMatrix, projectionMatrix; uniform highp sampler2D tKind; uniform float uTanY, uResY; uniform vec4 uLamp[${LAMPS}], uLantern, uOther; uniform vec2 uLampS[${LAMPS}]; uniform int uLampN;
-out vec3 vW, vN, vDir; out vec2 vPaper; out vec4 vAt; out vec3 vLight; flat out vec4 vWhat, vHem;
+out vec3 vW, vN, vDir; out vec2 vPaper; out vec4 vAt; out vec3 vLight; flat out vec4 vWhat, vHem; flat out float vFull;
 const float TAU = 6.2831853;
 vec4 K(int c) { return texelFetch(tKind, ivec2(c, int(iSort.x + .5)), 0); }
 vec3 turn(vec4 q, vec3 v) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -40,8 +40,8 @@ vec3 wing(int i, float v, float hind) {
   return h + vec3(f.y, sin(up) * f.x + cos(up) * belly, (cos(up) * f.x - sin(up) * belly) * side);
 }
 void main() {
-  // (from far away a small one is drawn up to a third bigger, or nobody would see that it's a moth)
-  int part = int(aPart.x + .5); vec4 body = K(${AT.body}); rest = K(${AT.sits}); amp = clamp(iBeat.y, 0., 1.2) * (1. - iBeat.w); vec4 mid = viewMatrix * vec4(iPlace.xyz, 1.); float sit = iSort.z, size = max(iPlace.w * clamp(.052 * uTanY * -mid.z / max(iPlace.w, .01), 1., 1.3), 1e-4), hind = part == 6 ? 1. : 0.; vec3 p, n; vec4 on = vec4(aPart.yz, 0., 0.); vHem = vec4(0.);
+  // (from far away they're drawn bigger, or nobody would see that it's a moth: a small one up to a third, one of the swarm up to twice)
+  int part = int(aPart.x + .5); vec4 body = K(${AT.body}); rest = K(${AT.sits}); amp = clamp(iBeat.y, 0., 1.2) * (1. - iBeat.w); vec4 mid = viewMatrix * vec4(iPlace.xyz, 1.); float sit = iSort.z, size = max(iPlace.w * clamp(.052 * uTanY * -mid.z / max(iPlace.w, .01), 1., iPlace.w > .55 ? 1.9 : 1.3), 1e-4), hind = part == 6 ? 1. : 0.; vec3 p, n; vec4 on = vec4(aPart.yz, 0., 0.); vHem = vec4(0.);
   if (part >= 5) {
     int i = int(aPart.y + .5), j = min(i, ${STEPS - 2}); float v = aPart.z; p = wing(i, v, hind); vec3 du = wing(min(i + 1, ${STEPS}), v, hind) - wing(max(i - 1, 0), v, hind), dv = wing(j, min(v + .3, 1.), hind) - wing(j, max(v - .3, 0.), hind); n = normalize(cross(du, dv)) * -aPart.w;
     vec4 e = K(i + (part == 6 ? ${AT.hind} : ${AT.fore})), at = K(${AT.cards} + part - 5); float chord = distance(e.xy, e.zw); vec2 q = mix(e.xy, e.zw, v); vPaper = at.xy + q * at.zw; on = vec4(aPart.y / ${STEPS}., v, v * chord, (1. - v) * chord); vHem = K(${AT.hem} + part - 5);
@@ -53,16 +53,16 @@ void main() {
   float rock = -.17 * amp * cos(TAU * (iBeat.x - .17)), c = cos(rock), s = sin(rock); p = vec3(p.x * c - p.y * s, p.x * s + p.y * c - .036 * amp * cos(TAU * (iBeat.x - .25)), p.z); n = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
   vec3 W = iPlace.xyz + turn(iTurn, p) * size; vN = turn(iTurn, n); vec4 view = viewMatrix * vec4(W, 1.); float dot1 = 2. * uTanY * max(-view.z, .05) / uResY, dots = size / dot1; // how many metres one dot of the screen is here, how many dots the moth is wide
   if (aThin > 0.) W += vN * (dots > 34. ? max(aThin * size, dot1 * .6) : 0.); // legs are never thinner than a dot, and gone when it is only a speck
-  vW = W; view = viewMatrix * vec4(W, 1.); gl_Position = projectionMatrix * view; vAt = on; vWhat = vec4(aPart.x + (aPart.w > 0. ? .2 : 0.), iSort.y, dots, size > 2. ? 4. : size > 1. ? 3. : size > .55 ? 2. : 0.);
+  vW = W; view = viewMatrix * vec4(W, 1.); gl_Position = projectionMatrix * view; vAt = on; vWhat = vec4(aPart.x + (aPart.w > 0. ? .2 : 0.), iSort.y, dots, size > 6. ? 4. : size > 2.6 ? 2. : 0.);
   // the lamps nearby, all of them together, and the lanterns we carry. The same sum as in render/paint/light.ts, once for each corner
   float sum = 0.; vec3 dir = vec3(0.); for (int i = 0; i < uLampN; i++) { vec4 l = uLamp[i]; vec3 d = l.xyz - W; float q = dot(d, d), w = l.w * l.w, e = 1. - q / (w * 3.6); if (e <= 0.) continue; float f = e * e / (1. + q / (w * .145)); sum += f; dir += d * inversesqrt(max(q, 1e-4)) * f * 2.; }
   float amt = 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))), lan = 0.; for (int i = 0; i < 2; i++) { vec4 l = i == 0 ? uLantern : uOther; if (l.w < .02) continue; vec3 d = l.xyz - W; float q = length(d), f = 1. - q / l.w; if (f <= 0.) continue; f = f * f * (3. - 2. * f); f *= 1.75 / (1. + q * q * .16); if (f > lan) { lan = f; dir += d / max(q, .01) * f * 2.; } }
-  vDir = dir; vLight = vec3(amt + lan, clamp((amt + lan) * 1.6, 0., 1.), iSort.w * body.w);
+  vDir = dir; vLight = vec3(amt + lan, clamp((amt + lan) * 1.6, 0., 1.), min(iSort.w, 1.) * body.w); vFull = clamp(iSort.w - 1., 0., 1.);
 }`
 
 const FRAG = /* glsl */ `${HEAD}
-in vec3 vW, vN, vDir; in vec2 vPaper; in vec4 vAt; in vec3 vLight; flat in vec4 vWhat, vHem;
-uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform sampler2D tSheet; uniform int uShow; uniform float uDusk;
+in vec3 vW, vN, vDir; in vec2 vPaper; in vec4 vAt; in vec3 vLight; flat in vec4 vWhat, vHem; flat in float vFull;
+uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform sampler2D tSheet; uniform int uShow; uniform float uDusk; uniform vec3 uBehind; // where the moon stands in the picture
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 ${HELP}
 float cut(float x) { return clamp(x / max(fwidth(x), .0015) + .5, 0., 1.); }
@@ -89,11 +89,16 @@ void main() {
   if (wing) { // a wing is skin: what shines on its back comes out in front, warmer, and the veins stay dark
     float b = smoothstep(.02, .45, -f), two = part == 5 ? smoothstep(.70, .52, vAt.x) * smoothstep(.46, .62, vAt.y) : smoothstep(.30, .16, vAt.y) * smoothstep(.75, .55, vAt.x); // where two wings lie on each other it's half as bright
     lit = mix(lit, warm * vec3(1.02, .80, .50) * .92 * (1. - .5 * two), b) * mix(1., .30, vein * max(b, .35)); base *= mix(1., .55, vein);
-    base += vec3(.42, .50, .86) * pow(sat(-dot(V, uMoonDir)), 7.) * (1. - .85 * vein) * (1. - .4 * two); // and in front of the moon
+    float m = dot(-V, uBehind), skin = (1. - .85 * vein) * (1. - .45 * two); float disc = smoothstep(.974, .990, m); base += (vec3(.42, .50, .86) * pow(sat(-dot(V, uMoonDir)), 7.) * (1. - disc) + vec3(1.25, 1.12, .82) * disc * close + vec3(.16, .17, .30) * smoothstep(.80, .985, m) * (1. - disc)) * skin; // and in front of the moon, where the far ones are only black
+    base += vec3(.24, .27, .52) * (1. - close) * (1. - disc) * uDusk * pow(abs(dot(N, uMoonDir)), 2.) * (1. - held); // from far away a wing flashes pale whenever it turns to the moon
   }
   alb = mix(mix(vec3(.257 * quiet(dot(alb, vec3(.25, .60, .15)) + .002)), alb, .16), alb, max(held, .25 * vLight.z)); vec3 c = srgb(alb * (lit + base)); vec3 black = held > .5 ? INKS[1] : INKS[0];
+  if (wing || part == 0) c = mix(c, vec3(.052, .044, .098), smoothstep(.972, .988, dot(-V, uBehind)) * (1. - close) * .86 * (1. - vFull));
+  if (vFull > 0.) { // full of stolen light: it glows from the shoulders out, and the veins and the fur stay dark in front of it
+    float out1 = wing ? vAt.x : 1.; vec3 gold = mix(vec3(1.0, .82, .42), vec3(.90, .37, .10), smoothstep(.10, .72, out1)); if (wing) { float burnt = 1. - smoothstep(.0, .30, min(vAt.w / .30, (1. - vAt.x) * 1.5) + .06 * (noise(vPaper * 9. + seed) - .5)); gold = mix(gold, vec3(.115, .045, .070), burnt * .93); c = mix(c, gold * mix(1., .20, vein) * mix(.55, 1., smoothstep(.08, .34, dot(a, vec3(.3, .5, .2)))), vFull * .94); } else if (part == 0) c = mix(c, gold * .55, vFull * .45);
+  }
   if (part == 2) { // the eye: black glass with the lamp in it, and a second, smaller light below
-    vec3 R = reflect(-V, N); float g = cut(dot(R, L) - .80), g2 = cut(dot(R, normalize(vec3(-L.x, -.5, 0.) + V)) - .90), ring = cut(dot(N, V) - .28); c = mix(vec3(.30, .20, .16) * (.3 + held), mix(vec3(.012, .010, .022), vec3(.30, .13, .05), held * smoothstep(.0, -.8, dot(N, L) - .3)), ring); c = mix(c, mix(vec3(.62, .70, .95), vec3(1., .93, .74), held), max(g, g2 * .55)); thing = 7.; ink = 0.;
+    vec3 R = reflect(-V, N); float g = cut(dot(R, L) - .80), g2 = cut(dot(R, normalize(vec3(-L.x, -.5, 0.) + V)) - .90), ring = cut(dot(N, V) - .28); c = mix(vec3(.30, .20, .16) * (.3 + held), mix(vec3(.012, .010, .022), vec3(.30, .13, .05), held * smoothstep(.0, -.8, dot(N, L) - .3)), ring); c = mix(c, vec3(.98, .56, .16), .85 * step(.01, vLight.z) * ring * smoothstep(.15, .75, dot(N, V))); /* theirs shine back, like a cat's */ c = mix(c, mix(vec3(.62, .70, .95), vec3(1., .93, .74), held), max(g, g2 * .55)); thing = 7.; ink = 0.;
   } else if (part < 2) { float d = -dot(N, normalize(L * .8 + vec3(0., .55, 0.))) - .50 + wob * .8; ink = max(ink, cut(d) * (part == 0 ? 1. : .9)); } // black where the fur turns away from the lamp
   float shines = vLight.z * smoothstep(.50, .72, dot(a, vec3(.3, .5, .2))); if (wing && shines > 0.) c = mix(c, a * vec3(1.04, 1.04, 1.08), shines * mix(1., .35, held) * (1. - ink)); // what it ate
 
@@ -105,6 +110,6 @@ void main() {
 
 /** One material for every moth there is: ink.follow makes it as fine as the computer allows. more: anything a special moth needs besides */
 export function mothMaterial(ink: Ink, sheet: Texture, more: Record<string, IUniform> = {}): RawShaderMaterial {
-  return ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...ink.shared, tKind: { value: (table ??= kindTable()) }, tSheet: { value: sheet }, ...more } }))
+  return ink.follow(new RawShaderMaterial({ glslVersion: GLSL3, side: DoubleSide, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...ink.shared, tKind: { value: (table ??= kindTable()) }, tSheet: { value: sheet }, uBehind: { value: new Vector3() }, ...more } }))
 }
 let table: DataTexture | null = null

@@ -1,0 +1,5 @@
+/* What the flame does to the letters it reads: the word it stands on gets hot, and what it has read stays warm until the line is done. Like iron: nearly white, then gold, and slowly back. */
+.cm-line .l-hot, .cm-line .l-hot span { color: #fff6d6 !important; animation: hot .16s ease-out; }
+.cm-line .l-warm, .cm-line .l-warm span { color: #ffdf97 !important; animation: warm .7s ease-out; }
+@keyframes hot { from { color: #ffdf97; } }
+@keyframes warm { from { color: #fff6d6; } }

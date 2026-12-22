@@ -7,7 +7,6 @@ import type { Opener } from '../../content/town'
 import type { Lang } from '../../engine/types'
 import { pick, type Ticket } from '../pick'
 import { roadsFrom } from '../roads'
-import { readingTime } from '../say'
 import type { Scene } from '../scene'
 import { toMoments, type Moment } from '../script'
 import { short } from '../shown'
@@ -19,9 +18,9 @@ type Stop = Carry['stops'][number]
 
 export async function carry(s: Scene, o: Carry): Promise<boolean> {
   const { stage, spec, perf } = s
+  // What it's about is said first and stays until it has been read, and then until there's something else to say.
   if (spec.tell[0]) s.glim(spec.tell[0])
-  // The first words stay up while the flame sets off, so nobody has to wait for them.
-  const [demo] = await Promise.all([s.until(s.demo(o.code)), s.rest(Math.min(1700, readingTime(spec.tell[0] ?? '')))])
+  const [demo] = await Promise.all([s.until(s.demo(o.code)), spec.tell[0] ? s.stay() : null])
   const moments = toMoments(demo.trace)
   const lines = o.code.split('\n')
   perf.load(moments)
@@ -66,10 +65,10 @@ async function askRoad(s: Scene, stop: Stop, moments: Moment[], at: number, line
   }
   const size = ticketSize(stage)
   stage.flame.small = true
-  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?', 'down')
+  s.glim(stop.pick === 'out' ? 'Round again, or out?' : 'Where do I go next?')
   // The way out of the program stands beside the question, or under it where the screen is narrow. Nothing lies over the code.
-  const says = stage.glim.el, beside = says.offsetLeft + says.offsetWidth + size * 2.4
-  const low = beside + size * 6 < stage.plan.w ? { x: beside, y: says.offsetTop + says.offsetHeight / 2 } : { x: s.below().x, y: stage.glim.bottom + size * 1.4 }
+  const says = stage.glim.box!, beside = says.x1 + size * 2.4
+  const low = beside + size * 6 < stage.plan.w ? { x: beside, y: (says.y0 + says.y1) / 2 } : { x: s.below().x, y: says.y1 + size * 1.4 }
   const tickets: Ticket[] = roads.map(r => {
     const b = r ? e.box(r) : null
     return b ? { text: '', x: b.x1 + size * 0.9, y: (b.y0 + b.y1) / 2 } : { text: 'the end', x: low.x, y: low.y, hold: undefined }
@@ -102,7 +101,7 @@ async function askLantern(s: Scene, m: Moment): Promise<boolean> {
   const names = stage.wire.names
   const truth = m.effects.find(x => x.k === 'read')
   const size = ticketSize(stage)
-  s.glim('Which lantern do I read?', 'down')
+  s.glim('Which lantern do I read?')
   const tickets: Ticket[] = names.map(n => {
     const p = stage.wire.spot(n) ?? { x: 0, y: 0 }
     return { text: '', x: p.x, y: p.y - size * 1.9, hold: 'middle' }
@@ -124,7 +123,7 @@ async function askValue(s: Scene, moments: Moment[], at: number): Promise<boolea
 }
 
 async function because(s: Scene, text: string): Promise<void> {
-  s.glim(text, 'down')
+  s.glim(text)
   await s.stay()
   s.stage.glim.hide()
 }

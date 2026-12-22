@@ -16,7 +16,7 @@ export const place: Place = {
     {
       task: {
         mode: 'function',
-        starter: 'from collections import deque\n\ndef served(log):\n    waiting = deque()\n    pass',
+        frame: 'from collections import deque\n\ndef served(log):\n    waiting = deque()\n    had = []\n    for word in log:\n        if word == "NEXT":\n            if «       »:\n                had.append(«                 »)\n        else:\n            waiting.«            »\n    return had',
         checks: [
           { call: 'served(["Ana", "Ben", "NEXT", "Cleo", "NEXT"])', want: ['Ana', 'Ben'] },
           { call: 'served(["NEXT", "Dov", "Ana", "NEXT"])', want: ['Dov'] },
@@ -37,7 +37,7 @@ export const place: Place = {
       },
       ask: 'They all say they were here first. One of them was.',
       job: 'Write `served(log)`. A name joins the back of the line. `NEXT` gives water to whoever is in front, if anybody is. Return the names that got water, in that order.',
-      given: { log: 'names and `NEXT`, as it happened' },
+      given: { log: 'names and NEXT, as it happened' },
       opener: {
         kind: 'carry',
         code: 'from collections import deque\nline = deque(["Mia", "Raj"])\nline.append("Tess")\nprint(line.popleft())\nline.append("Uri")\nprint(line.popleft())',
@@ -48,20 +48,22 @@ export const place: Place = {
       },
       tell: ['A `deque` is a list that is open at both ends.', 'They join at the back. `popleft` takes the one in front.'],
       scrap: {
-        code: 'from collections import deque\nboats = deque(["Otter", "Gull"])\nfor tide in range(3):\n    if boats:\n        print(boats.popleft(), "sails")\n    else:\n        print("empty harbour")',
+        code: 'from collections import deque\nboats = deque(["Otter", "Gull"])\nfor tide in range(3):\n    if boats:\n        print(boats.popleft(), "sails")\n    else:\n        print("empty harbor")',
         notes: [
-          'Keep two lists. One for who is waiting, one for who has had theirs.',
+          'Two lists. One for who is waiting, one for who has had theirs. `NEXT` moves a name across.',
           'A `NEXT` with nobody there does nothing. Ask `if waiting:` before you call anybody.',
           'if word == ___:\n    if ___:\n        had.append(___)\nelse:\n    waiting.append(___)',
         ],
       },
       deep: 'A stack gives back the newest. A queue gives back the one who has waited longest. That is the whole difference. You add at the back with `append` and take from the front with `popleft()`. A plain list can do it with `pop(0)`, but then everybody behind shuffles up one place. In a long line, that is a lot of shuffling.',
+      picture: { as: 'queue', of: ['waiting', 'had'], flat: true },
+      openPicture: { as: 'queue', of: 'line', flat: true },
       done: 'No elbows. Not one. I rather miss the elbows.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'from collections import deque\n\ndef minutes(arrivals):\n    waiting = deque()\n    pass',
+        starter: 'from collections import deque\n\ndef minutes(arrivals):\n    waiting = deque()\n    ',
         checks: [
           { call: 'minutes([["Ana", "Ben"], ["Cleo"], []])', want: ['Ana', 'Ben', 'Cleo'] },
           { call: 'minutes([["Ana"], [], ["Ben", "Dov"]])', want: ['Ana', null, 'Ben'] },
@@ -100,12 +102,14 @@ export const place: Place = {
         ],
       },
       deep: 'The pump goes by the clock, not by the crowd. So the outer loop goes round once for every minute, however many people come. The inner loop lets in everybody from that minute. Whoever is not served stays in the line and is still there next time round. You do not have to remember them. The line does that.',
+      picture: { as: 'queue', of: '*', flat: true },
+      openPicture: { as: 'queue', of: 'line', flat: true },
       done: 'There was one minute with nobody. I said next anyway.',
     },
     {
       task: {
         mode: 'function',
-        starter: 'from collections import deque\n\ndef filled(line):\n    waiting = deque(line)\n    pass',
+        starter: 'from collections import deque\n\ndef filled(line):\n    waiting = deque(line)\n    ',
         checks: [
           { call: 'filled([["Dov", 6], ["Mia", 1], ["Ana", 2]])', want: ['Dov', 'Mia', 'Ana', 'Dov', 'Ana', 'Dov', 'Dov', 'Dov', 'Dov'] },
           { call: 'filled([["Ana", 2], ["Ben", 2], ["Cleo", 1]])', want: ['Ana', 'Ben', 'Cleo', 'Ana', 'Ben'] },
@@ -144,13 +148,15 @@ export const place: Place = {
         ],
       },
       deep: 'Nobody gets everything at once. Everybody gets a little, again and again, until they are done. That way a small job never has to wait for a huge one to finish. It is also how one machine can seem to do a hundred things together. It takes the front one, gives it a moment, and sends it to the back.',
+      picture: { as: 'queue', of: '*', flat: true },
+      openPicture: { as: 'queue', of: 'swing', flat: true },
       done: 'She had drunk it before she reached the door.',
     },
   ],
   beacon: {
     task: {
       mode: 'function',
-      starter: 'from collections import deque\n\ndef still_here(arrivals):\n    pass',
+      starter: 'from collections import deque\n\ndef still_here(arrivals):\n    ',
       checks: [
         { call: 'still_here([["Ana", "Ben"], [], ["Cleo"]])', want: ['Ben', 'Cleo'] },
         { call: 'still_here([["Ana"], ["Ben", "Cleo"], []])', want: ['Cleo', 'Ben'] },
@@ -173,6 +179,7 @@ export const place: Place = {
     ask: 'Two jugs each, one at a time. Who is still here?',
     job: 'Write `still_here(arrivals)`. Each minute people join the back, then the front one fills a jug. After one jug they go to the back, after two they leave. Return a list of the line, front first.',
     given: { arrivals: 'who comes each minute, every name once' },
+    picture: { as: 'queue', of: '*', flat: true },
     done: 'Ben, Cleo. And after them, I suppose. Well. Me.',
   },
   returns: [
@@ -181,14 +188,15 @@ export const place: Place = {
       task: '66-queues/b0',
       ask: 'Full platform, empty seats. One of us is doing it wrong.',
       job: 'Write `shuttle(events, seats)`. A name joins the line. Each `BUS` takes up to `seats` people from the front, and leaves even if nobody gets on. Return one list of names for every `BUS`.',
-      given: { events: 'names and `BUS`, in order', seats: 'seats on every bus' },
+      given: { events: 'names and BUS, in order', seats: 'seats on every bus' },
+      picture: { as: 'queue', of: '*', flat: true },
       done: 'One of them left empty. I sang in that one.',
     },
     {
       who: 'A bridge keeper',
       task: {
         mode: 'function',
-        starter: 'def cross(left, right):\n    pass',
+        starter: 'def cross(left, right):\n    ',
         checks: [
           { call: 'cross(["cart", "tram"], ["goat"])', want: ['cart', 'goat', 'tram'] },
           { call: 'cross(["cart"], ["goat", "bike", "drum"])', want: ['cart', 'goat', 'bike', 'drum'] },
@@ -210,13 +218,14 @@ export const place: Place = {
       ask: 'One narrow bridge. Both sides are honking. One is a goat.',
       job: 'Write `cross(left, right)`. The front of `left` goes over first, then the front of `right`, and so on in turns. When one side is empty, the other keeps going. Return everybody in the order they cross.',
       given: { left: 'waiting on the left, front first', right: 'waiting on the right, front first' },
+      picture: { as: 'queue', of: ['left', 'right', '*'], flat: true },
       done: 'The goat went second and has written to the mayor.',
     },
     {
       who: 'A grandmother',
       task: {
         mode: 'function',
-        starter: 'def news(first, calls):\n    pass',
+        starter: 'def news(first, calls):\n    ',
         checks: [
           { call: 'news("Ana", {"Ana": ["Ben", "Cleo"], "Ben": ["Dov"]})', want: ['Ana', 'Ben', 'Cleo', 'Dov'] },
           { call: 'news("Ana", {"Ana": ["Ben", "Cleo"], "Ben": ["Cleo", "Ana"], "Cleo": ["Dov"]})', want: ['Ana', 'Ben', 'Cleo', 'Dov'] },
@@ -238,6 +247,7 @@ export const place: Place = {
       ask: 'I tell two, they each tell two. Who hears it last?',
       job: 'Write `news(first, calls)`. People make their calls in the order they heard, each going down their own list, if they have one. Hearing it again changes nothing. Return everybody who hears it, in order.',
       given: { first: 'who knows it first', calls: 'for each caller, a list of names' },
+      picture: { as: 'queue', of: '*', flat: true },
       done: 'And she says she knew already. She always knew already.',
     },
   ],

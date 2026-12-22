@@ -20,6 +20,7 @@ import { coldOpen, firstName } from './cold-open'
 import { sig } from './both'
 import { enter, nextClimb, steps } from './door'
 import { front } from './front'
+import { Guide } from './guide'
 import { Hear } from './hear'
 import { Hints } from './hint'
 import { Input } from './input'
@@ -57,6 +58,8 @@ export class Game {
   titling = false
   /** the other player, when there is one */
   readonly together: Together
+  /** whoever needs light next, and how they call */
+  readonly guide: Guide
   /** the wall somebody is writing on right now */
   private writing: { i: number; climb: Climb } | null = null
   /** somebody else moves the feet: a scene, or the last steps to a door */
@@ -82,7 +85,7 @@ export class Game {
     this.stage = new Stage(document.body); this.stage.el.classList.add('away')
     this.hints = new Hints(document.body, p => this.world.project(p))
     this.dark.className = 'veil'; this.dark.style.opacity = '0'; document.body.append(this.dark)
-    this.input = new Input(view); this.together = new Together(this)
+    this.input = new Input(view); this.together = new Together(this); this.guide = new Guide(this)
     const sharp = devicePixelRatio > 1.4 ? 3 : 5
     this.world.ink.setLevel(sharp); this.pace = new Pace(this.world.ink, sharp)
     const size = (): void => { this.world.ink.resize(innerWidth, innerHeight, Math.min(2, devicePixelRatio)); this.world.camera.aspect = innerWidth / innerHeight }
@@ -182,6 +185,7 @@ export class Game {
   /** What a house said goes back up on its wall, as far as it is alight. The wall somebody is writing on stays theirs. */
   private hang(i: number): void {
     const w = this.world, id = w.island.lots[i]!.id, said = this.book.answers(id), level = Math.min(4, this.book.level(id))
+    places.get(id)?.floors.forEach((f, n) => { if (typeof f.task === 'object' && f.task.any) w.answer(i, n as Climb).invite() })
     for (let n = 0; n < level; n++) {
       if (this.writing?.i === i && this.writing.climb === n) continue
       const wall = w.answer(i, n as Climb), a = said[n]

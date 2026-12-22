@@ -4,13 +4,16 @@
  * on the line that went wrong, and the keys for all of it.
  */
 import type { Explanation } from '../engine/explain'
-import type { RunError } from '../engine/types'
+import type { Lang, RunError } from '../engine/types'
 import type { Mark } from './editor'
 import type { Scene } from './scene'
 import type { Moment } from './script'
 import type { Prompt } from './stage'
 
 const mac = (): boolean => /Mac|iP/.test(navigator.platform)
+/** What a language is called, and what it says itself when it stops. Java often says no more than the name of what happened. */
+export const tongueOf = (lang: Lang): string => ({ python: 'Python', java: 'Java', git: 'Git' })[lang]
+export const ownWords = (e: RunError): string => `${e.kind}: ${e.message}`.replace(/: ?$/, '')
 /** How this laptop says "run it". */
 export const runKey = (): string => (mac() ? '⌘+Enter' : 'Ctrl+Enter')
 
@@ -67,12 +70,28 @@ export abstract class Desk {
     this.prompts()
   }
 
-  protected more(): void {
-    const said = this.said
-    if (said?.more) this.s.glim(said.fix ? `${said.more} Like this: \`${said.fix}\`` : said.more, 'down')
+  /** What there is to say about the last run, one thing after the other: what's wrong, why, and what the language itself calls it. */
+  private ladder: { label: string; text: string }[] = []
+  private rung = 0
+  /** Glim says the first of them. "Why?" brings the next one, and after the last it begins again. */
+  protected tell(say: string, more?: string, error?: RunError): void {
+    this.ladder = [{ label: 'Say it again', text: say }, ...(more ? [{ label: 'Why?', text: more }] : []), ...(error ? [{ label: `In ${this.tongue}'s words`, text: `${this.tongue} calls it this:\n\`${ownWords(error)}\`` }] : [])]
+    this.rung = 0
+    this.s.glim(say)
   }
+  protected more(): void {
+    if (this.ladder.length < 2) return
+    this.rung = (this.rung + 1) % this.ladder.length
+    this.s.glim(this.ladder[this.rung]!.text)
+    this.prompts()
+  }
+  /** The key cap for what comes next, if there's anything. */
+  protected whys(key = ''): Prompt[] {
+    return this.said && this.ladder.length > 1 ? [{ key, label: this.ladder[(this.rung + 1) % this.ladder.length]!.label, run: () => this.more() }] : []
+  }
+  protected get tongue(): string { return tongueOf(this.s.spec.lang) }
 
-  /** A moth sits down on the line, the machine's own words stand under the code, and Glim says it in people's words. */
+  /** A moth sits down on the line, and Glim says it in people's words. */
   protected async sit(said: Explanation, error?: RunError): Promise<void> {
     const { stage, host, perf } = this.s
     if (said.line && !said.file) {
@@ -84,9 +103,10 @@ export abstract class Desk {
       await perf.walk(said.line, 260)
     }
     host.sound('moth')
-    stage.flame.mood = 'wide'
-    stage.machine(error ? `${error.kind}: ${error.message}` : null)
-    this.s.glim(said.say, 'down')
+    stage.flame.mood = said.line && !said.file ? 'wrong' : 'wide'
+    const spot = said.line && said.span ? stage.editor.box(said.line, said.span[0] - 1, said.span[1] - 1) : null
+    if (spot) stage.flame.look((spot.x0 + spot.x1) / 2, (spot.y0 + spot.y1) / 2)
+    this.tell(said.say, said.more && (said.fix ? `${said.more} Like this:\n\`${said.fix}\`` : said.more), error)
   }
 
   /** Everything the last run left on the code goes away. */
@@ -94,7 +114,6 @@ export abstract class Desk {
     const { stage, host } = this.s
     stage.editor.mark([])
     stage.moth(null)
-    stage.machine(null)
     host.board.moth(null)
   }
 
@@ -126,6 +145,7 @@ export abstract class Desk {
       if (e.key === 'Escape') this.leave()
       else if (this.s.staying && plain) {
         if (e.key === 'Enter' && !e.repeat) this.s.goOn()
+        else if (this.s.letters && e.key.length === 1) { this.s.stage.editor.focus(); return this.s.goOn() } // the letter lands in the code
       } else if (plain) this.hurry()
       else return
       return take()

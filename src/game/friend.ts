@@ -11,6 +11,7 @@ import type { Who } from '../world/life/player/shape'
 import { useStrip, yawAt } from '../world/strip'
 import type { World } from '../world/world'
 import type { Coat } from './both'
+import { Boots } from './hear'
 
 /** What one position says: metres along the street, metres up, which way they face, and what holds them: 0 the ground, 1 nothing, 2 a rope, 3 a line they ride. */
 export type Spot = [x: number, y: number, face: number, by: number]
@@ -27,6 +28,7 @@ export class Friend {
   private under
   private halo
   private glide = new Glide()
+  private boots: Boots
   private last: Spot | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
   private own = new Vector4(0, -999, 0, 0.01)
@@ -43,7 +45,7 @@ export class Friend {
   at: { x: number; y: number } | null = null
 
   constructor(private w: World) {
-    this.kid = new Player(w.ink, 'drop'); this.mat = w.ink.worldMaterial(true); this.under = shade(this.mat, 0.34)
+    this.boots = new Boots(w); this.kid = new Player(w.ink, 'drop'); this.mat = w.ink.worldMaterial(true); this.under = shade(this.mat, 0.34)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 2, power: 1.25, tint: 0 }
     this.halo = haloMesh([h], w.ink.halo); this.halo.renderOrder = 5
     w.scene.add(this.kid.group, this.under, this.halo); this.show(false)
@@ -93,6 +95,7 @@ export class Friend {
     g.position.set(f.x + f.tz * lane, up, f.z - f.tx * lane)
     const zone = strip.lotAt(s).i, cam = this.w.camera
     k.update(dt, this.w.clock, { v: this.vx + (dt > 0 ? step / dt : 0), vy: rides ? 0 : this.vy, air: by > 0.5 && by < 1.5, rope: by > 1.5 && by < 2.5, line: by > 2.5, dir: face > 0 ? 1 : -1, raise: raise ? 1 : 0, yaw, wind: BREEZE * gust(s, this.w.clock) })
+    this.boots.tick(k.stands, g.position, s, up, Math.abs(this.vx), held)
     const p = k.light; k.lit({ zone, camera: cam, s, z: lane, ground })
     this.under.position.set(g.position.x, held ? up : ground, g.position.z); this.under.rotation.y = yaw
     // the glow hangs behind the lantern and behind them, so it never lies over a face

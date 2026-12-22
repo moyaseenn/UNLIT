@@ -16,39 +16,38 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
-        starter:
-          'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        pass\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
+        frame: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def «        »(self):\n        return «         » + " " + self.row + «              »\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
         checks: [
-          { setup: 'things = [["tuba", "B", 12], ["hat", "A", 7]]', want: '[tuba B12, hat A7]\ntuba B12' },
-          { setup: 'things = [["sled", "C", 30], ["hat", "A", 7]]', want: '[sled C30, hat A7]\nsled C30' },
-          { setup: 'things = [["cello", "A", 1]]', want: '[cello A1]\ncello A1' },
-          { setup: 'things = [["hat", "A", 7], ["hat", "A", 8], ["boot", "D", 2]]', want: '[hat A7, hat A8, boot D2]\nhat A7' },
+          { setup: 'things = [["tuba", "B", 12], ["hat", "A", 7]]', want: '[tuba B12, hat A7]' },
+          { setup: 'things = [["sled", "C", 30], ["hat", "A", 7]]', want: '[sled C30, hat A7]' },
+          { setup: 'things = [["cello", "A", 1]]', want: '[cello A1]' },
+          { setup: 'things = [["hat", "A", 7], ["hat", "A", 8], ["boot", "D", 2]]', want: '[hat A7, hat A8, boot D2]' },
         ],
         answers: [
-          'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return self.what + " " + self.row + str(self.hook)\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
-          'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.what} {self.row}{self.hook}"\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
+          'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return self.what + " " + self.row + str(self.hook)\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
+          'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.what} {self.row}{self.hook}"\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
         ],
         wrong: [
           {
-            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        print(self.what, self.row, self.hook)\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
-            slip: 'says it out loud and hands nothing back',
+            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __str__(self):\n        return self.what + " " + self.row + str(self.hook)\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
+            slip: 'only speaks when it is alone, not inside the vault',
           },
           {
-            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return self.what + " " + self.row + self.hook\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
+            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return self.what + " " + self.row + self.hook\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
             slip: 'glues a number onto writing, and I stop',
           },
           {
-            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.what} {self.row} {self.hook}"\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
+            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.what} {self.row} {self.hook}"\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
             slip: 'puts a space between the row and the hook',
           },
           {
-            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __str__(self):\n        return f"{self.what} {self.row}{self.hook}"\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)\nprint(vault[0])',
-            slip: 'only speaks when it is alone, not inside the vault',
+            code: 'class Ticket:\n    def __init__(self, what, row, hook):\n        self.what = what\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        print(self.what, self.row, self.hook)\n\nvault = [Ticket(w, r, h) for w, r, h in things]\nprint(vault)',
+            slip: 'says it out loud and hands nothing back',
           },
         ],
       },
       ask: 'Four hundred things down here, and not one says its name.',
-      job: 'Finish `__repr__`. It returns the thing, a space, then row and hook together, like `tuba B12`. The lines below make a ticket for each of the `things` and show them.',
+      job: 'The last two lines hang up a `Ticket` for each of the `things` and show them all. Inside the list, each one says the thing, a space, then row and hook together, like `tuba B12`.',
       given: { things: 'what it is, its row, its hook' },
       opener: {
         kind: 'leap',
@@ -57,10 +56,14 @@ export const place: Place = {
         right: 2,
         why: 'Alone, I ask a thing for `__str__`. Inside a list, for `__repr__`.',
       },
-      tell: ['This cat has two answers ready. Watch which one I ask for.', 'With no `__str__` written, I ask `__repr__` both times.'],
+      tell: ['This cat has two answers ready. Watch which one I ask for.', 'In a list, everybody gets asked for their `__repr__`.'],
       scrap: {
-        code: 'class Boat:\n    def __init__(self, name, oars):\n        self.name = name\n        self.oars = oars\n\n    def __repr__(self):\n        return f"{self.name}/{self.oars}"\n\nprint([Boat("Otter", 6), Boat("Eel", 2)])',
-        notes: ['Everything else is already wired. Only one line is missing, and it starts with `return`.', 'Take the three values off `self`. The hook is a number, so mind how you glue it.', 'return f"{self.___} {self.___}{self.___}"'],
+        code: 'class Boat:\n    def __init__(self, name, oars):\n        self.name = name\n        self.oars = oars\n\n    def __repr__(self):\n        return self.name + "/" + str(self.oars)\n\nprint([Boat("Otter", 6), Boat("Eel", 2)])',
+        notes: [
+          'Three gaps. The cat had two names for its answer. Inside a list, only one of them gets asked.',
+          'What the thing is hangs on `self`. The hook is a number, and `str()` turns it into writing.',
+          'def __repr__(self):\n    return self.___ + " " + self.row + str(self.___)',
+        ],
       },
       deep: 'Why two? `__str__` is for whoever reads the sign. `__repr__` is for telling things apart when many stand together, so a list uses it. Write only `__repr__` and I use it everywhere. Write neither, and a ticket shows up as `<Ticket object>` and a long number. That is where I keep it, not what it is.',
       done: 'My brother used to kick it and listen. Tuba, B12.',
@@ -69,7 +72,7 @@ export const place: Place = {
       task: {
         mode: 'function',
         starter:
-          'class Half:\n    def __init__(self, row, hook, place):\n        self.row = row\n        self.hook = hook\n        self.place = place\n\n    def __eq__(self, other):\n        pass',
+          'class Half:\n    def __init__(self, row, hook, place):\n        self.row = row\n        self.hook = hook\n        self.place = place\n\n    def __eq__(self, other):\n        ',
         checks: [
           { call: 'Half("B", 12, "wall") == Half("B", 12, "pocket")', want: true },
           { call: 'Half("B", 12, "wall") == Half("B", 21, "pocket")', want: false },
@@ -103,7 +106,7 @@ export const place: Place = {
       },
       ask: 'Half on the wall, half in your pocket. One ticket, or two?',
       job: '`__eq__` answers `==`. It returns `True` when `row` and `hook` are both the same as on the `other` half, and `False` when not. The `place` where a half was kept changes nothing.',
-      given: { row: 'a letter', hook: 'a number', place: 'where this half was kept', other: 'the half after `==`' },
+      given: { row: 'a letter', hook: 'a number', place: 'where this half was kept', other: 'the half it is compared with' },
       opener: {
         kind: 'carry',
         code: 'class Cup:\n    def __init__(self, tea):\n        self.tea = tea\nmine = Cup(3)\nyours = Cup(3)\nprint(mine == yours)\nyours = mine\nprint(mine == yours)',
@@ -114,7 +117,7 @@ export const place: Place = {
       },
       tell: ['Two cups. The same tea in both.', '`==` asks if it is one cup. Write `__eq__`, and I ask your lines.'],
       scrap: {
-        code: 'class Key:\n    def __init__(self, teeth, colour):\n        self.teeth = teeth\n        self.colour = colour\n\n    def __eq__(self, other):\n        return self.teeth == other.teeth\n\nprint(Key("zigzag", "red") == Key("zigzag", "blue"))',
+        code: 'class Key:\n    def __init__(self, teeth, color):\n        self.teeth = teeth\n        self.color = color\n\n    def __eq__(self, other):\n        return self.teeth == other.teeth\n\nprint(Key("zigzag", "red") == Key("zigzag", "blue"))',
         notes: ['A red key and a blue key open the same door. Decide what counts and leave out the rest.', 'Mine is `self`. The one after `==` is `other`. Ask both for the same thing.', 'return self.___ == other.___ and self.___ == other.___'],
       },
       deep: 'In `a == b`, `a` becomes `self` and `b` becomes `other`. Then I run your lines and take what comes back. Without `__eq__` I only check whether both names hang on one lantern, and two things made one after the other never do. When I look for something with `in`, I ask `==` at every stop.',
@@ -123,31 +126,30 @@ export const place: Place = {
     {
       task: {
         mode: 'stdout',
-        starter:
-          'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        pass\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
+        starter: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        \n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
         checks: [
-          { setup: 'slips = [["B", 2], ["A", 9], ["B", 1]]', want: 'A9\nB1\nB2' },
-          { setup: 'slips = [["B", 2], ["A", 9], ["A", 1]]', want: 'A1\nA9\nB2' },
-          { setup: 'slips = [["B", 10], ["B", 9], ["B", 1]]', want: 'B1\nB9\nB10' },
-          { setup: 'slips = [["D", 4]]', want: 'D4' },
-          { setup: 'slips = [["C", 1], ["B", 2], ["A", 3], ["A", 3]]', want: 'A3\nA3\nB2\nC1' },
-          { setup: 'slips = [["A", 30], ["C", 8], ["B", 12], ["A", 4], ["C", 7]]', want: 'A4\nA30\nB12\nC7\nC8' },
+          { setup: 'slips = [["B", 2], ["A", 9], ["B", 1]]', want: 'A 9\nB 1\nB 2' },
+          { setup: 'slips = [["B", 2], ["A", 9], ["A", 1]]', want: 'A 1\nA 9\nB 2' },
+          { setup: 'slips = [["B", 10], ["B", 9], ["B", 1]]', want: 'B 1\nB 9\nB 10' },
+          { setup: 'slips = [["D", 4]]', want: 'D 4' },
+          { setup: 'slips = [["C", 1], ["B", 2], ["A", 3], ["A", 3]]', want: 'A 3\nA 3\nB 2\nC 1' },
+          { setup: 'slips = [["A", 30], ["C", 8], ["B", 12], ["A", 4], ["C", 7]]', want: 'A 4\nA 30\nB 12\nC 7\nC 8' },
         ],
         answers: [
-          'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        if self.row == other.row:\n            return self.hook < other.hook\n        return self.row < other.row\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
-          'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        return (self.row, self.hook) < (other.row, other.hook)\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
+          'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        if self.row == other.row:\n            return self.hook < other.hook\n        return self.row < other.row\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
+          'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        if self.row != other.row:\n            return self.row < other.row\n        return self.hook < other.hook\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
         ],
         wrong: [
           {
-            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        return self.row < other.row\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
+            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        return self.row < other.row\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
             slip: 'gets the rows right and leaves the hooks as they came',
           },
           {
-            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        return self.row < other.row or self.hook < other.hook\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
+            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        return self.row < other.row or self.hook < other.hook\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
             slip: 'lets a small hook jump ahead of a whole row',
           },
           {
-            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __repr__(self):\n        return f"{self.row}{self.hook}"\n\n    def __lt__(self, other):\n        return f"{self.row}{self.hook}" < f"{other.row}{other.hook}"\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t)',
+            code: 'class Ticket:\n    def __init__(self, row, hook):\n        self.row = row\n        self.hook = hook\n\n    def __lt__(self, other):\n        return self.row + str(self.hook) < other.row + str(other.hook)\n\nfor t in sorted([Ticket(r, h) for r, h in slips]):\n    print(t.row, t.hook)',
             slip: 'reads the hooks as writing, so 10 comes before 9',
           },
         ],
@@ -167,13 +169,14 @@ export const place: Place = {
         notes: ['Two tickets, one question. Do I meet this one before that one?', 'Look at the rows. Only when they are the same do the hooks get a say.', 'if self.___ == other.___:\n    return self.___ < other.___\nreturn self.___ < other.___'],
       },
       deep: 'The letters stand for less than. In `a < b` I run `__lt__` with `a` as `self` and `b` as `other`. `sorted` puts any two things in order by asking that, over and over. So you never sort the vault yourself. You explain what before means, for two tickets, and `sorted` does the walking.',
+      openPicture: { as: 'row', of: 'pile', flat: true },
       done: 'Past the tuba once. He owes me a cake.',
     },
   ],
   beacon: {
     task: {
       mode: 'stdout',
-      starter: 'class Parcel:\n    def __init__(self, name, years):\n        self.name = name\n        self.years = years\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
+      starter: 'class Parcel:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
       checks: [
         { setup: 'parcels = [["Bo", 3], ["Orsolya", 11], ["Mina", 7]]\nletter = 11', want: '[Orsolya, Mina, Bo]\nTrue' },
         { setup: 'parcels = [["Mina", 7], ["Orsolya", 2], ["Bo", 7]]\nletter = 11', want: '[Bo, Mina, Orsolya]\nFalse' },
@@ -183,26 +186,26 @@ export const place: Place = {
         { setup: 'parcels = [["Zeno", 4], ["Amal", 4], ["Orsolya", 4]]\nletter = 4', want: '[Amal, Orsolya, Zeno]\nTrue' },
       ],
       answers: [
-        'class Parcel:\n    def __init__(self, name, years):\n        self.name = name\n        self.years = years\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name and self.years == other.years\n\n    def __lt__(self, other):\n        if self.years == other.years:\n            return self.name < other.name\n        return self.years > other.years\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
+        'class Parcel:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name and self.age == other.age\n\n    def __lt__(self, other):\n        if self.age == other.age:\n            return self.name < other.name\n        return self.age > other.age\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
       ],
       wrong: [
         {
-          code: 'class Parcel:\n    def __init__(self, name, years):\n        self.name = name\n        self.years = years\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name and self.years == other.years\n\n    def __lt__(self, other):\n        if self.years == other.years:\n            return self.name < other.name\n        return self.years < other.years\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
+          code: 'class Parcel:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name and self.age == other.age\n\n    def __lt__(self, other):\n        if self.age == other.age:\n            return self.name < other.name\n        return self.age < other.age\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
           slip: 'puts the newest parcel first and leaves the oldest waiting',
         },
         {
-          code: 'class Parcel:\n    def __init__(self, name, years):\n        self.name = name\n        self.years = years\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name\n\n    def __lt__(self, other):\n        if self.years == other.years:\n            return self.name < other.name\n        return self.years > other.years\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
+          code: 'class Parcel:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def __repr__(self):\n        return self.name\n\n    def __eq__(self, other):\n        return self.name == other.name\n\n    def __lt__(self, other):\n        if self.age == other.age:\n            return self.name < other.name\n        return self.age > other.age\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
           slip: 'takes any parcel with her name, from any year',
         },
         {
-          code: 'class Parcel:\n    def __init__(self, name, years):\n        self.name = name\n        self.years = years\n\n    def __repr__(self):\n        return self.name\n\n    def __lt__(self, other):\n        if self.years == other.years:\n            return self.name < other.name\n        return self.years > other.years\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
+          code: 'class Parcel:\n    def __init__(self, name, age):\n        self.name = name\n        self.age = age\n\n    def __repr__(self):\n        return self.name\n\n    def __lt__(self, other):\n        if self.age == other.age:\n            return self.name < other.name\n        return self.age > other.age\n\nshelf = [Parcel(n, y) for n, y in parcels]\nprint(sorted(shelf))\nprint(Parcel("Orsolya", letter) in shelf)',
           slip: 'never says what equal means, so nothing is ever found',
         },
       ],
     },
     ask: 'My brother writes from up top. He swears he left me something.',
-    job: 'Finish `Parcel`. In a list it shows its `name`. Two are equal when `name` and `years` both match. The longest wait comes first, equal waits by the alphabet. The lines below use `parcels` and `letter`.',
-    given: { parcels: 'a name, and years it has waited', letter: 'the years his letter says it waited' },
+    job: 'Finish `Parcel`. In a list it shows its `name`. Two are equal when `name` and `age` both match. The oldest comes first, then the alphabet decides. The lines below use `parcels` and `letter`.',
+    given: { parcels: 'a name, and its age in years', letter: 'the age his letter gives it' },
     done: 'It was here the whole time. Those are his knots.',
   },
   returns: [

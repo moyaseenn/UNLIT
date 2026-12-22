@@ -41,12 +41,14 @@ const TALL = { close: 0.232, house: 0.2 }
 /** the sign hangs this far in front of the camera, before anything that stands on the street */
 const NEAR = 3.7
 /** from the middle of her body to the far side of her lantern, and from the middle of an owner to his back */
-const LANTERN = 0.88, BACK = 0.36
+const LANTERN = 1.16, BACK = 0.36
+/** the posts the big letters hang between stand this far outside of them */
+const RACK = 0.45
 
 /** Along the front, already mirrored where the house is. */
 const SPOTS: Record<'1' | '-1', readonly { owner: number; you: number }[]> = {
-  '1': [{ owner: 1.95, you: 3.15 }, { owner: 3.85, you: 4.9 }, { owner: -3.8, you: -2.6 }, { owner: 3.6, you: 2.3 }],
-  '-1': [{ owner: -3.75, you: -2.5 }, { owner: -4.95, you: -4.05 }, { owner: 2.1, you: 3.3 }, { owner: -3.6, you: -2.75 }],
+  '1': [{ owner: 1.8, you: 3.3 }, { owner: 3.6, you: 4.95 }, { owner: -3.85, you: -2.35 }, { owner: 3.6, you: 2.3 }],
+  '-1': [{ owner: -3.85, you: -2.35 }, { owner: -4.95, you: -3.95 }, { owner: 1.95, you: 3.45 }, { owner: -3.6, you: -2.6 }],
 }
 export interface Spots {
   /** along the front, up, and out from the wall */
@@ -101,26 +103,15 @@ export function close(climb: Climb, flip: number, f: Frame): Lens {
 /** The whole answer, and the two of them beside it. */
 export function house(climb: Climb, flip: number, f: Frame): Lens {
   const { owner, you } = spots(climb, flip), b = boardOf(climb, flip), alone = climb === 3
-  const x0 = Math.min(b.x0 - 0.15, you[0] - 0.4, alone ? 9 : owner[0] - BACK), x1 = Math.max(b.x1 + 0.15, you[0] + LANTERN)
+  const x0 = Math.min(b.x0 - RACK, you[0] - 0.4, alone ? 9 : owner[0] - BACK, climb ? 9 : -5.3), x1 = Math.max(b.x1 + RACK, you[0] + LANTERN, climb ? -9 : 5.3) // on the ground floor the whole front
   const s = Math.min(f.h * TALL.house, (f.w * 0.95) / (x1 - x0)), y = climb * H
   return eyeFor([(x0 + x1) / 2, y, 1], f.w / 2, f.h * 0.8, s, TURN.house, f.w, f.h)
 }
 
 export const shotOf = (kind: ShotKind, climb: Climb, flip: number, f: Frame): Lens => (kind === 'house' ? house : close)(climb, flip, f)
 
-/** Where the sign hangs: a plane exactly parallel to the picture, so a painted letter and a typed one lie on each other. */
-export interface Easel {
-  /** the middle of its face, in the building's own metres */
-  at: V3
-  /** its turn about the upright, against the house's */
-  turn: number
-  /** metres under one CSS pixel there */
-  m: number
-  /** metres of the face */
-  wide: number
-  high: number
-}
-export function easel(climb: Climb, flip: number, f: Frame): Easel {
-  const lens = close(climb, flip, f), t = f.text, m = NEAR / lens.f
-  return { at: lens.at((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, NEAR), turn: TURN.close, m, wide: (t.x1 - t.x0) * m, high: (t.y1 - t.y0) * m }
+/** Where the sign hangs: a plane exactly parallel to the picture, so a painted letter and a typed one lie on each other. The middle of its face in the building's own metres, its turn against the house's, and the metres under one CSS pixel there. */
+export function easel(lens: Lens, f: Frame): { at: V3; turn: number; m: number } {
+  const t = f.text
+  return { at: lens.at((t.x0 + t.x1) / 2, (t.y0 + t.y1) / 2, NEAR), turn: lens.turn, m: NEAR / lens.f }
 }
