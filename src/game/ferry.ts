@@ -30,7 +30,7 @@ let boat: Ferry | null = null, stop: (() => void) | null = null
 export function harbor(g: Game): void {
   stop?.(); boat?.gone()
   const ferry = (boat = new Ferry(g.world)), off = g.each(dt => ferry.update(dt))
-  const unspot = g.spot({ id: 'ferry', near: () => ferry.aboard(), at: () => ferry.sign(), label: 'Sail', go: () => void sail(g) })
+  const unspot = g.spot({ id: 'ferry', near: () => ferry.aboard(), at: () => ferry.sign(), label: 'Take the ferry', go: () => void sail(g) })
   // the way to the chart from anywhere, in the corner
   corner ??= mapKey()
   corner.onclick = () => { if (free(g)) void sail(g) }

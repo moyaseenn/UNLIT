@@ -43,7 +43,10 @@ interface Wild extends Moth { arm: number; late: number; round: number; wide: nu
 /** the first ones: where they come from and where they pass us, metres to the side and up in the picture */
 const FIRST = [[-9, 6, 6.4, 3], [22, 8, 8.4, 1.6], [12, -3, 5.4, -2.6], [30, 13, 7.2, 4.6], [-4, 12, 4.4, 5.4], [18, 1, 10, -1]]
 const EACH = 230, SCOUTS = 6, FAR = 34 // moths in one arm, how many of them come past us first, how many dots wide one has to be to get its fur
+/** So far away from the moon each of them begins to get lost in its light, and here it's gone, in metres. Nobody waits for the others and nobody stops there */
+const LOST = 95, HOME = 14
 const soft = (a: number, b: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+const away = (m: P3, from: P3): number => Math.hypot(m.x - from.x, m.y - from.y, m.z - from.z)
 const G = new Vector3(), VG = new Vector3(), A = new Vector3(), B = new Vector3(), T = new Vector3(), S = new Vector3()
 
 export class Raid {
@@ -52,7 +55,8 @@ export class Raid {
   /** what nobody flies in front of right now (game/feel.ts) */
   clear: Clear[] = []
   constructor(ink: Ink) { const mat = mothMaterial(ink, sheetOf('moth', [120, 112, 140]), { uBehind: { value: this.behind } }); this.near = new Flock(mat, 90); this.far = new Flock(mat, 2 * EACH, 'far'); this.mesh.add(this.near.mesh, this.far.mesh); this.mesh.visible = false }
-  get flying(): boolean { return this.all.length > 0 }
+  /** they are here, and not all on their way home yet */
+  get flying(): boolean { return this.all.some(m => m.task !== 'home' && m.task !== 'gone') }
 
   private gather(k: number): void {
     const r = this.r, fists = Array.from({ length: 9 }, (_, i) => ({ late: 0.12 + 0.86 * ((i + r()) / 9), round: r() * 6.28, wide: 0.25 + 0.6 * r() })) // they come in fists, not evenly like rain
@@ -64,7 +68,8 @@ export class Raid {
   }
 
   update(dt: number, w: Night): void {
-    for (const [k, a] of this.arms.entries()) { if (a.age === 0) { this.gather(k); this.lamps = w.lamps(); this.crowd.clear() } if (a.age >= 0) { a.age += dt; if (a.age > a.seconds * 1.9) { a.age = -1; this.all = this.all.filter(m => m.arm !== k) } } }
+    for (const [k, a] of this.arms.entries()) { if (a.age === 0) { this.gather(k); this.lamps = w.lamps(); this.crowd.clear() } if (a.age >= 0) { a.age += dt; if (a.age > a.seconds * 1.4 && !this.all.some(m => m.arm === k)) a.age = -1 } }
+    this.all = this.all.filter(m => m.task !== 'gone')
     if (!this.all.length) { this.mesh.visible = false; this.fell = -1; return }
     this.mesh.visible = true; this.quiet -= dt; if (w.close && this.fell < 0) this.fell = 0; else if (this.fell >= 0) this.fell += dt
     const n = Math.max(1, Math.ceil(Math.min(dt, 0.1) * 60)), h = Math.min(dt, 0.1) / n; for (let i = 0; i < n; i++) for (const m of this.all) this.step(m, h, w)
@@ -72,7 +77,7 @@ export class Raid {
     for (const m of this.all) {
       if (m.task === 'wait' || m.task === 'gone') continue
       const dx = m.x - w.eye.x, dy = m.y - w.eye.y, dz = m.z - w.eye.z, d = Math.hypot(dx, dy, dz), ahead = -(dx * w.back.x + dy * w.back.y + dz * w.back.z); if (ahead < -2) continue
-      m.size = m.span * (m.scout ? soft(1.6, 2.4, d) : soft(3.6, 5.2, d)); m.deep = m.task === 'scout' ? 0 : behind(m, { clear: this.clear, out: w.out, wall: w.wall }, m.size / 2); (m.size * w.dots / Math.max(ahead, 0.5) > FAR ? near : far).push(m)
+      m.size = m.span * (m.scout ? soft(1.6, 2.4, d) : soft(3.6, 5.2, d)) * (m.task === 'home' ? soft(HOME, LOST, away(m, w.moon)) : 1); m.deep = m.task === 'scout' ? 0 : behind(m, { clear: this.clear, out: w.out, wall: w.wall }, m.size / 2); (m.size * w.dots / Math.max(ahead, 0.5) > FAR ? near : far).push(m)
     }
     this.near.show(near.slice(0, 90)); this.far.show(far)
   }
@@ -82,7 +87,7 @@ export class Raid {
     const Tm = a.seconds, late = m.late * Tm * 0.7, u = (a.age - late) / Tm
     if (m.task === 'wait') {
       if (u <= 0) return
-      if (this.fell > 0.2) { m.task = 'home'; m.y = -900; return } // too late to come
+      if (this.fell > 0.2) { m.task = 'gone'; return } // too late to come
       if (m.scout && !a.from) { m.task = 'gone'; return }
       m.task = m.scout ? 'scout' : 'way'
       if (m.scout) { // they come straight at us, over the roofs, and past us on both sides. All of it seen from the picture we get to see
@@ -118,7 +123,7 @@ export class Raid {
       G.set(cx + Math.cos(q) * R, y, cz + Math.sin(q) * R); VG.set(-Math.sin(q) * R * 1.3, 0.9, Math.cos(q) * R * 1.3); stiff = 1.5; most = 16; push = 46
       if (m.t > 1 + 3.2 * ((m.seed * 13) % 1)) { m.task = 'home'; m.t = 0 }
     }
-    if (m.task === 'home') { G.copy(w.moon); VG.set(0, 0, 0); stiff = 1; most = 13 + 9 * m.t; push = 30 + 10 * m.t; if (m.y < -800) return }
+    if (m.task === 'home') { G.copy(w.moon); VG.set(0, 0, 0); stiff = 1; most = 13 + 9 * m.t; push = 30 + 10 * m.t; if (away(m, w.moon) < HOME) { m.task = 'gone'; return } }
 
     // where it wants to go, as fast as it may, and no harder than it can push
     A.set(G.x - m.x, G.y - m.y, G.z - m.z).multiplyScalar(stiff).add(VG); if (A.length() > most) A.setLength(most)
