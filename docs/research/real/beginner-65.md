@@ -234,3 +234,30 @@ Last light alone: **yes**, on the second try (the question was still inside the 
 `count = 0` / `for n in rings:` / `count += n` / `print(count)` / `if count == 12:` / `print("MIDNIGHT")` / `else:` / `print("NOT YET")`
 
 Understood 5, fun 5, where to look 3, what next 4.
+
+## 9. 65-functions, The Fare Machine (my own word)
+
+I thought it was about: a ticket machine that talks. It's about giving a few lines a name and calling them later. I got it at "I only learn the name here. Nobody has called it yet."
+
+Lost:
+- **The moth sits on the wrong line.** The paper says: "fare(km) is there already ... Leave it as it is." I write `return fare(rides)`, the first thing I thought of, and the moth sits on line 2, in the part I'm not allowed to touch: "Line 2 asks [4, 2] > 9. That is a list and a number, and neither can be the bigger one." My mistake is in line 7. I looked at line 2 for a long time and wanted to change it. **It should point at my line: "Line 7 hands over the whole row. She takes one ride."** Why? is no help either: "Two values can be put in order only when they are of one kind." (`09-functions/17-a.jpg`, `17-b.jpg`)
+- **A pink line I can't read:** "TypeError: '>' not supported between instances of 'list' and 'int'". It runs to the very edge of the screen, nobody says what it is or if I have to do something with it (`17-a.jpg`).
+- The number I need is cut in half by the street or by the roof: the 18 at the beginning, the 10 and the 6 at the top. It's the one thing I have to look at (`05-b.jpg`, `07-a.jpg`, `21-a.jpg`, `23-a.jpg`).
+- N. says "Two words here, and one is finished", Glim says "return ends the whole function". Word or function? Nobody told me that's the same.
+- `pass`: "Your line goes where pass is." I didn't know if pass is a word I need.
+- I asked Why? at the last light and it said: "Not one letter has changed since the last try. Do this night by hand, one step at a time, and lay your steps beside the line." I don't know what "lay your steps beside the line" is (`22-b.jpg`).
+
+Tried wrong, and what it said:
+- `print` instead of `return`: "Line 2 prints 18. A print is not handed back, so the call got None." And Why? with the small example. Very good, that's when I understood return.
+- `have - need`: "Line 4 works out 7 - 10 and gets -3. The order counts here." Very good.
+- `return` inside the loop: "Line 10 is inside the loop, so return ended it in the very first round." Very good.
+- the limit forgotten when there's fog: "Line 3 works out 7 * 2 and gets 14. 10 was needed." Good, I saw it at once.
+
+Smiled: "Eighteen, straight out of the hatch. She likes you." "One price, all in. She called it robbery. Quietly." "That is her indoor voice. So she does have one."
+
+Good: the two dials with print / return and 15. I see `None` stand on the wall and know what's wrong. Best small game after the kiosk.
+
+Last light alone: **yes**, on the second try.
+`def voice(loud, fog, limit):` / `if fog:` / `loud = loud * 2` / `if loud > limit:` / `return limit` / `return loud`
+
+Understood 4, fun 4, where to look 3, what next 4.
