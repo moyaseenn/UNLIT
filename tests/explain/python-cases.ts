@@ -182,7 +182,7 @@ export const PYTHON: Try[] = [
   sign('elif after else', 'second-question', /Line 6 .*`elif`.*`else`/, 'n = 5\nif n > 7:\n    print("big")\nelse:\n    print("small")\nelif n > 3:\n    print("some")', 'some'),
   sign('two texts and a name with nothing between', 'lost-comma', /side by side/, 'n = 5\nprint("I have" n "lamps")', 'I have 5 lamps'),
   sign('quotes inside quotes', 'half-quote', /second quote|closes the text/, 'print("She said "hi" to me")', 'She said "hi" to me'),
-  sign('a question with nothing in it', 'plain-moth', /Line 2|line 2/, 'n = 5\nif :\n    print("big")', 'big'),
+  sign('a question with nothing in it', 'second-question', /Line 2|line 2/, 'n = 5\nif :\n    print("big")', 'big'),
   sign('a method called without its object', 'silent-bell', /`on\(\)`.*class/, 'class Lamp:\n    def on(self):\n        print("lit")\n    def twice(self):\n        on()\nLamp().twice()', 'lit'),
   sign('a class made without its value', 'extra-guest', /`name`/, 'class Cat:\n    def __init__(self, name):\n        self.name = name\ntom = Cat()\nprint(tom.name)', 'Tom'),
   sign('a value for a class that takes none', 'extra-guest', /Line 4 .*`Cat`/, 'class Cat:\n    def meow(self):\n        print("meow")\ntom = Cat("Tom")\ntom.meow()', 'meow'),
@@ -390,7 +390,7 @@ export const PYTHON: Try[] = [
   sign('a tool on a line of its own', 'dropped-result', /Line 1 works out `float\(left\)`, and then it is gone\. `left` stays/, 'float(left)\nfloat(right)\nif left > right:\n    print("LEFT")\nelse:\n    print("RIGHT")', 'RIGHT', 'left = "9.5"\nright = "10"'),
   nights(sign('a count that nobody counts', 'round-rider', /`boxes` is `0` from line 2 on/, 'good = eggs - broken\nboxes = 0\nwhile good > 0:\n    good = good - size\nprint(boxes)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 8\nbroken = 0\nsize = 4', '2']),
 
-  nights(sign('a piece that stops at minus nothing', 'forgotten-corner', /Line 2 stops the piece at `-lost`, and tonight `lost` is `0`/, 'print(len(row) - lost)\nprint("N" in row[0:-lost])'), ['row = ["A", "N", "B"]\nlost = 1', '2\nTrue'], ['row = ["A", "N"]\nlost = 0', '2\nTrue'], ['row = ["A", "N", "B"]\nlost = 2', '1\nFalse']),
+  nights(sign('a piece that stops at minus nothing', 'forgotten-corner', /Tonight `lost` is `0`\. On line 2, `\[0:-0\]` stops before the very first one/, 'print(len(row) - lost)\nprint("N" in row[0:-lost])'), ['row = ["A", "N", "B"]\nlost = 1', '2\nTrue'], ['row = ["A", "N"]\nlost = 0', '2\nTrue'], ['row = ["A", "N", "B"]\nlost = 2', '1\nFalse']),
 
   nights(sign('an f, and no braces', 'name-tag', /Line 1 has `price` in the text and no `\{ \}`/, 'print(f"cake (price coins)")'), ['cake = "Fig cake"\nprice = 3', 'Fig cake (3 coins)'], ['cake = "Bun"\nprice = 1', 'Bun (1 coins)']),
   nights(sign('braces, and no f', 'name-tag', /no `f` in front/, 'print("{cake} ({price} coins)")'), ['cake = "Fig cake"\nprice = 3', 'Fig cake (3 coins)'], ['cake = "Bun"\nprice = 1', 'Bun (1 coins)']),
