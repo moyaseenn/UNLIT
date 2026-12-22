@@ -45,6 +45,9 @@ export function sheet(w: number, h: number, seed: number, torn = '', line = 3): 
   return `<path d="${d}" transform="translate(${line} ${line * 1.6})" fill="${INK}" opacity=".5"/><path d="${d}" fill="#fdf0d2" stroke="${INK}" stroke-width="${line}" stroke-linejoin="round"/>`
 }
 
+/** A wooden peg that holds a paper on a rope, x from the paper's left corner. u: a hundredth of the window's height. */
+export const peg = (x: number, u: number): string => `<path d="M${x - u * 0.8} ${-u * 1.9}h${u * 1.6}l-${u * 0.25} ${u * 3.6}h-${u * 1.1}z" fill="#d98a4b" stroke="${INK}" stroke-width="${u * 0.35}" stroke-linejoin="round"/>`
+
 /** `like this` becomes code, everything else stays words. */
 export function words(text: string): DocumentFragment {
   const f = document.createDocumentFragment()

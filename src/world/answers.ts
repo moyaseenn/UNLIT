@@ -181,10 +181,10 @@ export class Answer implements StageBoard {
       const look: Look = right === 'blank' ? 'blank' : b.cell.off ? goal : !(said || this.lit) ? rest : this.lit || fits(b.cell, this.goal?.rows[b.row]?.[b.col]) ? right : 'wrong'
       const gap = Math.min(0.03, b.w * 0.05), w = b.w - 2 * gap, rim = rimOf(w, b.h), cols = Math.max(1, [...b.cell.text].length), size = Math.min((b.h - 2 * rim) * (b.cell.tag ? 0.78 : 0.99), (w - 2 * rim - 0.02) / (cols * 0.6))
       const words = look === 'blank' && !b.ride ? [] : [{ text: b.cell.text, x: 0, y: -size * 0.35 + (b.cell.tag ? b.h * 0.1 : 0), size }, ...(b.cell.tag ? [{ text: b.cell.tag, x: 0, y: -b.h / 2 + rim + b.h * 0.04, size: size * 0.42 }] : [])]
-      if (many && last && last.box.row === b.row && Math.abs(last.box.y - b.y + b.h / 2) < 0.01 && (!text || last.col === b.col - 1) && last.box.look === look) { // one long lantern for the whole word
+      if (many && last && last.box.row === b.row && Math.abs(last.box.y - b.y + b.h / 2) < 0.01 && (!text || last.col === b.col - 1) && last.box.look === look && last.box.coat === b.cell.coat) { // one long lantern for the whole word
         const o = last.box, x0 = o.x - o.w / 2, x1 = b.x + b.w - gap, x = (x0 + x1) / 2; for (const q of o.words) q.x += o.x - x; for (const q of words) o.words.push({ ...q, x: b.x + b.w / 2 - x }); o.x = x; o.w = x1 - x0; last.col = b.col; continue
       }
-      const box: Box = { row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w, h: b.h, look, words, fixed: !!b.ride }; out.push(box); last = { col: b.col, box }
+      const box: Box = { row: b.row, col: b.col, x: b.x + b.w / 2, y: b.y - b.h / 2, w, h: b.h, look, words, fixed: !!b.ride, coat: b.cell.coat }; out.push(box); last = { col: b.col, box }
     }
     return out
   }

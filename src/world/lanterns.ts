@@ -11,7 +11,7 @@ import { DEEP, lantern, OUT, RULES, type Look } from './rack'
 import type { World } from './world'
 
 /** One lantern: a letter, or a whole word when there are many. x and y: its middle. words: what stands on it, seen from its middle. fixed: it doesn't hang on a rod, so it can't turn. */
-export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean }
+export interface Box { row: number; col: number; x: number; y: number; w: number; h: number; look: Look; words: { text: string; x: number; y: number; size: number }[]; fixed: boolean; /** whose word it is when both of us wrote one: blue burns behind mint paper */ coat?: 'red' | 'blue' }
 
 const INK: Record<Look, string> = { blank: 'paperInk', want: 'ghost', said: 'paperInk', lit: 'paperInk', wrong: 'paperInk' }
 
@@ -78,7 +78,7 @@ export class Lanterns {
   rest(boxes: Box[]): void {
     for (const t of this.one.values()) this.drop(t); this.one.clear(); clear(this.whole); clear(this.lift)
     for (const [into, list] of [[this.whole, boxes.filter(b => !b.fixed)], [this.lift, boxes.filter(b => b.fixed)]] as const) {
-      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT])))
+      prop(this.w, into, 5, RULES, put => list.forEach((b, i) => lantern((n, of, S) => put(n, of, b.look === 'blank' && !b.fixed ? turned(S, b) : S), b.w, b.h, b.look, 'b' + i, [b.x, b.y, OUT], b.coat === 'blue')))
       this.write(into, list, true)
     }
   }
@@ -89,7 +89,7 @@ export class Lanterns {
   dispose(): void { clear(this.group); this.group.removeFromParent() }
 
   private drop(t: Turning): void { clear(t.group); t.group.removeFromParent() }
-  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => lantern(put, b.w, b.h, b.look)); this.write(into, [b], false) }
+  private paint(into: Group, b: Box): void { clear(into); prop(this.w, into, b.row * 31 + b.col + 3, RULES, put => lantern(put, b.w, b.h, b.look, '', [0, 0, 0], b.coat === 'blue')); this.write(into, [b], false) }
   private write(into: Group, list: Box[], placed: boolean): void {
     const s = new Sink(), p = new Pen(s).free(0, 0, 0); p.zone = LIT; p.flag = 4
     for (const b of list) { p.ink(INK[b.look]); p.id = 250; for (const q of b.words) write(p, this.g, q.text, (placed ? b.x : 0) + q.x, (placed ? b.y : 0) + q.y, (placed ? OUT : 0) + DEEP / 2 - 0.022, q.size) }

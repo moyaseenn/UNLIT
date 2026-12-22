@@ -22,6 +22,7 @@ import { Crumbs } from './crumbs'
 import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
 import { Player } from './life/player/player'
+import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
 import { Comets } from './life/flame-comets'
 import { Glim, wickOf, type Lamp } from './life/flame-glim'
@@ -160,7 +161,8 @@ export class World {
   readonly solid: RawShaderMaterial
   readonly sheet: RawShaderMaterial
   readonly body = new Body()
-  readonly kid: Player
+  /** us. Which of the two we are can change (wear) */
+  kid: Player
   island!: Island
   places: (Place | null)[] = []
   clock = 0
@@ -445,6 +447,12 @@ this.comets = new Comets(ink); this.scene.add(this.comets.group)
   project(p: V3): { x: number; y: number } {
     const v = P0.set(...p).project(this.camera)
     return { x: (v.x * 0.5 + 0.5) * this.ink.width, y: (0.5 - v.y * 0.5) * this.ink.height }
+  }
+
+  /** The Match with the short cape or the Drop with the long cloak: two who play together are never the same one. */
+  wear(who: Who): void {
+    const was = this.kid; if (was.who === who) return
+    this.kid = new Player(this.ink, who); this.kid.group.position.copy(was.group.position); this.scene.add(this.kid.group); was.dispose()
   }
 
   // ---------------------------------------------------------------- one frame
