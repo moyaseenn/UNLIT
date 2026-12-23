@@ -1,0 +1,3 @@
+-- What "Play UNLIT" on Mo's desktop does. The game gets a browser memory of its own, so nothing that happens in Chrome can take the progress away. Never open it in incognito: that forgets everything with the last window (it happened on December 22).
+do shell script "open -na \"Google Chrome\" --args --user-data-dir=\"$HOME/Library/Application Support/Play UNLIT/browser\" --no-first-run --no-default-browser-check --start-maximized --app=\"file:///Users/yaseenmo/Developer/unlit/play/UNLIT.html\""
+do shell script "nohup /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -I \"$HOME/Library/Application Support/Play UNLIT/give.py\" > /dev/null 2>&1 &"
