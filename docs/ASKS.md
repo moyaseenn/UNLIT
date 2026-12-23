@@ -402,3 +402,13 @@ At the end tell me in a few short sentences what's in, what isn't, and which fil
 ## 28. Tuesday, December 22, 2026, about 12:38 PM (typed)
 
 "make the guthub page look sooo nice as nice as possible"
+
+## 29 · Tuesday, December 22, 2026, 7:40 to 7:47 PM (typed, word for word)
+"its up now also if I exit the game will it save like close chrome tab yk"
+
+"it just restarted my progress fix it I was at the part where it was print(flag == "red" or flag == "blue")
+
+I finished that give me my progress abck"
+
+"and code something up where even if you kill everything worth it running in the background, it asks if you wanted to continue from previous progress."
+
