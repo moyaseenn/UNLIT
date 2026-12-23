@@ -25,7 +25,7 @@ A house that one of you lights is lit for both. You can still go in and write yo
 
 ## Stop whenever you want
 
-Just close the window. You don't have to save anything. Next time you stand right where you stopped, and if the other one is playing, you're side by side again a few seconds later. You don't need the words for that. It's the same when a laptop goes to sleep or the Wi-Fi is gone for a while.
+Just close the window. You don't have to save anything. Next time it asks if you want to go on from where you stopped. Only never play in a private or incognito window, that one forgets everything when it's closed. On Mo's Mac, open it with **Play UNLIT** on the desktop. Next time you stand right where you stopped, and if the other one is playing, you're side by side again a few seconds later. You don't need the words for that. It's the same when a laptop goes to sleep or the Wi-Fi is gone for a while.
 
 When your first street is lit, UNLIT asks if you want a **postcard**. Say yes. Your whole town is on it, and it lies in your Downloads.
 

@@ -17,6 +17,9 @@ Written new on Tuesday, December 22, 2026, 12:50 PM, after Mo's messages 27 and 
 - [ ] **1.9 House 1 as two, the small rest** (fresh two, 1:15 PM): on the word boards between light 2 and 3 the friend runs in the air past the edge (`q-3b-close.jpg`), while one writes at light 2 and 4 the friend stands outside the picture, and at the big lamp the tail of Nura's bubble runs over her coat. In a very low window (1093x520) Glim's tail goes behind the nights' boards at Lost Property and Customs House (`docs/later/street.txt`). Exit: `fresh two` plays house 1 once more and names none of them.
 - [ ] **1.8** Alone the game never asks for a name, and there's no place to read one's old programs. Exit: both there, seen with an old save.
 
+- [x] **1.10 Nobody loses their lights when the browser forgets them, and the game asks if you want to go on (Mo, 29).** Seen in the real Chrome on Mo's Mac with Mo's own progress (`docs/pictures/mo/asks-to-go-on.png`, only on the Mac), Chrome killed with an empty memory: all back (`.cache/release.log`, the old file lost everything in the same test).
+- [ ] **1.11 The same on the iPad.** The helper keeps the iPad's lights too, but nobody has seen it on a real iPad. Exit: light one floor there, look for a file in `Play UNLIT/saves/wifi`, open the page in a new private tab, and it asks to go on.
+
 ## P2 · CS 65 to its end (Saltwick, houses 11 to 40), always ahead of them
 - [ ] **2.1 The beginner plays 11 to 40** (goes on where `docs/research/real/beginner-65.md` ends), everything they trip over gets fixed at once. Exit: forty lines, none says stuck.
 - [ ] **2.2 Moth in the Dark**, the fifth big program (designed in `docs/later/builder.txt`). Exit: the beginner writes it.
