@@ -5,17 +5,22 @@
 // saves of every older day with it (tests/play/old, when they're there), and only then puts it into play/.
 // The last two versions stay in play/older, in case somebody wants to go back.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url)), at = f => root + f
 const run = (what, ...args) => { console.log(`${what} …`); execFileSync(process.execPath, args, { cwd: root, stdio: 'inherit', timeout: 900e3 }) }
 
 mkdirSync(at('.cache/release'), { recursive: true }); mkdirSync(at('play/older'), { recursive: true })
 const fresh = at('.cache/release/UNLIT.html')
+// packed here and now: on December 22 it once copied a file from before the last change, and nobody would have noticed
+console.log('packs the game …'); execFileSync('npm', ['run', 'build'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'], timeout: 300e3 })
 copyFileSync(at('dist/UNLIT.html'), fresh)
+/** Several at once, because each of them only waits for its own browser. One that fails ends all of it. */
+const together = (what, ...all) => { console.log(`${what} …`); return Promise.all(all.map(args => new Promise((done, no) => spawn(process.execPath, args, { cwd: root, stdio: 'inherit' }).on('exit', code => (code ? no(new Error(`${args[0]} says no`)) : done()))))) }
 run('opens every island', 'tools/opens.mjs', `file://${fresh}`, '.cache/release/pictures', '--all')
-if (existsSync(at('tools/watch/old-saves.mjs'))) run('opens every old save', 'tools/watch/old-saves.mjs', `file://${fresh}`)
-else console.log('NOT CHECKED: old saves (tools/watch/old-saves.mjs is not there yet)')
+const saves = readdirSync(at('tests/play/old')).filter(f => f.endsWith('.json')).map(f => f.replace('.json', '')), third = k => saves.filter((_, i) => i % 3 === k).join(',')
+await together('opens every old save', ...[0, 1, 2].map(k => ['tools/watch/old-saves.mjs', `file://${fresh}`, '--only', third(k)]))
+await together('kills Chrome and looks if everything comes back', ['tools/watch/forgets.mjs', `file://${fresh}`, '--shot', at('.cache/release/pictures/forgets.png')])
 
 const stamp = t => new Date(t).toLocaleString('sv', { timeZone: 'America/Chicago' }).slice(0, 16).replace(':', '.')
 const now = at('play/UNLIT.html')
