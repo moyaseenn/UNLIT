@@ -4,6 +4,7 @@ import { road } from '../content/path'
 import { Hung } from '../world/hung'
 import type { World } from '../world/world'
 import type { Stand } from '../play/progress'
+import { anotherTown, askOver, paperForOthers, whereWeStopped } from './again'
 import { ASIDE, quay } from './cold-open'
 import type { Game } from './game'
 import { early, meet } from './meet'
@@ -93,17 +94,19 @@ export async function front(g: Game, was: Stand | null = null): Promise<void> {
   // whoever played with somebody the last time: the line to them is open again before anybody presses anything
   g.together.again()
   if (g.lost) await lost(g)
+  const stopped = whereWeStopped(g), third = paperForOthers(g), over = stopped ? askOver(g, stopped, () => !!g.rope?.up) : null
   await new Promise<void>(done => {
     const rope = new Rope(w, [
       { text: was ? 'Continue' : 'Play', go: () => { street(); sound.unlock(); void rope.away().then(() => { rope.leave(); done() }) } },
       { text: 'Play together', go: () => { sound.unlock(); const typed = early(); void rope.away().then(() => meet(g, rope.hung, typed)).then(into => { if (into) { rope.leave(); street(); done() } else rope.back() }) } },
+      ...(third ? [{ text: third, go: () => { sound.unlock(); void anotherTown(g) } }] : []),
     ])
     g.rope = rope
     // somebody pressed Enter a moment before there was anything to press it on: that was meant for the first paper, and it's taken as soon as one has seen it hang there. An older one isn't, because by now they may want to play together
     const heard = (window as { heard?: ((e: Event) => void) & { at?: number } }).heard; if (heard) for (const k of ['keydown', 'pointerdown']) removeEventListener(k, heard)
     if (heard?.at && performance.now() - heard.at < 2500 && !g.lost) void g.wait(1.5).then(() => rope.take())
   })
-  g.rope = null
+  g.rope = null; if (over) void g.wait(0.6).then(over)
   await lit
   sound.play('letter', { n: 2 })
   // from the quay to where they stopped is a flight along the street or, when it's far or on another island, a blink

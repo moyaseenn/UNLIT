@@ -6,7 +6,7 @@ import type { Game } from './game'
 export interface Question { says: string; yes: string; no: string }
 
 /** a key and what it does */
-export type Way = readonly [key: 'Enter' | 'Esc' | 'B' | 'N', does: string]
+export type Way = readonly [key: 'Enter' | 'Esc' | 'B' | 'N' | '1' | '2' | '3', does: string]
 
 /** True for Enter, false for Esc. */
 export const question = async (g: Game, { says, yes, no }: Question): Promise<boolean> => (await ask(g, says, [['Enter', yes], ['Esc', no]])) === 'Enter'
@@ -39,7 +39,7 @@ export async function ask(g: Game, says: string, ways: readonly Way[]): Promise<
   const answer = await new Promise<Way[0]>(done => {
     key = e => {
       e.stopPropagation(); if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return
-      const cap = e.code === 'Escape' ? 'Esc' : e.code === 'NumpadEnter' ? 'Enter' : e.code.replace(/^Key/, ''), way = ways.find(w => w[0] === cap)
+      const cap = e.code === 'Escape' ? 'Esc' : e.code === 'NumpadEnter' ? 'Enter' : e.code.replace(/^(Key|Digit|Numpad)/, ''), way = ways.find(w => w[0] === cap)
       if (way) { e.preventDefault(); done(way[0]) }
     }
     addEventListener('keydown', key, true)

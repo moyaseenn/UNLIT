@@ -10,6 +10,7 @@ import type { IslandId } from '../content/town'
 import type { Stand } from '../play/progress'
 import { places } from '../content/town/all'
 import { older } from '../play/made'
+import { bringBack, keepOutside } from '../play/outside'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
 import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
@@ -160,7 +161,7 @@ export class Game {
     this.titling = at === null && !params.has('go') // the first picture is always the quay, wherever somebody stopped (front.ts)
     // the flame grows with every house that stands (0.3 of it), and with the save, the paint and the letters (0.15)
     let got = 0, houses = 0; const more = (): void => burn(0.45 + 0.025 * got + 0.3 * houses); more()
-    const read = openKeeper().then(keeper => { this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const first = this.first(at, u => { houses = u; more() }); setTimeout(() => sound.prepare()); return first }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
+    const read = openKeeper().then(async keeper => { if (at === null) { await bringBack(keeper); keepOutside(keeper) } this.keeper = keeper; if (at === null || params.has('save')) this.book = new Kept(keeper); const first = this.first(at, u => { houses = u; more() }); setTimeout(() => sound.prepare()); return first }) // as soon as the book is open we know which houses are needed, and they get built while paint and letters are on their way
     await Promise.all([read, Glyphs.ready(), loadFronts(), this.paint(), document.fonts.load('700 24px "Unlit Code"'), document.fonts.load('600 24px "Unlit Voice"')].map(p => p.then(() => { got++; more() })))
     if (at === null || params.has('save')) { this.listen(this.keeper!); await this.postcards.open() }
     performance.mark('unlit: houses, paint and letters are there'); const was = this.stopped()
