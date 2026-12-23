@@ -17,7 +17,7 @@ copyFileSync(new URL('../play-unlit/give.py', import.meta.url), join(home, 'give
 /** a browser with an empty memory, whose helper stands behind our own door */
 const fresh = async () => {
   const b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: 1366, height: 768 } })).newPage()
-  await p.addInitScript(door => { const real = window.fetch; window.fetch = (to, how) => real(typeof to === 'string' ? to.replace('127.0.0.1:8481', `127.0.0.1:${door}`) : to, how) }, DOOR)
+await p.addInitScript(door => { window.door = door }, `http://127.0.0.1:${DOOR}`)
   p.on('pageerror', e => { console.log('an error in the game:', e.message); process.exitCode = 1 }); await p.goto(url, { timeout: 90_000 }); await p.waitForFunction(() => window.ready && window.game?.rope?.up, null, { timeout: 90_000 }); return { b, p }
 }
 const has = p => p.evaluate(() => { const g = window.game.book; return ['65-strings', '65-names', '65-variables'].map(h => g.level(h)).join(' ') })

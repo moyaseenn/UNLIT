@@ -10,8 +10,15 @@ import { merge, type Player, type PlayerId, type Save } from './player'
 import { ownLights } from './progress'
 import type { Keeper } from './save'
 
-/** A page from the disk talks to the helper on the same laptop, and one that the helper gave out (the iPad's) talks to where it came from. Nobody else has one. */
-const helper = (): string | null => typeof location === 'undefined' ? null : location.protocol === 'file:' ? 'http://127.0.0.1:8481' : location.port === '8443' ? location.origin : null
+/**
+ * A page from the disk talks to the helper on the same laptop, and one that the helper gave out (the iPad's) talks to where it came from. Nobody else has one. A browser that a script
+ * drives has none either, unless it brings its own (`window.door`, tools/watch/forgets.mjs): on December 22 the tests of a release wrote their towns in between Mo's.
+ */
+const helper = (): string | null => {
+  if (typeof location === 'undefined') return null
+  if (navigator.webdriver) return (globalThis as { door?: string }).door ?? null
+  return location.protocol === 'file:' ? 'http://127.0.0.1:8481' : location.port === '8443' ? location.origin : null
+}
 
 /** how long the start of the game waits for the answer, and how long nobody is asked again after there was none, in milliseconds */
 const PATIENCE = 700, QUIET = 60_000
