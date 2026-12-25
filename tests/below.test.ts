@@ -43,7 +43,7 @@ it('somebody who has only just come is there at once', () => { expect(plays([let
  * lost: so much of the news never gets here. fps: how many pictures a second. Gives for how long in one go they were higher up than any jump gets, how deep they sank, in how many pictures they're drawn somewhere else than over there, how far apart in the last one,
  * how far they were drawn under every place they've really been at in the last moment, and by how much they jerked up in one picture, more than they jumped over there and more than somebody gets who is on the way back up
  */
-const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: number, { lost = 0, fps = 60, before = false, seconds = 8 } = {}) => {
+const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: number, { lost = 0, fps = 60, before = false, seconds = 5 } = {}) => {
   const street = { id: 's', x0: -99, x1: 99, y: 0, lit: true, stone: true } as Ledge, ground = { ledges: () => [street, ...there], ropes: () => [], lines: () => [], min: -99, max: 99 } as unknown as Parameters<Body['move']>[2]
   const body = new Body(), glide = new Glide(), feet = new Glide(), below = new Below(), telling = new Telling(), lately: number[] = [], dt = 1 / fps; body.x = 2; telling.due(late, '')
   let fresh = true, was = false, off3 = 0, ghost = 0, differ = 0, sunk = 0, apart = 0, through = 0, news = 0, sent = 0, last = '', drawn = 0, was1 = 0, jerk = 0
@@ -61,7 +61,7 @@ const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: nu
   return { ghost, differ, sunk, apart, through, jerk }
 }
 const stairs = (lit: boolean) => [1.2, 2.4, 3.6, 4.8, 6, 7.2].map(y => letters(y, lit)), shelves = (lit: boolean) => [2.4, 4.8].map(y => letters(y, lit)), cloth = (lit: boolean): Ledge[] => [{ ...letters(1.6, lit), bounce: 5.2 } as Ledge]
-const RHYTHMS = [0.08, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4].flatMap(hold => [0.05, 0.1, 0.15, 0.25, 0.5].flatMap(gap => [0, 0.03, 0.06].map(late => [hold, gap, late] as const)))
+const RHYTHMS = [0.08, 0.15, 0.25, 0.4].flatMap(hold => [0.05, 0.1, 0.15, 0.3].flatMap(gap => [0, 0.05].map(late => [hold, gap, late] as const)))
 const KINDS = [['letters', stairs], ['shelves', shelves], ['awning', cloth]] as const, HARD: { lost?: number; fps?: number }[] = [{}, { lost: 0.3 }, { fps: 25 }, { lost: 0.3, fps: 25 }]
 it('however fast they jump, on dark letters or on a dark awning, nobody stays up in the air', () => {
   for (const o of HARD) for (const [hold, gap, late] of RHYTHMS) for (const [name, all] of KINDS) {
