@@ -39,6 +39,8 @@ export class Friend {
   private last: Spot | null = null
   /** the platform of the lift under them, over there: its height and 1 while they are on it, two zeros while they aren't. In between, the first by the second is still its height. On the same clock as they are, or they would sink into it on the way up */
   private lift = new Glide()
+  /** what held them last over there */
+  private feet = new Glide()
   /** how high it is right now. null: they aren't on it */
   floor: number | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
@@ -91,11 +93,11 @@ export class Friend {
     const who = whoIn(coat), was = this.kid; if (was.who === who) return
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
   }
-  /** at: when they were there, on our clock. deep: see lane. A file from before December 22, 2026 doesn't say it. lift: how high the platform is that they are on */
-  hear(at: number, spot: Spot, deep?: number, lift?: number): void { this.glide.add(at, deep === undefined ? spot : [...spot, deep]); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
+  /** at: when they were there, on our clock. deep: see lane. A file from before December 22, 2026 doesn't say it. lift: how high the platform is that they are on. foot: what held them last, null for a rope. A file from before December 24, 9 PM doesn't say that one */
+  hear(at: number, spot: Spot, deep?: number, lift?: number, foot?: readonly [x: number, y: number] | null): void { if (foot !== undefined) this.feet.add(at, foot ? [...foot, 1] : [0, 0, 0]); this.glide.add(at, deep === undefined ? spot : [...spot, deep]); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
   /** They left, or went to another island. */
   show(on: boolean): void {
-    if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
+    if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.feet = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
     this.here = on; if (!on) this.see(false)
   }
 
@@ -115,7 +117,7 @@ export class Friend {
     const [x, there, face, holds, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, fresh = far || !this.last, u = Math.min(1, dt * 14), base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null
     // what holds them over there may be dark here, and then they stand on what does carry on our side
     if (rides) this.below.reset()
-    const near = this.w.ground.ledges(x, 1), [y, by] = rides ? [there, holds] : this.below.step(dt, there, holds, h => beneath(near, x, h, base), fresh), dropped = this.below.drop > 0, held = by < 0.5, tall = fresh ? y : this.high; this.high = y
+    const [y, by] = rides ? [there, holds] : this.below.step(dt, x, there, holds, this.feet.told(now), (q, h) => beneath(this.w.ground.ledges(q, 1), q, h, useStrip(this.w.island.strip).ground(q)), fresh), dropped = this.below.drop > 0, held = by < 0.5, tall = fresh ? y : this.high; this.high = y
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((rides ? y - floor - was[1] + (before ?? 0) : y - tall) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = [x, there, face, holds]

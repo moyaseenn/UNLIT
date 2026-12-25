@@ -63,6 +63,12 @@ export class Glide {
     return this.between(before, from, 1 + Math.min(time - from.at, WALK_ON) / (from.at - before.at))
   }
 
+  /** What had been told by then, for whatever never glides but only changes. Null when nothing was ever told. */
+  told(now: number): readonly number[] | null {
+    const time = now - this.behind
+    return (this.spots.findLast(s => s.at <= time) ?? this.spots[0])?.values ?? null
+  }
+
   private between(a: Spot, b: Spot, part: number): number[] {
     return b.values.map((value, i) => {
       const start = a.values[i] ?? value

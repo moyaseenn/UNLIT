@@ -57,10 +57,12 @@ const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), 
  * z: how deep in the street they are (friend.ts). l: how high the platform of the lift is over there, while they are on it or in the air over it. Both are words of their own beside v, so that a file from
  * before December 22, 2026 still understands the rest, and only that one doesn't say them
  */
-interface At { t: number; i: number; v: Spot; w: number; z: number | undefined; l: number | undefined }
+/** f: what held them last, and null when that was a rope (game/below.ts). A file from before December 24, 2026, 9 PM doesn't say it */
+interface At { t: number; i: number; v: Spot; w: number; z: number | undefined; l: number | undefined; f: [x: number, y: number] | null | undefined }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
-const stood = shape<Omit<At, 'z' | 'l'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3), high = num(-9, 99)
-const at: Check<At> = raw => { const m = stood(raw), q = raw as { z?: unknown; l?: unknown }; return m && { ...m, z: deep(q.z), l: high(q.l) } }
+const stood = shape<Omit<At, 'z' | 'l' | 'f'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3), high = num(-9, 99)
+const foot = (raw: unknown): [number, number] | undefined => { const [x, y] = Array.isArray(raw) && raw.length === 2 ? raw.map(num(-1e4, 1e4)) : []; return x === undefined || y === undefined ? undefined : [x, y] }
+const at: Check<At> = raw => { const m = stood(raw), q = raw as { z?: unknown; l?: unknown; f?: unknown }; return m && { ...m, z: deep(q.z), l: high(q.l), f: q.f === null ? null : foot(q.f) } }
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
 /** A house's name in the middle of a sentence. */
@@ -170,7 +172,7 @@ export class Together {
     this.rooms.set(words, link); if (!this.chosen) this.link = link
     this.copies.set(link, new Keepsake(this.host, this.friends, link))
     link.onPeer(() => { const all = this.others(link); if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
-    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z, m.l) }, at)
+    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z, m.l, m.f) }, at)
     link.on('won', m => this.share(m), won)
     link.on('lamp', () => (this.burns = true), num())
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
@@ -307,7 +309,7 @@ export class Together {
     this.look += real; this.shared += real
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
     const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, l = this.lifted(), how = `${i} ${v} ${z} ${doing}${l === undefined ? '' : ' up'}`
-    if (this.telling.due(real, how)) link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, ...(l !== undefined && { l }) })
+    if (this.telling.due(real, how)) link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, f: b.foot.on ? [Math.round(b.foot.x * 100) / 100, Math.round(b.foot.y * 100) / 100] : null, ...(l !== undefined && { l }) })
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
