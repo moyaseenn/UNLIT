@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { Below, under } from '../src/game/below'
-import type { Ledge } from '../src/move/body'
+import { Body, type Ledge } from '../src/move/body'
+import { Glide } from '../src/net/glide'
 
 /** Whoever climbs letters that are dark on this side stands on what's really there, and never in the air (Mo, 31: "Fix it"). */
 const letters = (y: number, lit: boolean): Ledge => ({ id: `l${y}`, x0: 0, x1: 4, y, lit }) as Ledge
@@ -36,3 +37,30 @@ it('back on something that is here they are as high as over there, within half a
   expect(up.at(-1)).toBe(3.6); expect(up.every((y, i) => !i || y >= up[i - 1]!)).toBe(true)
 })
 it('somebody who has only just come is there at once', () => { expect(plays([letters(3.6, false)], [[3.6, 0]])[0]).toEqual([0, 0]) })
+
+/** The real body jumps over there, and here only what the other laptop tells ten times a second is known. Gives how long nothing here carried them, how long that was higher up than any jump gets, and in how many pictures they're drawn somewhere else than over there */
+const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: number, seconds = 8) => {
+  const street = { id: 's', x0: -99, x1: 99, y: 0, lit: true, stone: true } as Ledge, ground = { ledges: () => [street, ...there], ropes: () => [], lines: () => [], min: -99, max: 99 } as unknown as Parameters<Body['move']>[2]
+  const body = new Body(), glide = new Glide(), below = new Below(); body.x = 2
+  let sent = late, last = '', fresh = true, was = false, air = 0, longest = 0, high = 0, ghost = 0, differ = 0, sunk = 0
+  for (let i = 1; i <= seconds * 60; i++) {
+    const t = i * DT, jump = t > 0.5 && (t - 0.5) % (hold + gap) < hold; body.move(DT, { left: false, right: false, up: false, down: false, jump, anew: jump && !was } as Parameters<Body['move']>[1], ground); was = jump; sent += DT
+    const told = [Math.round(body.x * 100) / 100, Math.round(body.drawn().y * 100) / 100, 1, body.on ? 0 : 1], how = String(told); if (sent > 0.09 && (how !== last || sent > 1)) { glide.add(t * 1000, told); sent = 0; last = how }
+    const at = glide.at(t * 1000); if (!at) continue
+    const carries = (h: number) => under(here, 2, h, 0), [y] = below.step(DT, at[1]!, at[3]!, carries, fresh), off = y - carries(y); fresh = false
+    if (Math.abs(y - at[1]!) > 1e-9) differ++
+    air = off > 0.05 ? air + DT : 0; longest = Math.max(longest, air); high = off > 3 ? high + DT : 0; ghost = Math.max(ghost, high); sunk = Math.min(sunk, y)
+  }
+  return { longest, ghost, differ, sunk }
+}
+const stairs = (lit: boolean) => [1.2, 2.4, 3.6, 4.8, 6, 7.2].map(y => letters(y, lit)), cloth = (lit: boolean): Ledge[] => [{ ...letters(2.4, lit), bounce: 4 } as Ledge]
+const RHYTHMS = [0.08, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4].flatMap(hold => [0.05, 0.1, 0.15, 0.25, 0.5].flatMap(gap => [0, 0.03, 0.06].map(late => [hold, gap, late] as const)))
+it('however fast they jump, on dark letters or on a dark awning, nobody stays up in the air', () => {
+  for (const [hold, gap, late] of RHYTHMS) for (const [name, there, here] of [['letters', stairs(true), stairs(false)], ['awning', cloth(true), cloth(false)]] as const) {
+    const r = real(there, here, hold, gap, late), how = `${name}, key ${hold} down and ${gap} up`
+    expect(r.ghost, how).toBeLessThan(0.7); expect(r.longest, how).toBeLessThan(2.2); expect(r.sunk, how).toBeGreaterThan(-0.05)
+  }
+})
+it('and where the same letters or the same awning are alight here, not one picture is different', () => {
+  for (const [hold, gap, late] of RHYTHMS) { expect(real(stairs(true), stairs(true), hold, gap, late).differ).toBe(0); expect(real(cloth(true), cloth(true), hold, gap, late).differ).toBe(0) }
+})
