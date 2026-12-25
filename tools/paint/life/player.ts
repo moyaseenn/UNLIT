@@ -112,12 +112,12 @@ function iron(e: Easel, c: Paint): void {
   for (const a of [-2.6, -1.75, -0.9, 0.1, 0.95, 1.9, 2.7]) e.stroke(l([a, -0.095], [a + 0.04, -0.14], [a, -0.176]), c.ironDeep, { wide: [0.03, 0.06, 0.09] }); for (const a of [-1.35, -0.4, 0.55, 1.4]) e.spot(at(a, -0.187), [0.09, 0.09], c.brass)
   e.stroke(l([-1.4, -0.54], [0, -0.538], [1.2, -0.541]), c.ironPale, { wide: [0, 0.09, 0] }); e.stroke(l([-0.9, -0.122], [-0.2, -0.114], [0.4, -0.12]), c.white, { wide: [0, 0.07, 0], alpha: 0.8 }); e.stroke(l([-1.1, -0.181], [-0.1, -0.179], [0.8, -0.182]), c.white, { wide: [0, 0.06, 0], alpha: 0.7 })
 }
-/** The glass, empty. Whoever burns in it is alive and isn't painted here (src/world/life/flame-glim.ts). Four times: the flame is in, it's just gone or just coming, hardly any light is left, and dark with only the glow of the ember. */
+/** The glass, empty. Whoever burns in it is alive and isn't painted here (src/world/life/flame-glim.ts). Four times: the flame is in, it's just gone or just coming, hardly any light is left, and dark: there's only one flame, and while it's out nothing in here burns or glows (Mo, 33). */
 function glass(e: Easel, c: Paint, how: number): void {
   const at = unrolled('glass'), l = (...p: V2[]): V2[] => p.map(([a, y]) => at(a, y)), lit = [1, 0.6, 0.24, 0][how]!
   e.area(l([-1.7, -0.19], [1.7, -0.19], [1.7, -0.25], [-1.7, -0.25]), c.glowDeep, { alpha: 0.8, blur: 0.2, round: false }); for (const s of [-1, 1]) e.area(l([s * 1.75, -0.18], [s * 1.2, -0.18], [s * 1.12, -0.36], [s * 1.2, -0.55], [s * 1.75, -0.55]), c.glowDeep, { alpha: 0.75, blur: 0.18, round: false })
   e.spot(at(0, -0.4), [0.8, 0.95], c.fireCore, { alpha: 0.7, blur: 0.25 })
-  if (how) { e.area(l([-1.75, -0.18], [1.75, -0.18], [1.75, -0.56], [-1.75, -0.56]), [c.dusk, c.fading, c.faded, c.dusk][how]!, { alpha: [0, 0.66, 0.9, 0.97][how]!, round: false }); e.spot(at(0, -0.525), [0.62, 0.42], c.glowDeep, { alpha: 0.34 + 0.3 * lit, blur: 0.24 }); // light goes the way it does in a cooling iron: gold, brown, a dark plum, night
+  if (how) { e.area(l([-1.75, -0.18], [1.75, -0.18], [1.75, -0.56], [-1.75, -0.56]), [c.dusk, c.fading, c.faded, c.dusk][how]!, { alpha: [0, 0.66, 0.9, 0.97][how]!, round: false }); if (how < 3) e.spot(at(0, -0.525), [0.62, 0.42], c.glowDeep, { alpha: 0.34 + 0.3 * lit, blur: 0.24 }); // light goes the way it does in a cooling iron: gold, brown, a dark plum, night
     e.dry(l([0.5, -0.21], [0.62, -0.36], [0.56, -0.53]), 0.3, c.duskPale, { alpha: 0.5 * (1 - lit), hairs: 5, seed: 7 }) }
   // the bars of the cage, bent by hand
   for (const [a, b] of [[-0.98, -0.92], [1.0, 0.94]] as const) { e.stroke(l([a, -0.19], [a * 1.05, -0.36], [b, -0.545]), c.ironDeep, { wide: [0.12, 0.11, 0.12] }); e.stroke(l([a - 0.02, -0.22], [a * 1.05 - 0.02, -0.36], [b - 0.02, -0.5]), c.ironPale, { wide: [0, 0.035, 0] }) }
