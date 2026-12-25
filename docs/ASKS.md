@@ -427,9 +427,37 @@ Asked if playing together should leave her dark houses dark: "Keep them dark"
 Asked if whoever climbs a house she hasn't lit should stop floating in the air on her screen: "Fix it"
 
 
-## 32 · Friday, December 25, 2026, 3:27 to 3:35 PM (typed and dictated, word for word)
+## 32 · Friday, December 25, 2026, 3:27 to 3:58 PM (typed and dictated, word for word)
 "my sister is tyring to play unlit wiht me its not working it says So far we can't open the page because it couldn't connect to the server. And this is a 192.168.1.184."
 
 Asked what happens when she opens the link after the helper was started again: "It works. I'll remove the 3-hour shutoff so this doesn't happen again"
 
 "Also, certain things are wrong with the code. Like, sometimes you can't press enter. Sometimes, like, I don't know how to describe it, but like everything is so like compressed, and like she has to refresh. Like we're running into a lot of problems like that."
+
+"my sister has a keybaord attached so dont worry ab that"
+
+"cmon be quick we are coding rn and we need this issue fixed"
+
+"its fixed but my sister neevr went againsty the moth bro and on her screen It says compleetd"
+
+"she should be able to refresh same screen and eveyrthing fixed be quick"
+
+
+## 33 · Friday, December 25, 2026, after 4:02 PM (dictated, word for word)
+"I need you to fix the issue where every time we code, or my sister calls on the iPad, sometimes on my laptop, the whole thing becomes black with just red text. Fix that so that problem never happens again."
+
+"Do you know what I'm saying? Like the coding spot, like it's all black with the text being red, and then the description or the instructions are gone. See if you can recreate it and show me a screenshot of it so I can tell you if it's that or no."
+
+(shown a picture of the whole screen black, with the graphics card lost) "No, it wasn't even like that. It's like when you write and then retry. It's like it's hard to explain. It just becomes all black with like red text on it. Like that's not all black. And when I mean all black, I mean like just where the code box is."
+
+"Why don't you just try to look at the code and see if you can figure out the issue?"
+
+"So I turned on Ultra Code. I want as many agents to polish this up and perfect this and clean up the issue. Make sure it never happens again."
+
+(asked whether it happens in a house, in the moth fight or in both) "In a house"
+
+(shown a broken number forced into a lamp: the code box black, every letter red, the instructions gone) "Yes, exactly. That's the issue. That was the issue that we ran into again and again and again."
+
+"I need it to be quick because we're coding right now. I just need, define the problem, have it be fixed, and for the problem to never happen again."
+
+"And then through the same website that my sister has, all she has to do is refresh, and then it should be fixed. Get that done first, and then after, if possible, the moths that goes on the line of the line of code where you're having troubles with. Make sure number one that's accurate, it goes on the correct line, and number two, if possible, it looks like an SVG. I want it to look like an actual moth, and I think we already have it built up. We just never were able to put in the game. And then after, let's update GitHub so I can push all these fixes in. And then also another thing is Glenn. I don't know if he's moving like an actual fire. I feel like he's not. So we need to fix that. And also when Glim is out of the lamp, there's still a little fire being lit in the lamp, which doesn't make sense."
