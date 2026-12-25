@@ -1,7 +1,7 @@
 /** The book that stays: everything a player has done, written into the save as it happens. */
 import type { Keeper } from '../play/save'
 import {
-  beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
+  beatGate, buildingOf, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
   type LightId, type Stand, type Step,
 } from '../play/progress'
 import { CITY, streetId } from '../play/streets'
@@ -28,11 +28,8 @@ export class Kept implements Book {
   constructor(readonly keeper: Keeper) {}
   private get me() { return this.keeper.player() }
 
-  level(building: string): number {
-    if (isSite(building)) return siteLevel(this.draft(`${building}/at`))
-    const { lights } = buildingOf(this.me, building)
-    return lights.beacon ? 5 : !lights[0] ? 0 : !lights[1] ? 1 : !lights[2] ? 2 : 3
-  }
+  /** Only what this player wrote burns. Saves from before the evening of December 24, 2026 also hold lights of the other one ('code'), and those are dark here. */
+  level(building: string): number { return isSite(building) ? siteLevel(this.draft(`${building}/at`)) : this.mine(building) }
   mine(building: string): number {
     if (isSite(building)) return this.level(building)
     const { lights } = buildingOf(this.me, building), own = (light: LightId): boolean => !!lights[light] && lights[light].how !== 'code'
@@ -43,11 +40,9 @@ export class Kept implements Book {
     if (answer) this.keeper.change((p, at) => hangSign(p, step, answer, at))
     this.keeper.change((p, at) => win(p, step, null, at))
   }
-  /** The other one of the two won this light: it is on here as well, with their words on the wall. */
+  /** The other one has lit this one too, so the words of both hang there. A light of ours never comes from them. */
   share(building: string, climb: number, answer: Shape | null): void {
-    const step = { building, light: CLIMBS[climb]! }
-    if (answer) this.keeper.change((p, at) => hangSign(p, step, answer, at))
-    this.keeper.change((p, at) => carryOver(p, { lights: [step], gates: [] }, at))
+    if (answer && climb < this.level(building)) this.keeper.change((p, at) => hangSign(p, { building, light: CLIMBS[climb]! }, answer, at))
   }
   answers(building: string): (Shape | null)[] { return CLIMBS.map(light => signOf(this.me, { building, light })) }
   draft(id: string): string | null { if (isSite(id)) return this.piece(id); const step = stepOf(id); return (step && draftOf(this.me, step)?.code) ?? null }

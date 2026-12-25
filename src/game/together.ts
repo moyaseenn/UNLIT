@@ -1,4 +1,4 @@
-/** Two players in one town. Who is here, where they stand, and every light one of them wins, told to the other at once. */
+/** Two players side by side. Who is here, where they stand, and every light one of them wins, told to the other at once. Each lights their own houses: what one of them wins stays dark at the other's (Mo, 31). */
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
 import { nameOf } from '../content/town/all'
@@ -262,7 +262,9 @@ export class Together {
     if (p && m.w === 2 && was?.w !== 2) this.say(`${name} still has to see how it all began. That takes a minute.`, 'opening', () => this.theirs?.w === 2 && this.g.book.seen('opening'))
     return { i: m.i, w: m.w }
   }
-  /** They won a light: it goes on here as well, with their words on the wall. */
+  /** have we read that ours stays dark? Once is enough */
+  private warned = false
+  /** They won a light. Ours stays dark until we light it ourselves, so there's only a paper about it. Where both have lit it, the words of both hang on the wall. */
   private share(m: Won): void {
     const g = this.g, n = Math.min(4, g.book.level(m.b))
     this.told.set(`${m.b}/${m.c}`, sig(m.a))
@@ -271,10 +273,9 @@ export class Together {
       if (now && sig(now) !== sig(was)) { g.book.share(m.b, m.c, now); g.shine(m.b) }
       return
     }
-    g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
+    if (!this.peer || !this.fresh) return
     const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
-    // the light first, and then the paper that says who it was
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit', undefined, { after: 1.2 })
+    this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.${this.warned ? '' : ' Yours stays dark until you light it.'}`, 'lit'); this.warned = true
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }

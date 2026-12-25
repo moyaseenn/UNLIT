@@ -415,3 +415,11 @@ I finished that give me my progress abck"
 
 ## 30 · Wednesday, December 23, 2026, about 3:30 PM (dictated, word for word; only the part about UNLIT, the rest was about KoaPact)
 "Give me the best possible prompt to polish up the game and finish things, because I'm gonna probably do another ultra plan. But like my main things that I just need to be like, it can continue what it's doing. Like I know like certain things that need to be fixed are like the moths, like that or butterfly, whatever it is, that like when it's trying to tell you which line you need to work on, still looks like SVGs instead of like an actual butterfly. Some of the mechanics can be a little bit better. I know there's like a bug that happened with my brother where like when he was coding, it just became all black and red. I'm trying to think what else. Also, it's a little bit hard to understand the game. Like, what I think would be ideal, I could be wrong because research should be done, is like it's teaching you in a way where it's like, here's an example, you know what I mean? And it shows you that example and everything. And then, like, I don't know, bro. Like, it just should be set up. Like, it just, there were so many times where me and my siblings, like, we ended up getting it, I guess, through the help. But we're just like, what are we supposed to do? I don't understand what this question is asking me or what they're saying. Like, so we need a prompt to address all those issues. So that's prompt one. I need the most perfect prompt for that. Also for it to check any bugs or anything."
+
+
+## 31 · Thursday, December 24, 2026, 8:14 to 8:46 PM (dictated, word for word)
+"my sister restarted. can you set up a way for my sister to start at the comparison statement and fill in the rest of the houses as if she's already answered them all."
+
+"My sister is on the last door for the true and false statements, yet you just gave her the answer to that whole house, and you gave her all the answers to the second door. So house. Basically, okay, the customs house, you filled that whole thing for her, and the drawbridge, you also did that, yet she hasn't done the drawbridge at all, and she hasn't completed customs house."
+
+Asked if playing together should leave her dark houses dark: "Keep them dark"
