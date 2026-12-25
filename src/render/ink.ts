@@ -338,6 +338,7 @@ export class Ink {
     const u = this.inkMat.uniforms
     const tan = Math.tan((camera.fov * Math.PI) / 360)
     u.uTan!.value.set(tan * camera.aspect, tan); this.shared.uTanY!.value = tan
+    this.sane.look(this.shared) // (what was only written in here just now: the clock, the shadows and everybody who throws one)
     u.uClip!.value.set(camera.near, camera.far)
     u.uSeed!.value = boil * 0.213
     ;(u.uBasis!.value as Matrix3).setFromMatrix4(camera.matrixWorld)

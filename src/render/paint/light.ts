@@ -132,7 +132,7 @@ Light lightOn(Place a) {
       vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = sat(uBare * one / max(one + max(amt, 0.), .001)); // (never more than all of it, or the letters would be red)
     }
     end = max(end, held); one *= i == 0 ? uBurns.x : i == 1 ? uBurns.y : uBurns.z; if (i == 0) o.calm = max(uBare, uSoft);
-    full += one; peak = max(peak, one); if (i == 0) one *= hand; way += to * one;
+    full += one; peak = max(peak, one); if (i == 0) one *= mix(hand, 1., on * uBare); /* nobody's shadow falls on the code while our flame burns in front of it */ way += to * one;
     vec3 each = one * vec3(1., max(dot(a.Ns, to), 0.), a.shine > .01 ? spot(a.Ns, a.V, to, mix(a.near, min(a.near, 7.), o.calm)) : 0.); sums += each; top = max(top, each);
   }
   // Two lanterns side by side don't look twice as bright, the eye gets used to it. The strongest one counts fully and the others a third. All of them added up took the colour away from what's between them: a blue door was white

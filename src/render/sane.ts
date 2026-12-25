@@ -15,6 +15,9 @@ type Many = { [i: number]: number; length: number }
 const AXES = ['x', 'y', 'z', 'w'] as const
 type Vec = { x: number; y: number; z?: number; w?: number }
 
+/** The graphics card counts with half as many digits as we do: what is still a number here, like 1e39, is already infinite there */
+const fine = (n: number): boolean => Math.abs(n) < 1e30
+
 export class Sane {
   /** the last good numbers of everything, by the thing itself */
   private good = new WeakMap<object, number[]>()
@@ -26,7 +29,7 @@ export class Sane {
     let bad = false
     for (const name in all) {
       const u = all[name]!, v: unknown = u.value
-      if (typeof v === 'number') { if (Number.isFinite(v)) this.kept(u)[0] = v; else { u.value = this.kept(u)[0] ?? 0; bad = this.note(name) } }
+      if (typeof v === 'number') { if (fine(v)) this.kept(u)[0] = v; else { u.value = this.kept(u)[0] ?? 0; bad = this.note(name) } }
       else if (Array.isArray(v)) { for (const one of v) if (this.one(name, one)) bad = true }
       else if (this.one(name, v)) bad = true
     }
@@ -38,13 +41,13 @@ export class Sane {
     if (ArrayBuffer.isView(v)) return this.many(name, v as unknown as Many)
     if (!('x' in v)) return false // (a picture)
     const p = v as Vec, good = this.kept(p)
-    if (Number.isFinite(p.x + p.y + (p.z ?? 0) + (p.w ?? 0))) { good[0] = p.x; good[1] = p.y; good[2] = p.z ?? 0; good[3] = p.w ?? 0; return false }
+    if (fine(p.x) && fine(p.y) && fine(p.z ?? 0) && fine(p.w ?? 0)) { good[0] = p.x; good[1] = p.y; good[2] = p.z ?? 0; good[3] = p.w ?? 0; return false }
     const last = good.length ? good : LAMPS.has(name) ? OUT : NONE; AXES.forEach((a, k) => { if (p[a] !== undefined) p[a] = last[k]! })
     return this.note(name)
   }
   private many(name: string, v: Many): boolean {
-    const good = this.kept(v); let sum = 0; for (let k = 0; k < v.length; k++) sum += v[k]!
-    if (Number.isFinite(sum)) { for (let k = 0; k < v.length; k++) good[k] = v[k]!; return false }
+    const good = this.kept(v); let ok = true; for (let k = 0; k < v.length; k++) ok &&= fine(v[k]!)
+    if (ok) { for (let k = 0; k < v.length; k++) good[k] = v[k]!; return false }
     for (let k = 0; k < v.length; k++) v[k] = good[k] ?? 0
     return this.note(name)
   }
