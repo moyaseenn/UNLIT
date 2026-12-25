@@ -52,7 +52,7 @@ class Spring {
   v = 0
   /** w: how fast (radians a second), z: 1 stops dead, less swings past */
   constructor(public x: number, private w: number, private z: number) {}
-  to(goal: number, dt: number): number { for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; n > 0; n--) { this.v += (-(this.x - goal) * this.w * this.w - 2 * this.z * this.w * this.v) * h; this.x += this.v * h } return this.x }
+  to(goal: number, dt: number): number { if (!Number.isFinite(goal)) goal = 0; if (!Number.isFinite(this.x + this.v)) { this.x = goal; this.v = 0 } for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; n > 0; n--) { this.v += (-(this.x - goal) * this.w * this.w - 2 * this.z * this.w * this.v) * h; this.x += this.v * h } return this.x }
 }
 
 /** along its body, from the foot to the tip: where the points of its spine are, how thick it is there standing and flying */
@@ -124,10 +124,11 @@ export class Fire {
   update(dt: number, o: Tell): void {
     // Once a place isn't a number, everything that swings would never be one again, and the card would stand there as a white block
     this.group.visible = Number.isFinite(o.at.x + o.at.y + o.at.z + o.high); if (!this.group.visible) { this.fresh = true; return }
+    if (!Number.isFinite(this.last.x + this.last.y + this.last.z + this.beats + (this.past[0]?.[0] ?? 0) + (this.past[0]?.[1] ?? 0))) { this.fresh = true; if (!Number.isFinite(this.beats)) this.beats = 0 }
     dt = clamp(dt, 1e-3, 0.05); this.clock += dt
     const e = o.camera.matrixWorld.elements; RIGHT.set(e[0]!, e[1]!, e[2]!); UP.set(e[4]!, e[5]!, e[6]!); BACK.set(e[8]!, e[9]!, e[10]!)
     const f = {} as Feel; for (const k of PARTS) f[k] = this.feel[k].to(FEEL[o.mood][k], dt)
-    const S = o.high, glass = !!o.up
+    const S = Math.max(0.01, o.high), glass = !!o.up // (nothing high burns endlessly fast, and is never seen again)
 
     // ---- how its foot moves. In the glass only a jolt counts, outside every metre
     if (this.fresh || o.put) { this.last.copy(o.at); this.past.length = 0; this.fresh = false; this.torn.length = 0 }

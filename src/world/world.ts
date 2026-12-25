@@ -698,7 +698,7 @@ export class World {
       s.z = l.y + (first ? this.wave!.top : g.top); s.w = waiting ? 2 : g.heat
     })
     const all: { x: number; y: number; z: number; r: number; d: number; only?: [number, number] }[] = []
-    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
+    const add = (p: V3, r: number, past: number, only?: [number, number]): void => { if (past > 0 && Number.isFinite(p[0] + p[1] + p[2] + r)) all.push({ only, x: p[0], y: p[1], z: p[2], r: r * comesOn(past / 2.4), d: Math.hypot(p[0] - focus.x, (p[1] - focus.y) * 1.2, p[2] - focus.z) }) }
     const at = this.island.strip.lotAt(this.body.x).i, wide = this.paint ? 1 : REACH
     for (let i = Math.max(0, at - 3); i <= Math.min(this.places.length - 1, at + 3); i++) {
       const p = this.places[i], far = wide * (i === this.hush ? 1 : low); if (p) for (const l of p.notes.lamps) add(l.p, l.r * far, this.past(l.zone, l.p), l.only)

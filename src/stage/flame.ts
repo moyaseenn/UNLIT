@@ -193,7 +193,7 @@ export class Flame {
   }
 
   look(x: number, y: number): void {
-    this.lookAt = { x, y }
+    if (Number.isFinite(x + y)) this.lookAt = { x, y }
   }
 
   /**
@@ -202,7 +202,7 @@ export class Flame {
    */
   burn(x0: number, x1: number, y: number, ms: number, thick: number): Promise<void> {
     this.snuff()
-    if (ms < 24 || this.still) return Promise.resolve()
+    if (!Number.isFinite(x0 + x1 + y + ms) || ms < 24 || this.still) return Promise.resolve()
     return new Promise(done => {
       this.fuse = { x0, x1, y, t: 0, life: ms / 1000, thick, done }
       this.char(x0)
@@ -284,7 +284,7 @@ export class Flame {
     const rows: Row[] = []
     for (let n = 1; n <= doc.lines; n++) {
       const text = e.lineText(n).trimEnd(), first = text.search(/\S/), b = e.box(n), w = first < 0 ? null : e.box(n, first, text.length)
-      rows.push({ y0: b?.y0 ?? NaN, y1: b?.y1 ?? NaN, x0: w?.x0 ?? null, x1: w?.x1 ?? null })
+      rows.push({ y0: b?.y0 ?? -1e4, y1: b?.y1 ?? -1e4, x0: w?.x0 ?? null, x1: w?.x1 ?? null })
     }
     this.measured = { at: now, doc, rows }
     return rows

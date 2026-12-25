@@ -20,6 +20,7 @@ import { writingPaint } from './paint/writing'
 import { harborWater } from './paint/harbor-water'
 import { dress, Warm, type Way } from './warm'
 import { castPicture } from './cast'
+import { Sane } from './sane'
 import type { Meter } from './pace'
 import type { OwnSheets } from './paint/load'
 
@@ -314,14 +315,18 @@ export class Ink {
    * hue: a lamp like all the others, the blue of the night sky, or a flame that stands right beside the paper.
    */
   lampMore(p: Vector3, r: number, hue: 'lamp' | 'sky' | 'fire' = 'lamp'): void {
+    if (!Number.isFinite(p.x + p.y + p.z + r)) return
     const n = this.shared.uLampN!.value as number, most = Math.min(LEVELS[this.level]!.lamps, LAMPS), k = n < most ? n : Math.max(0, most - 1 - this.more); this.more++
     this.lamps[k]!.set(p.x, p.y, p.z, r); this.only[k]!.set(PAPER - 50, hue === 'fire' ? 3 * PAPER : hue === 'sky' ? 2 * PAPER : PAPER + 50); this.shared.uLampN!.value = Math.max(n, k + 1)
   }
+  /** nothing that isn't a number gets past this one */
+  readonly sane = new Sane()
   /** how many of those there are in this picture already */
   private more = 0
 
   render(scene: Scene, camera: PerspectiveCamera, town: Object3D, s: number, time: number) {
     const dt = Math.min(0.1, Math.max(0, time - this.was)); this.was = time; this.more = 0; for (const f of this.before) f(dt, camera)
+    this.sane.look(this.shared) // (after everybody who hangs up a lamp, and before anybody draws by it)
     this.gl.info.reset(); this.meter?.begin()
     this.shared.uTime!.value = sea.time = time; if (this.painted) this.swim(camera)
     const boil = this.painted ? 0 : Math.floor(time * 2) % 5 // (the old pen line is drawn anew twice a second. A painting stands still: what the pen still draws in it, a neighbour's sign or a wall, had a border of light that jumped between five shapes)

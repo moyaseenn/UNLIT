@@ -200,7 +200,9 @@ export class Say {
   /** at: the mouth the words come out of. One that moves is asked again in every picture. */
   show(text: string, at: Mouth | (() => Mouth), o: SayOptions = {}): void {
     const fresh = !this.up || text !== this.text
-    this.o = o; this.at = typeof at === 'function' ? at : () => at; this.up = true
+    // (a mouth that is nowhere for one picture, because the page is being laid out anew, is where it was: the paper carries the lamp it's read by, and that one shines on the board as well)
+    let last: Mouth = { x: innerWidth / 2, y: innerHeight / 2 }; const ask = typeof at === 'function' ? at : () => at
+    this.o = o; this.at = () => { const m = ask(); return Number.isFinite(m.x + m.y) ? (last = m) : last }; this.up = true
     if (!fresh) { if (now?.by === this) now.at = this.at; return } // the same words: they hang where they hang
     if (this.slip?.el.isConnected && this.slip.el.matches('.right, .wrong, .again')) this.carries(this.slip.el); else this.holds(null)
     this.text = text; this.turn++; this.em = 0; this.stale = false; this.place = null; const i = wants.indexOf(this); if (i >= 0) wants.splice(i, 1); wants.push(this)
@@ -373,6 +375,7 @@ const W = 13
 function glide(x: number, v: number, to: number, dt: number): [number, number] { const e = Math.exp(-W * dt), d = x - to, k = v + W * d; return [to + (d + k * dt) * e, (v - W * k * dt) * e] }
 /** The tongue on its way to where it should be. Its tip and its root turn there, and don't jump. */
 function swung(s: Sheet, t: Tongue, m: Spot, x: number, y: number, dt: number): Tongue {
+  if (s.tail && !Number.isFinite(s.tail.tip.x + s.tail.tip.y + s.tail.root.x + s.tail.root.y + s.tail.way.x + s.tail.way.y)) s.tail = null
   const to = { tip: { x: t.tip.x - m.x, y: t.tip.y - m.y }, root: { x: t.root.x - x, y: t.root.y - y }, way: t.way }, k = s.tail ? 1 - Math.exp(-dt * 15) : 1, was = s.tail ?? to
   const mid = (a: Spot, b: Spot): Spot => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }), way = mid(was.way, to.way), l = Math.hypot(way.x, way.y) || 1
   s.tail = { tip: mid(was.tip, to.tip), root: mid(was.root, to.root), way }

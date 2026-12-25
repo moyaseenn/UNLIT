@@ -92,7 +92,7 @@ float lampOn(int i, Place a, out vec3 d) {
   d *= inversesqrt(max(r, 1e-4)); return own * e * e / (1. + r / (w * .145)) * sat(dot(a.N, d) * .82 + .18); // a little goes round the corner
 }
 /** Many lamps together: they add up, but nothing gets brighter than bright. And weak light counts for less, the way a photo of a night market shows it: pools of light, and real dark between them */
-float glow(float sum) { return 1.25 * (1. - exp2(-2.9 * pow(sum, 1.7))); }
+float glow(float sum) { return 1.25 * (1. - exp2(-2.9 * pow(max(sum, 0.), 1.7))); }
 Light lightOn(Place a) {
   Light o; o.hue = vec3(1.); o.fire = o.calm = 0.; float wob = a.brush.x, wobf = a.brush.y, bristle = a.brush.z; vec3 W = a.W, N = a.N;
   // the border of the town's light is brushed: it follows slow noise that stands still in the world, and the strokes of the paint it falls on
@@ -129,7 +129,7 @@ Light lightOn(Place a) {
       one *= ramp;
       // and it is a small orange fire: a warm pool on the wood right behind it, much less a step further on. Iron and brass get less of it, or they'd turn white
       // (for the board it always burns in front of it, also while it flies round the edge)
-      vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = uBare * one / max(one + amt, .001);
+      vec3 q = uFlame - uBoard.xyz * max(dot(uBoard.xyz, uFlame) + uBoard.w + .14, 0.) * on - W; float s = dot(q, q), pool = uBare * ramp * (a.shine > 1.5 ? .7 : 3.) / (1. + s * 5.); to = normalize(to * one + q * inversesqrt(s + 1e-4) * pool + 1e-4 * uKey); one += pool; o.fire = sat(uBare * one / max(one + max(amt, 0.), .001)); // (never more than all of it, or the letters would be red)
     }
     end = max(end, held); one *= i == 0 ? uBurns.x : i == 1 ? uBurns.y : uBurns.z; if (i == 0) o.calm = max(uBare, uSoft);
     full += one; peak = max(peak, one); if (i == 0) one *= hand; way += to * one;

@@ -8,8 +8,9 @@
  * This has to be the first thing main.ts brings in, before anybody measures.
  */
 const root = document.documentElement
-let wide = root.clientWidth, high = root.clientHeight
-const look = (): boolean => { const w = root.clientWidth, h = root.clientHeight, other = w !== wide || h !== high; wide = w; high = h; return other }
+let wide = root.clientWidth || 1, high = root.clientHeight || 1
+// (a page that is nothing wide for a moment, while Safari puts it away or brings it back, keeps the size it had: everything in the game is divided by that)
+const look = (): boolean => { const w = root.clientWidth || wide, h = root.clientHeight || high, other = w !== wide || h !== high; wide = w; high = h; return other }
 Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => wide })
 Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => high })
 addEventListener('resize', look)
