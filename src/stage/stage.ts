@@ -173,7 +173,9 @@ export class Stage {
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
     if (this.big) return Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * TIGHT) + 0.02))
-    return Math.max(this.need.lines, this.editor?.code.split('\n').length ?? 1)
+    // (more than the board has room for: it would run out over the frame at the top and at the bottom)
+    const all = this.editor?.view.state.doc.lines ?? 1, most = Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * LINE) + 0.02))
+    return all > most ? most : Math.max(this.need.lines, all)
   }
   /** how high a line is, in letters */
   private get line(): number { return this.big ? TIGHT : LINE }
@@ -208,7 +210,9 @@ export class Stage {
     const rows = this.rows(size), row = size * this.line
     this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
     this.el.style.setProperty('--high', `${rows * row}px`)
-    if (this.editor) { this.editor.page = { rows: this.big ? rows : 0, row }; this.editor.moved() }
+    if (!this.editor) return
+    const long = !this.big && this.editor.view.state.doc.lines > rows; this.el.classList.toggle('long', long)
+    this.editor.page = { rows: this.big || long ? rows : 0, row, counts: this.big }; if (long) this.editor.see(); this.editor.moved()
   }
 
   /** The code has more or longer lines than before. */
