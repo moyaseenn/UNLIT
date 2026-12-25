@@ -115,7 +115,7 @@ export class Friend {
     const [x, there, face, holds, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, fresh = far || !this.last, u = Math.min(1, dt * 14), base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null
     // what holds them over there may be dark here, and then they stand on what does carry on our side
     if (rides) this.below.reset()
-    const near = this.w.ground.ledges(x, 1), [y, by] = rides ? [there, holds] : this.below.step(dt, there, holds, h => beneath(near, x, h, base), fresh), dropped = this.below.drop > 0, held = by < 0.5, tall = this.high; this.high = y
+    const near = this.w.ground.ledges(x, 1), [y, by] = rides ? [there, holds] : this.below.step(dt, there, holds, h => beneath(near, x, h, base), fresh), dropped = this.below.drop > 0, held = by < 0.5, tall = fresh ? y : this.high; this.high = y
     if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((rides ? y - floor - was[1] + (before ?? 0) : y - tall) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
     this.last = [x, there, face, holds]
