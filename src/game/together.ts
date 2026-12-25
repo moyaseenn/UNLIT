@@ -1,7 +1,7 @@
 /** Two players side by side. Who is here, where they stand, and every light one of them wins, told to the other at once. Each lights their own houses: what one of them wins stays dark at the other's (Mo, 31). */
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
-import { nameOf } from '../content/town/all'
+import { moths, nameOf } from '../content/town/all'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
 import { openRoom, readCode, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
@@ -281,7 +281,11 @@ export class Together {
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
-  private opened(id: string): void { const g = this.g; this.gates.add(id); if (!GATES.includes(id) || g.book.beaten(id)) return; g.book.beat(id); g.shine(id, true) }
+  /** They beat a moth. Ours stays on its gate until we beat it ourselves, the same as with the lights. */
+  private opened(id: string): void {
+    this.gates.add(id); const moth = moths.get(id)
+    if (moth && this.peer && this.fresh && !this.g.book.beaten(id)) this.say(`${called(this.peer)} beat ${moth.name}. Yours still sits on its gate.`, 'lit')
+  }
 
   /** Whatever is alight here and they have not been told yet. It goes on over there when it goes on here, and not while somebody still stands at the lamp and is asked to light it. */
   private tell(id: string): void {

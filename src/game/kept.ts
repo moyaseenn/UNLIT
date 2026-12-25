@@ -24,6 +24,12 @@ function stepOf(id: string): Step | null {
 /** The world calls the first gate of Saltwick 'saltwick-1', the save calls its district 'saltwick/0'. */
 const streetOf = (gate: string): string => { const [, island = gate, n = '1'] = /^(.+)-(\d+)$/.exec(gate) ?? []; return streetId(island as IslandId, Number(n) - 1) }
 
+/**
+ * Until December 25 a gate that the other one of us opened was written down here as if it had been won here. This one was handed over that way, and nobody ever fought for it (Mo, 32: "my sister
+ * never went against the moth"). Copies of a save are joined and never lose anything, so it can't be taken out again. It counts as soon as its moth is really beaten, because that leaves a mark of its own (beat).
+ */
+const HANDED = new Set(['b2d3iu49 saltwick/0'])
+
 export class Kept implements Book {
   constructor(readonly keeper: Keeper) {}
   private get me() { return this.keeper.player() }
@@ -65,8 +71,8 @@ export class Kept implements Book {
   }
   seen(what: string): boolean { return hasSeen(this.me, what) }
   see(what: string): void { if (!this.seen(what)) this.keeper.change((p, at) => seeBeat(p, what, at)) }
-  beaten(gate: string): boolean { return this.me.gates[streetOf(gate)] !== undefined }
-  beat(gate: string): void { this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
+  beaten(gate: string): boolean { const p = this.me, street = streetOf(gate); return p.gates[street] !== undefined && (!HANDED.has(`${p.id} ${street}`) || hasSeen(p, `moth:${street}`)) }
+  beat(gate: string): void { this.see(`moth:${streetOf(gate)}`); this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
   visitors(island: string): { building: string; step: StepName }[] {
     return dueTonight(this.me, CITY, Date.now() + LATER, island as IslandId).flatMap(d => { const step = RETURNS[d.light]; return step && this.mine(d.building) >= 5 ? [{ building: d.building, step }] : [] })
   }
