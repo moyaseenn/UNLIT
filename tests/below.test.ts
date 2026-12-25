@@ -41,12 +41,12 @@ it('somebody who has only just come is there at once', () => { expect(plays([let
 /**
  * The real body jumps over there, and here only what the other laptop tells ten times a second is known. late: they walk while they jump, so something changes all the time, and the news comes this much later in the rhythm.
  * lost: so much of the news never gets here. fps: how many pictures a second. Gives for how long in one go they were higher up than any jump gets, how deep they sank, in how many pictures they're drawn somewhere else than over there, how far apart in the last one,
- * and how far they were drawn under every place they've really been at in the last moment
+ * how far they were drawn under every place they've really been at in the last moment, and by how much they jerked up in one picture, more than they jumped over there and more than somebody gets who is on the way back up
  */
 const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: number, { lost = 0, fps = 60, before = false, seconds = 8 } = {}) => {
   const street = { id: 's', x0: -99, x1: 99, y: 0, lit: true, stone: true } as Ledge, ground = { ledges: () => [street, ...there], ropes: () => [], lines: () => [], min: -99, max: 99 } as unknown as Parameters<Body['move']>[2]
   const body = new Body(), glide = new Glide(), feet = new Glide(), below = new Below(), telling = new Telling(), lately: number[] = [], dt = 1 / fps; body.x = 2; telling.due(late, '')
-  let fresh = true, was = false, off3 = 0, ghost = 0, differ = 0, sunk = 0, apart = 0, through = 0, news = 0, sent = 0, last = ''
+  let fresh = true, was = false, off3 = 0, ghost = 0, differ = 0, sunk = 0, apart = 0, through = 0, news = 0, sent = 0, last = '', drawn = 0, was1 = 0, jerk = 0
   for (let i = 1; i <= seconds * fps; i++) {
     const t = i * dt, now = t * 1000, jump = t > 0.5 && (t - 0.5) % (hold + gap) < hold; body.move(dt, { left: false, right: false, up: false, down: false, jump, anew: jump && !was } as Parameters<Body['move']>[1], ground); was = jump; sent += dt
     const told = [body.x, body.drawn().y, 1, body.on ? 0 : 1].map(v => Math.round(v * 100) / 100), how = late ? `${told} ${i}` : String(told)
@@ -54,11 +54,11 @@ const real = (there: Ledge[], here: Ledge[], hold: number, gap: number, late: nu
     if (before ? sent > 0.09 && (how !== last || sent > 1) : telling.due(dt, how)) { sent = 0; last = how; if ((++news * 7919) % 100 >= lost * 100) { glide.add(now, told); if (!before) feet.add(now, body.foot.on ? [body.foot.x, body.foot.y, 1] : [0, 0, 0]) } }
     const at = glide.at(now); lately.push(body.drawn().y); if (lately.length > 0.42 * fps) lately.shift(); if (!at) continue
     through = Math.max(through, Math.min(...lately) - at[1]!)
-    const [y] = below.step(dt, at[0]!, at[1]!, at[3]!, feet.told(now), (x, h) => under(here, x, h, 0), fresh), off = y - under(here, 2, y, 0); fresh = false
+    const [y] = below.step(dt, at[0]!, at[1]!, at[3]!, feet.told(now), (x, h) => under(here, x, h, 0), fresh), off = y - under(here, 2, y, 0); if (!fresh) jerk = Math.max(jerk, y - drawn - 9 * dt - Math.max(0, at[1]! - was1)); fresh = false; drawn = y; was1 = at[1]!
     apart = Math.abs(y - at[1]!); if (apart > 1e-9) differ++
     off3 = off > 3 ? off3 + dt : 0; ghost = Math.max(ghost, off3); sunk = Math.min(sunk, y)
   }
-  return { ghost, differ, sunk, apart, through }
+  return { ghost, differ, sunk, apart, through, jerk }
 }
 const stairs = (lit: boolean) => [1.2, 2.4, 3.6, 4.8, 6, 7.2].map(y => letters(y, lit)), shelves = (lit: boolean) => [2.4, 4.8].map(y => letters(y, lit)), cloth = (lit: boolean): Ledge[] => [{ ...letters(1.6, lit), bounce: 5.2 } as Ledge]
 const RHYTHMS = [0.08, 0.12, 0.15, 0.2, 0.25, 0.3, 0.4].flatMap(hold => [0.05, 0.1, 0.15, 0.25, 0.5].flatMap(gap => [0, 0.03, 0.06].map(late => [hold, gap, late] as const)))
@@ -76,4 +76,7 @@ it('who jumps on from dark letters to some that are alight here is soon exactly 
 })
 it('whoever lands over there and stands still is not drawn through the floor here', () => {
   for (const [hold, gap, late] of RHYTHMS) for (const [name, all] of KINDS) expect(real(all(true), all(true), hold, gap, late).through, `${name}, key ${hold} down and ${gap} up`).toBeLessThan(0.05)
+})
+it('what is alight here catches them on the way down and never on the way up, so nobody jerks', () => {
+  for (const o of HARD) for (const [hold, gap, late] of RHYTHMS) for (const y of [2, 3.6, 5]) { const r = real(stairs(true), [...stairs(false), letters(y, true)], hold, gap, late, o); expect(r.jerk, `one shelf at ${y}, key ${hold} down and ${gap} up, ${JSON.stringify(o)}`).toBeLessThan(0.05) }
 })

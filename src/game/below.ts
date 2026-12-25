@@ -30,6 +30,8 @@ export class Below {
   drop = 0
   private speed = 0
   private lost = 0
+  /** how high we drew them in the last picture */
+  private high = 0
   /** what held them last over there, and where. Null: a rope or a line, and those are there on both sides, dark or not */
   private foot: readonly [x: number, y: number] | null = null
   reset(): void { this.drop = this.speed = this.lost = 0; this.foot = null }
@@ -45,9 +47,9 @@ export class Below {
     if (fresh) this.drop = low
     else if (low <= this.drop) { this.speed = 0; this.drop = Math.max(low, this.drop - UP * dt) }
     else if (this.speed > 0 || this.lost > (told ? 0 : SURE)) { this.speed = Math.min(MOST, this.speed + PULL * dt); this.drop = Math.min(low, this.drop + this.speed * dt); if (this.drop === low) this.speed = 0 }
-    if (this.drop === 0) return [y, by]
-    // never in the ground here, wherever they've jumped to meanwhile
-    const floor = carries(x, y - this.drop); if (y - this.drop <= floor) this.drop = Math.max(0, y - floor)
-    const here = y - this.drop; return [here, by > 1.5 ? by : here - floor < 0.03 ? 0 : 1]
+    const from = this.high; this.high = y; if (this.drop === 0) return [y, by]
+    // Never in the ground here, wherever they've jumped to meanwhile. What they pass on the way down catches them, and what they pass on the way up doesn't
+    const fell = y - this.drop, floor = carries(x, Math.max(fell, fresh ? fell : from) - SAME + 0.02); if (fell <= floor) { this.drop = Math.max(0, y - floor); this.speed = 0 }
+    const here = (this.high = y - this.drop); return [here, by > 1.5 ? by : here - floor < 0.03 ? 0 : 1]
   }
 }
