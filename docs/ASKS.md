@@ -423,3 +423,5 @@ I finished that give me my progress abck"
 "My sister is on the last door for the true and false statements, yet you just gave her the answer to that whole house, and you gave her all the answers to the second door. So house. Basically, okay, the customs house, you filled that whole thing for her, and the drawbridge, you also did that, yet she hasn't done the drawbridge at all, and she hasn't completed customs house."
 
 Asked if playing together should leave her dark houses dark: "Keep them dark"
+
+Asked if whoever climbs a house she hasn't lit should stop floating in the air on her screen: "Fix it"
