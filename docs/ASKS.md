@@ -425,3 +425,11 @@ I finished that give me my progress abck"
 Asked if playing together should leave her dark houses dark: "Keep them dark"
 
 Asked if whoever climbs a house she hasn't lit should stop floating in the air on her screen: "Fix it"
+
+
+## 32 · Friday, December 25, 2026, 3:27 to 3:35 PM (typed and dictated, word for word)
+"my sister is tyring to play unlit wiht me its not working it says So far we can't open the page because it couldn't connect to the server. And this is a 192.168.1.184."
+
+Asked what happens when she opens the link after the helper was started again: "It works. I'll remove the 3-hour shutoff so this doesn't happen again"
+
+"Also, certain things are wrong with the code. Like, sometimes you can't press enter. Sometimes, like, I don't know how to describe it, but like everything is so like compressed, and like she has to refresh. Like we're running into a lot of problems like that."
