@@ -72,3 +72,19 @@ export class Glide {
     })
   }
 }
+
+/**
+ * When to tell where we are: ten times a second while it changes, once more as soon as it doesn't, and then once a second.
+ * That one more says "and here I stand". Without it the other laptop goes on for a moment the way we were going, and whoever lands is drawn through the floor over there.
+ */
+export class Telling {
+  private sent = 0
+  private last = ''
+  private rests = false
+  /** how: everything the other one has to know, in one line */
+  due(dt: number, how: string): boolean {
+    this.sent += dt; if (this.sent <= 0.09) return false
+    const same = how === this.last; if (same && this.rests && this.sent <= 1) return false
+    this.rests = same; this.last = how; this.sent = 0; return true
+  }
+}

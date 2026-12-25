@@ -21,6 +21,7 @@ import type { Rect } from '../stage/plan'
 import { paperAt } from '../stage/say'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
+import { Telling } from '../net/glide'
 import type { Game } from './game'
 import { Kept } from './kept'
 import { around, bodies, faces, lamps, names } from './mouth'
@@ -92,10 +93,9 @@ export class Together {
   private gates = new Set<string>()
   /** the one who read the words out is the Match in red, the one who typed them is the Drop */
   coat: Coat = 'red'
-  private sent = 0
+  private telling = new Telling()
   /** the island we were on when we last looked for something to tell */
   private from = -1
-  private last = ''
   private look = 0
   private news = document.createElement('div')
   /** the words again, small, for as long as the other one isn't there yet */
@@ -206,7 +206,7 @@ export class Together {
     write(disk, LAST, JSON.stringify({ room: this.link?.code ?? '', coat: this.coat, who: p.name === 'friend' ? '' : p.name } satisfies Last)); this.quiet = true
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
-      this.told.clear(); this.gates.clear(); this.last = ''; void this.copy?.meet(p.id)
+      this.told.clear(); this.gates.clear(); this.telling = new Telling(); void this.copy?.meet(p.id)
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
       if (was?.id !== p.id && this.with.id !== personOf(p)) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
@@ -303,11 +303,11 @@ export class Together {
     const { link, peer, g } = this
     if (!link || !peer) return
     const w = g.world, b = w.body, i = this.on, opening = !g.titling && !g.book.seen('opening')
-    // where we are, ten times a second while it changes and once a second while it doesn't
-    this.sent += real; this.look += real; this.shared += real
+    // where we are, as often as net/glide.ts says
+    this.look += real; this.shared += real
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
     const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, l = this.lifted(), how = `${i} ${v} ${z} ${doing}${l === undefined ? '' : ' up'}`
-    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, ...(l !== undefined && { l }) }); this.sent = 0; this.last = how }
+    if (this.telling.due(real, how)) link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, ...(l !== undefined && { l }) })
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return
