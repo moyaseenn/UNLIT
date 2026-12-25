@@ -1,4 +1,4 @@
-// Where our flame is: in the glass of the lantern, in the air, or out on the code. There is one of it and never two, so when it's out, the lantern is dark but for an ember on the wick,
+// Where our flame is: in the glass of the lantern, in the air, or out on the code. There is one of it and never two, so when it's out, there's no fire in the lantern at all,
 // and the light in the street comes from where the flame is. The page (stage/flame.ts) only says where it should be; how it gets there is a throw like any other: a crouch, a push,
 // a curve under gravity, and it lands with its weight.
 import { Group, Vector3, Vector4, type PerspectiveCamera } from 'three'
@@ -96,7 +96,7 @@ export class Glim {
   readonly glow = new Vector3()
   /** where the small moths want to be: at the lantern, and over the top of the board while it is out there, never in front of the letters */
   readonly moths = new Vector3()
-  private fire: Fire; private ember: Fire
+  private fire: Fire
   /** how much of the light on the wood goes with the spark that burns along under the words (stage/flame.ts paints that one), and where it is */
   private along = 0; private readonly tip = new Vector3()
   private is: 'in' | 'crouch' | 'out' | 'there' | 'home' = 'in'
@@ -106,7 +106,7 @@ export class Glim {
   private t = 0; private long = 1; private lift = 0.5; private from = new Vector3(); private at = new Vector3(); private deep = 0; private high = IN; private wasHigh = IN
   private rider = new Rider(); private clock = 0; private flare = 0; private gone = 0
 
-  constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.ember = new Fire(ink, 0.71, false); this.group.add(this.fire.group, this.ember.group); this.ember.group.visible = false }
+  constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.group.add(this.fire.group) }
 
   /** a throw from where it is to `to`: as high as the way is long, and as long as gravity takes for that */
   private throws(to: Vector3): void { this.t = 0; this.from.copy(this.at); this.wasHigh = this.high; this.lift = 0.22 + 0.06 * this.from.distanceTo(to); this.long = Math.sqrt((8 * this.lift) / G) }
@@ -160,7 +160,7 @@ export class Glim {
     { const b = this.fire.box, dot = o.high / (2 * tan * deep), x = o.wide / 2 + Q.copy(this.at).sub(cam.position).dot(D.set(m[0]!, m[1]!, m[2]!)) * dot, y = o.high / 2 - Q.dot(D.set(m[4]!, m[5]!, m[6]!)) * dot; e.box = inside ? null : [x + b[0] * dot, y - b[3] * dot, x + b[2] * dot, y - b[1] * dot] }
     // its spark burns along under the words as along a fuse, and the light on the wood goes with it: the line it is reading is the bright one
     const runs = this.is === 'there' && !!e.spark; if (runs) place(this.tip, e.spark!); this.along += ((runs ? 1 : 0) - this.along) * Math.min(1, dt * 9)
-    this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up, behind: GLASS, glass: INSIDE })
+    // (while it's out there is no fire in its lantern: there's only one flame, and that one is Glim. Mo, 33)
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * (inside ? 8 : 16)); 
     // Its light gets wide while it still gets ready to jump, so nothing goes dark first and then bright again, and narrow when it's back
     const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7)
