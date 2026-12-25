@@ -1,3 +1,4 @@
+import './ui/page' // first, before anybody measures the page
 import './ui/fonts.css'
 import './stage/stage.css'
 import './ui/hud.css'
