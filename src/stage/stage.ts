@@ -9,9 +9,10 @@
  * floor.ts, and how a run looks by perform.ts.
  */
 import { Editor, type EditorOptions } from './editor'
-import { mothOf } from '../engine/explain/moths'
+import { MOTHS, mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
 import { flyIn, flyOff } from '../moth/lands'
+import type { Seat } from '../world/life/moth/perch'
 import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
@@ -49,6 +50,9 @@ export interface Prompt {
   label: string
   run(): void
 }
+
+/** The town's moths that one sees well on dark wood: a white one with black dots, a yellow one, a pure white one (the grey ones of the night are lost there). The same mistake always brings the same one. */
+const KIND = [0, 2, 1] as const, kindOf = (species: string): number => KIND[Math.max(0, MOTHS.findIndex(m => m.id === species)) % KIND.length]!
 
 export class Stage {
   readonly el = document.createElement('div')
@@ -413,13 +417,25 @@ export class Stage {
     const box = at && this.editor.box(at.line)
     const size = this.codeSize() * 2.3, sits = this.mothEl.querySelector(':scope > .moth:not(.off)'), far = (x: number): number => this.plan.w + size * 0.3 - x
     if (sits && !same) { sits.classList.add('off'); flyOff(sits, far(sits.getBoundingClientRect().left), size) }
-    if (!at || !box) return
+    if (!at || !box || this.el.classList.contains('painted')) return // (on the painted sign a real one comes: perched)
     const x = Math.min(box.x1 + size * 0.12, this.plan.w - size)
     if (!same) this.mothEl.innerHTML = mothSvg(mothOf(at.species).wings, size)
     this.mothEl.style.transform = `translate(${x}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
     if (!same) flyIn(this.mothEl.firstElementChild, far(x), size)
   }
   private mothEl = document.createElement('div')
+  /**
+   * Where the painted moth sits (world/life/moth/perch.ts), in dots of the page from the middle of the board's upper edge. It's asked in every picture and counts lines of the code and not places on the
+   * screen, so the moth is on its own line whatever moves: a program somebody turns over, a window of another size. null: none, or its line is turned away.
+   */
+  perched(): { name: string; seat: Seat } | null {
+    const at = this.sitting; if (!at) return null
+    const e = this.editor, b = this.board(), row = at.line - e.top; if (row < 0 || row >= b.rows || at.line > e.view.state.doc.lines) return null
+    const text = e.lineText(at.line).trimEnd(), q = this.laid ? null : e.box(at.line), end = q && text ? q.x1 - b.x : b.left + text.length * b.letter
+    // It's hardly higher than its row, so it lies on no letter of the lines over and under it. Where its own line is nearly as long as the board it gets smaller, but never so small that nobody sees it
+    const size = Math.min(b.row * 1.7, Math.max(b.row * 0.9, b.wide - end - b.letter)), x = Math.min(end + b.letter * 0.8 + size / 2, b.wide - size * 0.46)
+    return { name: `${at.line} ${at.species}`, seat: { x: x - b.wide / 2, y: b.top + (row + 0.5) * b.row, size, far: this.plan.w - b.x - x + size, kind: kindOf(at.species) } }
+  }
 
   /** What can be pressed right now, on the board in the corner. */
   prompt(list: Prompt[]): void {

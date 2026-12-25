@@ -24,6 +24,7 @@ import { bulbsOf, DOTS, hooksOf, PARTS, sizeOf, wooden, type Face, type Timber }
 import { Values } from './values'
 import { Writing, type Written } from './writing'
 import { Harbor } from './harbor'
+import type { Board } from './life/moth/perch'
 export { DOTS, type Face } from './signwood'
 
 /** Where the sign hangs: the middle of its face in the world, how it is turned, how many metres one dot of the page is there, and how far it is hauled up (0 it hangs, 1 it's out of the picture). */
@@ -73,6 +74,8 @@ export class Sign {
   }
 
   // ---- where things are, in the world
+  /** the face as somebody sees it who sits down on it (life/moth/perch.ts) */
+  readonly board: Board = { world: (x, y, z) => this.world(x, y, z), on: (x, y) => [x / DOTS, this.h2 - y / DOTS], dot: 1 / DOTS, metre: 1 }
   private world(x: number, y: number, z: number): V3 { P.set(x + this.hung.position.x, y, z); this.group.localToWorld(P); return [P.x, P.y, P.z] }
   private edge(c: number): number { return -this.w2 + (this.face.left + c * this.face.letter) / DOTS }
   private middle(n: number): number { return this.h2 - (this.face.top + (n - 0.5) * this.face.row) / DOTS }
@@ -90,7 +93,7 @@ export class Sign {
   /** Hang it there. */
   place(e: Easel, dt: number): void {
     const was = this.went; this.went = e.up
-    this.easel = e; this.age = e.up > 0.02 ? 0 : this.age + dt
+    this.board.metre = e.m * DOTS; this.easel = e; this.age = e.up > 0.02 ? 0 : this.age + dt
     // it comes down on its chains, swings a little to the side, and air and iron take that away again
     const t = this.age, swing = t < 5 ? 0.05 * Math.exp(-t * 0.95) * Math.sin((t / SWING) * Math.PI * 2) : 0, away = e.up * (this.arm + this.h2 + this.rim + 0.8)
     this.group.scale.setScalar(e.m * DOTS); this.group.rotation.set(0, e.yaw, 0); this.group.position.set(e.at[0], e.at[1] + away * e.m * DOTS, e.at[2]); this.group.updateMatrixWorld(true)

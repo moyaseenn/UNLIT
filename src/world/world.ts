@@ -24,6 +24,7 @@ import { Fleet } from './fleet'
 import { footOf, Nod } from './nod'
 import { shade } from './figures'
 import { LampMoths } from './life/moth/lamps'
+import { Perch } from './life/moth/perch'
 import { Player } from './life/player/player'
 import type { Who } from './life/player/shape'
 import { BREEZE, gust } from '../physics/wind'
@@ -258,6 +259,8 @@ export class World {
   private lamp: Lamp = { wick: new Vector3(), up: new Vector3(0, 1, 0) }
   /** the small moths round our lantern and the street lamps (life/moth). moths.nearest(place) says which one is closest */
   readonly moths: LampMoths
+  /** the one that sits down beside a wrong line on the sign */
+  readonly perch: Perch
   private glows: Glow[] = []
   private answers = new Map<number, (Answer | null)[]>()
   private ledgeSets: Ledge[][] = []
@@ -301,7 +304,7 @@ export class World {
     this.spot = shade(this.kidMat, 0.34); this.scene.add(this.spot)
     const h: Halo = { p: [0, 0, 0], zone: 99, size: 1.12, power: 1.15, tint: 0 }
     this.lampHalo = haloMesh([h], ink.halo); this.lampHalo.renderOrder = 5; this.scene.add(this.lampHalo)
-    this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh)
+    this.moths = new LampMoths(ink); this.scene.add(this.moths.mesh); this.perch = new Perch(ink); this.scene.add(this.perch.mesh)
     this.crumbs = new Crumbs(); this.scene.add(this.crumbs.mesh); this.nod = new Nod(ink)
     this.raid = new Raid(ink); this.swarms = this.raid.arms; this.scene.add(this.raid.mesh)
     this.comets = new Comets(ink); this.scene.add(this.comets.group)
@@ -642,6 +645,7 @@ export class World {
     const cam = this.camera, look = this.now.look
     RIGHT.set(f.tx, 0, f.tz); OUT.set(-f.tz, 0, f.tx)
     HEAD.set(k.group.position.x, b.y + 1.12, k.group.position.z)
+    this.perch.update(dt, this.sign && this.easel && this.easel.up < 0.9 ? this.sign.board : null)
     this.moths.update(dt, { lantern: k.group.visible ? this.gather(dt) : null, face: HEAD, wall: P0.set(f.x + f.tz * FACADE, 0, f.z - f.tx * FACADE), out: OUT, ground: under, eye: cam.position, dots: this.ink.height / 2 / Math.tan((cam.fov * Math.PI) / 360), calm: this.shot.k === 'stage' ? 1 : 0, nook: this.nook(), lamps: this.places.flatMap(p => p ? p.notes.halos.flatMap((h, n) => h.power > 0.85 && h.size > 0.6 && h.size < 1.6 && this.past(h.zone, h.p) > 0.5 ? [{ id: `${p.i}.${n}`, p: { x: h.p[0], y: h.p[1], z: h.p[2] } }] : []) : []) })
     this.dust(under)
     this.crumbs.update(dt, RIGHT, UP)
