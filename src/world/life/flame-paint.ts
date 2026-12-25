@@ -23,7 +23,7 @@ uniform vec4 uEyes;  // how far open: left, right. where they look: right, up
 uniform vec4 uLids;  // 1 = a closed line instead of an open eye, which way that line bends, brow: turned, lifted
 uniform vec4 uMouth; // how far open, how much it smiles, how wide, how big the eyes are
 uniform vec4 uMore;  // how strong the dark line round it is, how high it is right now (1 = at rest), cheeks, how much its face is stretched
-uniform vec4 uBits;  // the blue cup at its foot, 1 if it is somebody: a face, arms and flames in front of its belly (an ember has none of that), how big the dark middle of its eyes is
+uniform vec4 uBits;  // the blue cup at its foot, 1 if it is somebody: a face, arms and flames in front of its belly (an ember has none of that), how big the dark middle of its eyes is, how many barbs have run up its edge
 layout(location = 0) out vec4 o0; layout(location = 1) out vec4 o1;
 float noise(vec2 p) { return texture(tNoise, p).r; }
 float smin(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
@@ -34,7 +34,7 @@ vec3 stroke(int i, vec2 p) { vec2 a = uAB[i].xy, b = uAB[i].zw - a; float h = cl
 /** the same for a face: from a to b, so and so thick */
 float line(vec2 p, vec2 a, vec2 b, float ra, float rb) { b -= a; float h = clamp(dot(p - a, b) / max(dot(b, b), 1e-9), 0., 1.); return length(p - a - b * h) - mix(ra, rb, h); }
 /** the upper border of a layer of fire: sharp tips next to each other with round valleys between them, each of another height, and all of them always on their way */
-float tips(float x, float wide, float t, float n) { float u = x / wide + n * 7.3 + .35 * sin(t * .8 + n), i = floor(u), w = abs(fract(u) - .5) * 2., one = noise(vec2(i * .137 + n, t * .055)); return pow(1. - w, 1.5) * (.35 + 1.1 * one); }
+float tips(float x, float wide, float t, float n) { float u = x / wide + n * 7.3 + .35 * sin(t * 1.9 + n), i = floor(u), w = abs(fract(u) - .5) * 2., one = noise(vec2(i * .137 + n, t * .16)); return pow(1. - w, 1.5) * (.35 + 1.1 * one); }
 
 void main() {
   float S = uBody.x, R = uBody.y, tall = uMore.y; px = max(vDeep * 2. * uTanY / uResY, 1e-5); vec2 p = vP; float close = clamp(S / px / 80., .2, 1.);
@@ -43,8 +43,8 @@ void main() {
   // ---- the shape, and three more inside it, each of them thinner than the one round it. Less than 0 is inside. A tongue only melts into the body where it comes out of it, so there is night between the tongues
   float dO = 1e3, dM = 1e3, dY = 1e3, dC = 1e3, way = 0., near = 1e3, no = .03 * S, hand = 0.;
   for (int i = 0; i < ${SPINE}; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; vec2 a = uAB[i].zw - uAB[i].xy, b = p - uAB[i].xy; hand = a.x * b.y - a.y * b.x; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
-  // its flanks are never smooth: small barbs climb up along them, each one comes out slowly and is gone at once, as on every flame
-  if (uBits.y > .5) { float u = way * 5.6 - uBody.w * 1.5 + step(0., hand) * .5 + uBody.z * 3., n = floor(u), f = u - n, one = noise(vec2(n * .173 + uBody.z, step(0., hand) * .4 + .3)); float barb = f * smoothstep(1., .74, f) * smoothstep(.30, .62, one) * smoothstep(.04, .16, way) * smoothstep(.92, .55, way); dO -= S * .060 * barb; dM -= S * .032 * barb; }
+  // its flanks are never smooth: small barbs run up along them with the gas, faster and further apart the higher they get, each one comes out slowly and is gone at once, as on every flame
+  if (uBits.y > .5) { float u = 5.2 * sqrt(max(way, 0.)) - uBits.w + step(0., hand) * .5 + uBody.z * 3., n = floor(u), f = u - n, one = noise(vec2(n * .173 + uBody.z, step(0., hand) * .4 + .3)); float barb = f * smoothstep(1., .62, f) * smoothstep(.30, .62, one) * smoothstep(.04, .16, way) * smoothstep(.92, .55, way); dO -= S * .060 * barb; dM -= S * .034 * barb; }
   for (int j = 0; j < uLicks; j++) {
     float o = 1e3, m = 1e3, y = 1e3, s0 = 0.; for (int q = 0; q < 3; q++) { vec3 l = stroke(${SPINE} + j * 3 + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = l.y; } if (l.x < o) s0 = l.y; o = min(o, l.x); m = min(m, d - l.z * (.74 - .42 * l.y)); y = min(y, d - l.z * (.44 - .40 * l.y)); }
     float k = S * mix(.085, .012, smoothstep(.40, .72, s0)); dO = smin(dO, o, k); dM = smin(dM, m, k * .8); dY = smin(dY, y, k * .6);
@@ -60,7 +60,7 @@ void main() {
   // ---- the brush: long strokes that run with the gas, and the hairs in them. They wander up with it, twelve drawings a second
   vec2 q = vec2(p.x * uFlow.y - p.y * uFlow.x, p.x * uFlow.x + p.y * uFlow.y) / S; float t = uBody.w, seed = uBody.z; // q: across it, along it
   q.x += (noise(vec2(q.y * .22 + seed, t * .11)) - .5) * .16;                                       // (no stroke is straight)
-  float broad = noise(vec2(q.x * 1.35 + seed, q.y * .30 - t * .36)) - .5, hair = noise(vec2(q.x * 3.7 + seed * 1.7, q.y * .34 - t * .30)) - .5;
+  float broad = noise(vec2(q.x * 1.35 + seed, q.y * .30 - t * .70)) - .5, hair = noise(vec2(q.x * 3.7 + seed * 1.7, q.y * .34 - t * .74)) - .5;
   float thin = smoothstep(.30, 1.0, way), fray = S * (broad * mix(.045, .075, thin) + hair * mix(.020, .042, thin) * close), ragged = S * (broad * mix(.018, .030, thin) + hair * mix(.004, .018, thin) * close); dBody += ragged; dArm += ragged * .5;
 
   // ---- five colours, from the outside in, each darker and redder than the one inside it. The blue comes up from the foot, where a real flame has it too
@@ -71,7 +71,7 @@ void main() {
   float gld = cov(dM + fray * .8) * org; c = mix(c, mix(GOLD, ORANGE, smoothstep(.11, .17, -hair + broad * .5) * close * .62), gld);
   // the light layers end in tongues of their own, higher and lower ones, so inside it burns as well and isn't rings in an egg
   float yel = cov(max(dY + S * .008 + fray * .7, (q.y - tall * (.44 + .34 * tips(q.x, .115, t, seed))) * S * .55)) * gld; c = mix(c, mix(LIGHT, GOLD, smoothstep(.12, .20, hair - broad * .3) * .55 * close), yel);
-  float pal = cov(max(dC + fray * .5, (q.y - tall * (.17 + .26 * tips(q.x + .3, .098, t * 1.2, seed + .4))) * S * .5)) * yel; c = mix(c, PALE, pal * .92);
+  float pal = cov(max(dC + fray * .5, (q.y - tall * (.17 + .26 * tips(q.x + .3, .098, t * .6, seed + .4))) * S * .5)) * yel; c = mix(c, PALE, pal * .92);
   // the foot: a thin cup of blue at its edge, where the gas has only just caught fire
   float cup = smoothstep(.045, .025, q.y + broad * .30 + hair * .16) * uBits.x; c = mix(c, mix(vec3(.520, .420, .860), vec3(.310, .235, .690), cov(-(dBody + S * .020) + fray * .4)), cup * cov(-(dBody + S * .046) + fray * .6) * .92);
 
