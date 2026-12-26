@@ -234,6 +234,7 @@ export class Floor extends Desk {
     if (first) await s.rest(650)
     s.letters = false
     this.busy = false
+    stage.flame.speed = 1 // (whoever hurried the talking was in a hurry, the fire isn't: it burned three times too fast until the first run)
     // (The first night stays there until somebody clicks on another one. The first two took turns by themselves once, to show what moves and what stays, and that was only annoying while one was thinking. Mo, 34)
     e.focus(!spec.holes)
     e.settle()
