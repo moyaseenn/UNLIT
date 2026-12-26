@@ -206,7 +206,7 @@ export class Floor extends Desk {
     stage.regrow()
     stage.nights.set(0)
     stage.nights.onPick = i => { if (!this.busy) this.look(i) }
-    stage.onScrap = () => this.help()
+    stage.onScrap = () => (stage.old ? this.older() : this.help())
     // One thing after the other. The sign comes down and Glim jumps onto it. Without a small game before it he says the one new thing first. Then the
     // boards of the nights swing down, right where he flew in, then the paper with the job is let down past where they came, and then it's your turn.
     this.many = !single && !spec.holes
@@ -339,6 +339,7 @@ export class Floor extends Desk {
       on ? { key: run, label: 'Next gap', run: () => { e.nextEmpty(); e.focus() } } : { key: run, label: 'Light it', run: () => this.go?.() },
       ...this.whys('Esc+W'), // (without a mouse: Esc lets go of the line, and then it's one letter)
       ...this.helps('Esc+H'),
+      ...this.lights('Esc+L'),
       { key: 'Esc', label: 'Stop writing', run: () => this.handsOff() },
     ]
   }
@@ -349,8 +350,24 @@ export class Floor extends Desk {
       ...this.steps(),
       ...this.helps('H'),
       ...this.whys('W'),
+      ...this.lights('L'),
       { key: 'Esc', label: 'Back to the street', run: () => this.leave() },
     ]
+  }
+
+  /** What this player wrote for the lights of this house that are on already: one paper after the other beside the sign, the newest first, and then none (Mo, 34). */
+  private lights(key: string): Prompt[] {
+    const next = this.nextLight; if (!this.s.host.done?.length) return []
+    return [{ key, label: next ? `See light ${next.n}` : 'Put it away', run: () => this.older() }]
+  }
+  private get nextLight(): { n: number; code: string } | undefined { const all = this.s.host.done ?? [], { old } = this.s.stage; return all[old ? all.findIndex(d => d.n === old) + 1 : 0] }
+  private older(): void {
+    const { stage, host } = this.s, next = this.nextLight; if (this.busy || !host.done?.length) return
+    host.sound('paper'); stage.scrap(next ? { note: '', code: next.code.trimEnd(), done: next.n } : null); this.prompts()
+  }
+  protected override own(e: KeyboardEvent): boolean {
+    if (!/^l$/i.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || !this.s.host.done?.length) return false
+    this.older(); return true
   }
 
   /** N.'s notes: where to look, the idea with a finished scrap, the shape with holes in it, then the long answer. */

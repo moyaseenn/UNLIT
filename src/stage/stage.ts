@@ -264,6 +264,8 @@ export class Stage {
     const rows = text.split('\n')
     this.slipWords.querySelectorAll('.like i').forEach((board, i) => { const row = rows[i]?.trim() ? rows[i]! : ''; if (board.textContent !== row) board.textContent = row })
   }
+  /** This light is on already: the paper with the job says so (finished.ts). */
+  completed = false
   /** The words of the next order are on the paper now. */
   private paper(): void {
     const { text, like } = this.next
@@ -275,7 +277,8 @@ export class Stage {
       job.className = 'job'; sign.className = 'like'; job.append(words(text))
       for (const row of like?.split('\n') ?? []) { const rod = document.createElement('b'), board = document.createElement('i'); board.textContent = row.trim() ? row : ''; rod.append(board); sign.append(rod) }
       sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 2.6).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
-      this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
+      if (this.completed) { const done = document.createElement('div'); done.className = 'completed'; done.textContent = 'Completed'; job.append(done) }
+      this.slipWords.replaceChildren(...(like ? [job, sign] : this.completed ? [job] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
     }
@@ -308,14 +311,15 @@ export class Stage {
   private runs = false
 
   /** A piece of N.'s old paper, stuck to the wall by the code. */
-  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string } | null): void {
+  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string; /** it's no note of N.'s but a program of our own that is right already: which light it's from */ done?: number } | null): void {
     this.scrapEl?.remove()
     this.scrapEl = null
     if (!o) return
     const el = document.createElement('div')
-    el.className = 'scrap'
+    el.className = o.done ? 'scrap done' : 'scrap'; if (o.done) el.dataset.n = String(o.done)
     const p = document.createElement('div')
     p.className = 'words'
+    if (o.done) { const head = document.createElement('b'); head.className = 'light'; head.textContent = `Light ${o.done}`; const mark = document.createElement('span'); mark.className = 'completed'; mark.textContent = 'Completed'; head.append(mark); p.append(head) }
     if (o.code) {
       const pre = document.createElement('pre')
       pre.textContent = o.code
@@ -326,7 +330,7 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    note.append(by) // at the end of the last line, or under it when that one is full
+    if (o.done) note.hidden = true; else note.append(by) // at the end of the last line, or under it when that one is full
     p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
@@ -339,6 +343,9 @@ export class Stage {
     const n = el.getBoundingClientRect()
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
+
+  /** Which light's program lies there on its paper right now, 0 when none does. */
+  get old(): number { return this.scrapEl?.classList.contains('done') ? Number(this.scrapEl.dataset.n) : 0 }
 
   private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
 
@@ -394,11 +401,13 @@ export class Stage {
         }
       }
     } else {
-      put(Math.min(text.x1 - text.x0, u * 46), false, corner)
+      // (a program of our own is as wide as it is, and none of its lines gets broken)
+      const cols = this.old ? Math.max(...(pre?.textContent ?? '').split('\n').map(l => l.length)) : 0, most = Math.min(text.x1 - text.x0, Math.max(u * 46, cols * Math.max(12.5, u * 2.35) * LETTER + u * 9))
+      put(most, false, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
       const r = el.getBoundingClientRect(), b = this.board(), end = b.x + b.left + this.need.cols * b.letter // (a few lines stand in the middle of their sign, and not at its upper edge)
       if (r.top < b.y + b.top + b.rows * b.row && r.left < end) {
-        const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = Math.min(text.x1 - text.x0, u * 46)
+        const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = most
         const free = (size: number, bottom: number): boolean => { put(wide, false, { left: front.x0, bottom }, size); const x0 = el.offsetLeft, y0 = el.offsetTop, x1 = x0 + el.offsetWidth, y1 = y0 + el.offsetHeight; return !all.some(f => f.x0 < x1 + u * 0.6 && f.x1 > x0 - u * 0.6 && f.y0 < y1 + u * 0.6 && f.y1 > y0 - u * 0.6) }
         if (![1, 0.92, 0.85, 0.78].some(size => { for (let y = u * 1.5; y < h * 0.4; y += u * 0.5) if (free(size, y)) return true; return false })) free(1, h - this.keysAt().y0 + u)
       }

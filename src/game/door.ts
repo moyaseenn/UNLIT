@@ -3,6 +3,7 @@ import { sound } from '../audio'
 import { speech } from '../audio/speech'
 import { places } from '../content/town/all'
 import type { Engine } from '../engine/types'
+import { Finished, type Done } from '../stage/finished'
 import { Floor, type Host, type Outcome } from '../stage/floor'
 import { needOf } from '../stage/openers'
 import { specOf, type StepName } from '../stage/spec'
@@ -32,8 +33,14 @@ export async function engineFor(id: string): Promise<Engine> {
 /** the ring her lantern hangs on once she stands, from her boots: ahead of her, and up. In front of her it comes closer and goes up as far as she lifts it, anywhere else it stays */
 const LANTERN = { front: [0.96, 1.26], back: [-0.89, 1.32], up: [0.28, 2.21] } as const
 
-/** step is the light the first time, or an old problem in a new dress a few days later, which plays on the ground floor's wall and leaves that as it was. */
-export async function enter(g: Game, i: number, climb: Climb, step: StepName = STEPS[climb]!): Promise<Outcome> {
+/** What this player wrote for the lights of a house that are on, the newest one first. A save from the very first days may not have it for all of them. */
+export function written(g: Game, id: string, upTo = 4): Done[] {
+  const all: Done[] = []; for (let c = Math.min(upTo, g.book.mine(id), 4) - 1; c >= 0; c--) { const code = g.book.draft(`${id}/${STEPS[c]}`); if (code?.trim()) all.push({ n: c + 1, code }) }
+  return all
+}
+
+/** step is the light the first time, or an old problem in a new dress a few days later, which plays on the ground floor's wall and leaves that as it was. old: the light is on already, and this player only looks at what they wrote. */
+export async function enter(g: Game, i: number, climb: Climb, step: StepName = STEPS[climb]!, old: Done | null = null): Promise<Outcome> {
   const w = g.world, stage = g.stage, plan = w.island.lots[i]!, l = w.lot(i), place = places.get(plan.id)!, back = step.startsWith('return')
   g.busy = true; g.input.free = false; g.input.let(); g.hints.clear()
   const [spec, engine] = await Promise.all([specOf(place, step), engineFor(plan.id)])
@@ -74,6 +81,7 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
     names: () => [i - 1, i, i + 1].flatMap(n => names(w, n)),
     lamp: () => { const p = w.kid.light; return w.project([p.x, p.y, p.z]) },
     draft: id => g.book.draft(id),
+    done: back || old ? [] : written(g, plan.id, climb),
     once: what => { const first = !g.book.seen(what); g.book.see(what); return first },
     keep: (id, code) => { last = code; g.book.keep(id, code) },
     // it hangs when it hangs: on a busy laptop its wood isn't painted yet, and then it comes down later than anybody would guess
@@ -110,11 +118,11 @@ export async function enter(g: Game, i: number, climb: Climb, step: StepName = S
   }
   addEventListener('mousedown', hold, true)
   let how: Outcome = 'left'
-  try { how = await new Floor(stage, host, spec).play() } finally {
+  try { how = await (old ? new Finished(stage, host, spec, old.code) : new Floor(stage, host, spec)).play() } finally {
     talk(); owner.voice = 0; w.raise = 0; stage.el.classList.add('away'); stage.onPlan = undefined; w.haul(true); down(); removeEventListener('mousedown', hold, true)
     w.quiet(-1); g.input.let(); g.input.free = true; g.busy = false; if (how !== 'lit') w.fleet?.say(null)
   }
-  if (back) {
+  if (old) { /* the house goes on saying what it said */ } else if (back) {
     if (how === 'lit') { sound.play('gold'); w.kindle(w.out(l, BEACON.x, BEACON.y, -0.4), () => {}) }
     if (before) board.keep(before); else board.want(null)
   } else if (how === 'lit') {

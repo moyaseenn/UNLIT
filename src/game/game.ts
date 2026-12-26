@@ -12,6 +12,7 @@ import { places } from '../content/town/all'
 import { older } from '../play/made'
 import { bringBack, keepOutside } from '../play/outside'
 import { openKeeper, WORDS, type Keeper } from '../play/save'
+import type { Done } from '../stage/finished'
 import { paperAt, press, step as speak } from '../stage/say'
 import { Stage } from '../stage/stage'
 import { loadFronts } from '../world/fronts'
@@ -27,7 +28,7 @@ import { Scratch, type Book } from './book'
 import { coldOpen, firstName } from './cold-open'
 import { LastLamp } from './lift'
 import { sig } from './both'
-import { enter, nextClimb, steps } from './door'
+import { enter, nextClimb, steps, written } from './door'
 import { Doorstep } from './doorstep'
 import { front, sign, type Rope } from './front'
 import { Guide } from './guide'
@@ -383,8 +384,27 @@ export class Game {
     const { owner, you } = spots(climb, plan.flip), y = l.y + climb * H, d = b.x - l.s, far = Math.min(Math.abs(d - you[0]), Math.abs(d - owner[0]))
     return far < (climb === 3 ? 5 : 2.8) && Math.abs(b.y - y) < 0.7 && !!b.on ? { i: l.i, climb } : null
   }
+  /** The light the player stands still at although it's on already: then they can look at what they wrote there. Not right after they lit it, because then the way goes on, only once they come back. */
+  private past(): { i: number; climb: Climb; old: Done } | null {
+    const w = this.world, b = w.body, l = w.island.strip.lotAt(b.x), plan = w.island.lots[l.i]!
+    const n = plan.kind === 'house' && w.places[l.i] && places.has(plan.id) ? Math.min(4, this.book.mine(plan.id)) : 0
+    for (let c = 0; c < n; c++) {
+      const climb = c as Climb, far = Math.abs(b.x - l.s - spots(climb, plan.flip).you[0]), there = Math.abs(b.y - l.y - climb * H) < 0.7; if (this.lately?.i === l.i && this.lately.climb === climb) { if (there && far < 2.2) return null; this.lately = null }
+      if (there && far < 1.2 && b.on && Math.abs(b.vx) < 0.3) { const old = written(this, plan.id).find(d => d.n === c + 1); if (old) return { i: l.i, climb, old } }
+    }
+    return null
+  }
+  private lately: { i: number; climb: Climb } | null = null; private pause = 0
+  /** Look at it: the sign comes down with the old program, and everything stays as it was. */
+  private async review(at: { i: number; climb: Climb; old: Done }): Promise<void> {
+    if (this.busy) return
+    this.note(); this.writing = at
+    await enter(this, at.i, at.climb, undefined, at.old).finally(() => (this.writing = null))
+    this.lately = at; this.pause = 0; this.hang(at.i); this.world.settle(); void this.doorstep.back(); this.note()
+  }
   private doors(): void {
-    const w = this.world, here = this.at()
+    const w = this.world, here = this.at(), near = [...this.spots.values()].some(s => s.near()), past = here || near || !errand.home ? null : this.past(); this.pause = past ? this.pause + 1 : 0
+    if (past && this.pause > 24) { const me = w.kid.group.position; this.hints.show('past', () => [me.x, me.y, me.z], ['Enter'], 'See your code') } else this.hints.hide('past')
     for (const s of this.spots.values()) if (!here && s.near()) this.hints.show(`spot ${s.id}`, () => s.at(), ['Enter'], s.label); else this.hints.hide(`spot ${s.id}`)
     this.closed()
     if (!here || !errand.home) { this.hints.hide('door'); return } // (not before the flame is back in the lantern either: the key would lie right over it)
@@ -405,14 +425,14 @@ export class Game {
     if (this.busy) return
     this.book.see('door'); this.note()
     this.writing = { i, climb }
-    const how = await enter(this, i, climb).finally(() => (this.writing = null))
+    const how = await enter(this, i, climb).finally(() => (this.writing = null)); this.lately = { i, climb }
     if (how === 'left') { this.hang(i); this.world.settle(); void this.doorstep.back() } else if (climb === 3) await this.doorstep.thanks(i); else this.doorstep.up(i, climb + 1)
     this.note()
   }
   private key(code: string): void {
     if (this.onEnter && (code === 'Enter' || code === 'KeyE')) { this.onEnter(); return }
     if (this.scene || this.busy) return
-    if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb); else [...this.spots.values()].find(s => s.near())?.go() }
+    if (code === 'Enter' || code === 'KeyE') { const here = this.at(); if (here) void this.open(here.i, here.climb); else { const spot = [...this.spots.values()].find(s => s.near()), past = spot || this.pause <= 24 ? null : this.past(); if (spot) spot.go(); else if (past) void this.review(past) } }
     if (code === 'KeyF') { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => undefined) }
   }
 }

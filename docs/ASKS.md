@@ -461,3 +461,8 @@ Asked what happens when she opens the link after the helper was started again: "
 "I need it to be quick because we're coding right now. I just need, define the problem, have it be fixed, and for the problem to never happen again."
 
 "And then through the same website that my sister has, all she has to do is refresh, and then it should be fixed. Get that done first, and then after, if possible, the moths that goes on the line of the line of code where you're having troubles with. Make sure number one that's accurate, it goes on the correct line, and number two, if possible, it looks like an SVG. I want it to look like an actual moth, and I think we already have it built up. We just never were able to put in the game. And then after, let's update GitHub so I can push all these fixes in. And then also another thing is Glenn. I don't know if he's moving like an actual fire. I feel like he's not. So we need to fix that. And also when Glim is out of the lamp, there's still a little fire being lit in the lamp, which doesn't make sense."
+
+## 34 · Friday, December 25, 2026, 6:12 to 6:18 PM (typed while playing, word for word)
+> also it keeps going from night 1 to 2 lnight 1 to 2 bakc and forth bakc and forth on its own its hoenstly annoying why does it do that before I finsihed night 1
+
+> make it so u can also see previus code like itll show up as completed yk
