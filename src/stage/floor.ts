@@ -50,7 +50,6 @@ const each = (n: number): number => Math.max(450, Math.min(1300, 8000 / n))
 export class Floor extends Desk {
   protected s: Scene
   private hints = 0
-  private flip = 0
   private last: RunReport | null = null
   /** Git only: the folder every run starts with */
   private folder: RepoView | undefined
@@ -90,7 +89,6 @@ export class Floor extends Desk {
       if (e instanceof Left) return this.won ? 'lit' : 'left'
       throw e
     } finally {
-      clearInterval(this.flip)
       clearTimeout(later)
       removeEventListener('keydown', key, true)
       stage.editor.view.contentDOM.removeEventListener('focus', this.clicked)
@@ -207,10 +205,7 @@ export class Floor extends Desk {
     })
     stage.regrow()
     stage.nights.set(0)
-    stage.nights.onPick = i => {
-      clearInterval(this.flip)
-      if (!this.busy) this.look(i)
-    }
+    stage.nights.onPick = i => { if (!this.busy) this.look(i) }
     stage.onScrap = () => this.help()
     // One thing after the other. The sign comes down and Glim jumps onto it. Without a small game before it he says the one new thing first. Then the
     // boards of the nights swing down, right where he flew in, then the paper with the job is let down past where they came, and then it's your turn.
@@ -239,8 +234,7 @@ export class Floor extends Desk {
     if (first) await s.rest(650)
     s.letters = false
     this.busy = false
-    // The first two nights take turns until the first key, so it shows what moves and what stays.
-    if (n > 1 && !s.album && !stage.wire.still) this.flip = window.setInterval(() => !this.busy && s.lanterns(s.night ? 0 : 1), 3200)
+    // (The first night stays there until somebody clicks on another one. The first two took turns by themselves once, to show what moves and what stays, and that was only annoying while one was thinking. Mo, 34)
     e.focus(!spec.holes)
     e.settle()
     this.prompts()
@@ -295,7 +289,6 @@ export class Floor extends Desk {
   private changed(code: string): void {
     const { s } = this
     const { stage, spec, host } = s
-    clearInterval(this.flip)
     host.keep(spec.id, code)
     this.clean()
     this.corner()
@@ -399,7 +392,6 @@ export class Floor extends Desk {
     const e = stage.editor
     const code = e.code
     const n = spec.task.checks.length
-    clearInterval(this.flip)
     if (!code.trim() || (spec.holes && e.gap)) {
       s.glim(spec.holes && code !== spec.starter ? 'One gap is still empty. I need something to read there.' : 'Nothing there yet. I need something to read.')
       stage.flame.mood = 'flat'
