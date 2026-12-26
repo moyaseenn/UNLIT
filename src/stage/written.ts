@@ -43,7 +43,7 @@ export function written(editor: Editor, fold: Fold): Written {
       if (open) opened = { line: no, col: c }
       return open
     }
-    if (page.rows) { const text = String(no); runs.push({ row, at: -(FACE.left + NUMBERS.gap) / LETTER - text.length * NUMBERS.size, text, ink: NUMBER, on: false, dim: 0.8, size: NUMBERS.size }) }
+    if (page.counts) { const text = String(no); runs.push({ row, at: -(FACE.left + NUMBERS.gap) / LETTER - text.length * NUMBERS.size, text, ink: NUMBER, on: false, dim: 0.8, size: NUMBERS.size }) }
     let at = 0
     const code = (a: number, b: number, end: boolean): void => {
       let run: Run | null = null, from = gaps.some(g => g.c0 < a && g.c1 > a) ? at : -1

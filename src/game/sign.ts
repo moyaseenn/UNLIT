@@ -85,6 +85,7 @@ export function hangSign(g: Game, answer: Answer | null, lot = -1): () => void {
     behind(); shines(); halves(dt)
     if (over && !w.easel) { stop(); look.disconnect(); stage.painted(false); w.ink.sharpen(0); by.set(0, 0, 0, 0); if (w.sign === mine) { w.hang(null); stage.wire.built = null; stage.nights.built = null }; return }
     w.ink.shared.uMine!.value = lot; w.ink.shared.uHush!.value = w.easel ? Math.max(0, 1 - w.easel.up) : 0 // the light moves over to the sign, so the eye does too
+    const wrong = over ? null : stage.perched(); w.perch.want(wrong?.name ?? '', wrong && wrong.seat)
     if (w.easel && w.sign) { stage.layOn(w.sign.corners); swing(); letters(); stage.hoist(w.sign.lifted, ARM + 7, w.sign.rolled) }
   })
   let mine = w.sign

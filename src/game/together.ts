@@ -1,7 +1,7 @@
-/** Two players in one town. Who is here, where they stand, and every light one of them wins, told to the other at once. */
+/** Two players side by side. Who is here, where they stand, and every light one of them wins, told to the other at once. Each lights their own houses: what one of them wins stays dark at the other's (Mo, 31). */
 import { road } from '../content/path'
 import type { IslandId } from '../content/town'
-import { nameOf } from '../content/town/all'
+import { moths, nameOf } from '../content/town/all'
 import type { Check } from '../net/check'
 import { num, shape, text, whole } from '../net/check'
 import { openRoom, readCode, type Link, type LinkState, type Peer, type Trouble } from '../net/room'
@@ -21,6 +21,7 @@ import type { Rect } from '../stage/plan'
 import { paperAt } from '../stage/say'
 import { both, sig, type Coat } from './both'
 import { Friend, whoIn, type Room, type Spot } from './friend'
+import { Telling } from '../net/glide'
 import type { Game } from './game'
 import { Kept } from './kept'
 import { around, bodies, faces, lamps, names } from './mouth'
@@ -56,10 +57,12 @@ const won: Check<Won> = raw => { const o = shape<Omit<Won, 'a'>>({ b: text(40), 
  * z: how deep in the street they are (friend.ts). l: how high the platform of the lift is over there, while they are on it or in the air over it. Both are words of their own beside v, so that a file from
  * before December 22, 2026 still understands the rest, and only that one doesn't say them
  */
-interface At { t: number; i: number; v: Spot; w: number; z: number | undefined; l: number | undefined }
+/** f: what held them last, and null when that was a rope (game/below.ts). A file from before December 24, 2026, 9 PM doesn't say it */
+interface At { t: number; i: number; v: Spot; w: number; z: number | undefined; l: number | undefined; f: [x: number, y: number] | null | undefined }
 const spot: Check<Spot> = raw => { if (!Array.isArray(raw) || raw.length !== 4) return undefined; const v = raw.map(num(-1e4, 1e4)); return v.includes(undefined) ? undefined : v as Spot }
-const stood = shape<Omit<At, 'z' | 'l'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3), high = num(-9, 99)
-const at: Check<At> = raw => { const m = stood(raw), q = raw as { z?: unknown; l?: unknown }; return m && { ...m, z: deep(q.z), l: high(q.l) } }
+const stood = shape<Omit<At, 'z' | 'l' | 'f'>>({ t: num(), i: whole(0, 9), v: spot, w: whole(0, 3) }), deep = num(0, 3), high = num(-9, 99)
+const foot = (raw: unknown): [number, number] | undefined => { const [x, y] = Array.isArray(raw) && raw.length === 2 ? raw.map(num(-1e4, 1e4)) : []; return x === undefined || y === undefined ? undefined : [x, y] }
+const at: Check<At> = raw => { const m = stood(raw), q = raw as { z?: unknown; l?: unknown; f?: unknown }; return m && { ...m, z: deep(q.z), l: high(q.l), f: q.f === null ? null : foot(q.f) } }
 const island = (i: number): string => { const id = ISLANDS[i] ?? ''; return id[0] ? id[0].toUpperCase() + id.slice(1) : 'another island' }
 
 /** A house's name in the middle of a sentence. */
@@ -92,10 +95,9 @@ export class Together {
   private gates = new Set<string>()
   /** the one who read the words out is the Match in red, the one who typed them is the Drop */
   coat: Coat = 'red'
-  private sent = 0
+  private telling = new Telling()
   /** the island we were on when we last looked for something to tell */
   private from = -1
-  private last = ''
   private look = 0
   private news = document.createElement('div')
   /** the words again, small, for as long as the other one isn't there yet */
@@ -170,7 +172,7 @@ export class Together {
     this.rooms.set(words, link); if (!this.chosen) this.link = link
     this.copies.set(link, new Keepsake(this.host, this.friends, link))
     link.onPeer(() => { const all = this.others(link); if (this.chosen && this.link !== link) return; if (this.chosen) this.met(this.best(all)); else if (all.length) this.choosing ??= setTimeout(() => this.choose(), SETTLE) })
-    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z, m.l) }, at)
+    link.on('~at', (m, from) => { if (this.link !== link || from !== this.peer?.id) return; this.theirs = this.moved(m); this.friend?.hear(m.t - link.offset(from), m.v, m.z, m.l, m.f) }, at)
     link.on('won', m => this.share(m), won)
     link.on('lamp', () => (this.burns = true), num())
     link.on('gate', id => this.opened(GATE.get(id) ?? ''), text(40))
@@ -206,7 +208,7 @@ export class Together {
     write(disk, LAST, JSON.stringify({ room: this.link?.code ?? '', coat: this.coat, who: p.name === 'friend' ? '' : p.name } satisfies Last)); this.quiet = true
     // somebody new, or the same one after a reload: they know nothing of what is alight here
     if (was?.id !== p.id || was.since !== p.since) {
-      this.told.clear(); this.gates.clear(); this.last = ''; void this.copy?.meet(p.id)
+      this.told.clear(); this.gates.clear(); this.telling = new Telling(); void this.copy?.meet(p.id)
       for (const id of HOUSES) this.tell(id)
       this.tellGates()
       if (was?.id !== p.id && this.with.id !== personOf(p)) { this.near = false; this.say(`${called(p)} is here.`, 'who', () => !!this.peer && !this.near) }
@@ -262,7 +264,9 @@ export class Together {
     if (p && m.w === 2 && was?.w !== 2) this.say(`${name} still has to see how it all began. That takes a minute.`, 'opening', () => this.theirs?.w === 2 && this.g.book.seen('opening'))
     return { i: m.i, w: m.w }
   }
-  /** They won a light: it goes on here as well, with their words on the wall. */
+  /** have we read that ours stays dark? Once is enough */
+  private warned = false
+  /** They won a light. Ours stays dark until we light it ourselves, so there's only a paper about it. Where both have lit it, the words of both hang on the wall. */
   private share(m: Won): void {
     const g = this.g, n = Math.min(4, g.book.level(m.b))
     this.told.set(`${m.b}/${m.c}`, sig(m.a))
@@ -271,14 +275,17 @@ export class Together {
       if (now && sig(now) !== sig(was)) { g.book.share(m.b, m.c, now); g.shine(m.b) }
       return
     }
-    g.book.share(m.b, m.c, m.a); g.shine(m.b, true)
+    if (!this.peer || !this.fresh) return
     const far = road.find(r => r.lessons.includes(m.b))?.island, where = inside(nameOf(m.b)) + (far && far !== g.world.island.id ? `, over on ${island(ISLANDS.indexOf(far))}` : '')
-    // the light first, and then the paper that says who it was
-    if (this.peer && this.fresh) this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.`, 'lit', undefined, { after: 1.2 })
+    this.say(`${called(this.peer)} lit ${m.c === 3 ? 'the lamp on top of' : 'a light at'} ${where}.${this.warned ? '' : ' Yours stays dark until you light it.'}`, 'lit'); this.warned = true
   }
   /** right after somebody comes a whole night's lights may arrive at once, and nobody wants to read all that */
   private get fresh(): boolean { return !!this.link && !!this.peer && this.link.clock() - this.peer.since > 6000 }
-  private opened(id: string): void { const g = this.g; this.gates.add(id); if (!GATES.includes(id) || g.book.beaten(id)) return; g.book.beat(id); g.shine(id, true) }
+  /** They beat a moth. Ours stays on its gate until we beat it ourselves, the same as with the lights. */
+  private opened(id: string): void {
+    this.gates.add(id); const moth = moths.get(id)
+    if (moth && this.peer && this.fresh && !this.g.book.beaten(id)) this.say(`${called(this.peer)} beat ${moth.name}. Yours still sits on its gate.`, 'lit')
+  }
 
   /** Whatever is alight here and they have not been told yet. It goes on over there when it goes on here, and not while somebody still stands at the lamp and is asked to light it. */
   private tell(id: string): void {
@@ -302,11 +309,11 @@ export class Together {
     const { link, peer, g } = this
     if (!link || !peer) return
     const w = g.world, b = w.body, i = this.on, opening = !g.titling && !g.book.seen('opening')
-    // where we are, ten times a second while it changes and once a second while it doesn't
-    this.sent += real; this.look += real; this.shared += real
+    // where we are, as often as net/glide.ts says
+    this.look += real; this.shared += real
     if (this.shared > 3) { this.shared = 0; void this.copy?.share() }
     const v: Spot = [Math.round(b.x * 100) / 100, Math.round(b.drawn().y * 100) / 100, b.face, b.line ? 3 : b.rope ? 2 : b.on ? 0 : 1], doing = g.titling ? 3 : opening ? 2 : g.busy ? 1 : 0, z = Math.round(w.deep * 100) / 100, l = this.lifted(), how = `${i} ${v} ${z} ${doing}${l === undefined ? '' : ' up'}`
-    if (this.sent > 0.09 && (how !== this.last || this.sent > 1)) { link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, ...(l !== undefined && { l }) }); this.sent = 0; this.last = how }
+    if (this.telling.due(real, how)) link.send('~at', { t: Math.round(link.clock()), i, v, z, w: doing, f: b.foot.on ? [Math.round(b.foot.x * 100) / 100, Math.round(b.foot.y * 100) / 100] : null, ...(l !== undefined && { l }) })
     // (somebody who has just left an island may have lit something there in the last moment, so then all of them are gone through)
     if (this.look > 0.4) { this.look = 0; if (this.from === i) { for (const l of w.island.lots) if (l.kind === 'house') this.tell(l.id) } else { this.from = i; for (const id of HOUSES) this.tell(id) } this.tellGates() }
     const f = this.friend; if (!f) return

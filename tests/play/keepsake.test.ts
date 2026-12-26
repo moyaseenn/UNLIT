@@ -194,7 +194,7 @@ describe('somebody comes with an empty town', () => {
     const mo = await sit('Mo', undefined, kept), leo = await sit('Leo', keeper => { keeper.change((p, at) => carryOver(p, { lights: ['65-first', '65-booleans', '65-types'].map(building => ({ building, light: 'beacon' as const })), gates: [] }, at)) }, drawer(), false)
     await until(() => kept.all.size === 2 && leo.keepsake.settled === true)
     for (const l of open.splice(0)) { l.link.leave(); await l.keeper.close() }
-    expect([...kept.all.values()].map(t => t.town.lit)).toEqual([3, 3])
+    expect([...kept.all.values()].map(t => t.town.lit)).toEqual([3, 0]) // (what only the other one has lit is dark in his town, so nobody counts it)
     sessionStorage.setItem('unlit/not-me', '[]') // another window
     await sit('Mo', undefined, kept)
     const again = await sit('Mimi')

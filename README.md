@@ -50,7 +50,7 @@ Every house has four floors. On the first one you fill in what's missing, and on
   <img src="docs/github/together.webp" width="100%" alt="Two lamplighters, one with a red hood and one with a blue one, ride a wooden lift high above the sea. Behind them is the moon, and a gull sits on the roof of the Radio Tower.">
 </p>
 
-Two laptops, one town. You ride the same lift, you both write, and a house that one of you lights is lit for both. It works alone, too.
+Two laptops, side by side. You ride the same lift, you both write, and each of you lights your own houses. It works alone, too.
 
 <br>
 

@@ -160,6 +160,8 @@ export class Body {
   airTime = 0
   /** the last solid place, for coming back after a long fall */
   safe = { x: 0, y: 0 }
+  /** Where something last held them from below, also when it was only for a moment: letters, stone, or a cloth that threw them up. on: false after a rope or a line. The other laptop has to know it (game/below.ts) */
+  readonly foot = { x: 0, y: 0, on: false }
   /** when true the keys do nothing and nothing pulls: a cutscene or the code has you */
   held = false
   feel: Feel = { ...FEEL }
@@ -201,6 +203,7 @@ export class Body {
     this.coyote = this.early = this.carried = this.wish = 0
     this.off.x = this.off.y = this.off.vx = this.off.vy = this.wasOff.x = this.wasOff.y = 0
     this.safe = { x, y }
+    this.foot.on = false
   }
 
   /** Run dt seconds. Returns what happened, in order. each: something that has to go in the same steps, like the camera (world/follow.ts) */
@@ -278,6 +281,7 @@ export class Body {
       const rope = ground.ropes(this.x, 1).find(r => r.lit && Math.abs(r.x - this.x) < 0.5 && this.y < r.y1 - 0.2 && this.y > r.y0 - 0.6)
       if (rope) {
         this.rope = rope
+        this.foot.on = false
         this.on = null
         this.vx = this.vy = 0
         seen.push({ k: 'rope', rope })
@@ -298,6 +302,8 @@ export class Body {
       this.vx = 0
     }
   }
+
+  private stands(y: number): void { this.foot.x = this.x; this.foot.y = y; this.foot.on = true }
 
   private jump(seen: Motion[]): void {
     this.vy = thrust(this.feel.jump) + Math.max(0, this.carried)
@@ -355,6 +361,7 @@ export class Body {
     if (this.on !== on && Math.abs(up) > 0.01) this.ease(0, up, 0, 0, 60)
     this.vy = 0
     if (this.on!.stone || this.on!.lit) this.safe = { x: this.x, y: this.y }
+    this.stands(this.y)
     const pace = Math.abs(this.vx)
     this.ran = pace < 0.1 ? 0 : this.ran + pace * dt; this.stride = pace < 0.1 ? 0.1 : this.stride + (pace * dt) / stepLength(pace) / startStep(this.ran, pace)
     if (this.stride > 1) {
@@ -403,6 +410,7 @@ export class Body {
       const hauled = this.y < bestTop - 0.12 && from < bestTop - 0.05
       if (from < bestTop - 0.02) this.ease(0, bestTop - this.y, 0, this.vy, 40) // from below: the hands pull her up
       this.y = bestTop
+      this.stands(bestTop)
       if (beside && this.wish !== Math.sign(beside) && !best.bounce) { this.ease(-beside, 0, 0, 0, 40); this.x -= beside } // caught by its edge: on to it
       this.airTime = 0
       this.skip = null
@@ -466,6 +474,7 @@ export class Body {
     const far = Math.hypot(line.x1 - line.x0, line.y1 - line.y0)
     this.ease(line.x0 - this.x, line.y0 - 1.8 - this.y, this.vx - (4 * (line.x1 - line.x0)) / far, this.vy - (4 * (line.y1 - line.y0)) / far, 25)
     this.line = line
+    this.foot.on = false
     this.along = 0
     this.on = null
     this.rope = null

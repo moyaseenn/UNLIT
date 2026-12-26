@@ -276,7 +276,7 @@ export class Editor {
   }
 
   /** A whole program can be longer than its board. So many lines are seen at once, and one is so high. It only moves by whole lines, so none is ever cut through. rows 0: everything is there */
-  page = { rows: 0, row: 0 }
+  page = { rows: 0, row: 0, counts: false }
   /** the first line that can be seen */
   get top(): number { return this.page.rows ? Math.round(this.view.scrollDOM.scrollTop / this.page.row) + 1 : 1 }
   /** Just so far that this line can be seen. */
@@ -345,7 +345,7 @@ export class Editor {
 
   /** How wide a letter is on the page, in dots, and how many of them fit on the board. */
   get letter(): number { return parseFloat(getComputedStyle(this.view.contentDOM).fontSize) * LETTER }
-  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.rows ? NUMBERS.wide : 0) + FACE.right * 0.2) / LETTER }
+  get most(): number { return this.view.scrollDOM.clientWidth / this.letter - (FACE.left + (this.page.counts ? NUMBERS.wide : 0) + FACE.right * 0.2) / LETTER }
 
   /** Is there a gap with nothing in it? */
   get gap(): boolean {

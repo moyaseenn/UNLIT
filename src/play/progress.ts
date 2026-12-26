@@ -562,7 +562,7 @@ export function dueTonight(p: Player, city: City, now: number, island?: IslandId
   return allBuildings(city)
     .flatMap((building, at) => {
       const b = buildingOf(p, building)
-      const visit = nextVisit(b, now, today - 1)
+      const visit = theirs(b) ? null : nextVisit(b, now, today - 1)
       if (!visit || visit.due > today) return []
       const done = b.lights[visit.vane] !== undefined || (b.missed !== undefined && pastDay(b.missed, now) === today)
       return [{ building, light: visit.vane, due: visit.due, at, done, far: spotOf(city, building)?.island === island ? 0 : 1 }]
@@ -699,8 +699,11 @@ export const isLighthouseOn = (p: Player, city: City, island: IslandId): boolean
   return gates > 0 && gates === gatesOpen
 }
 
-/** The buildings whose skill the player has shown, in no particular order: for the programs street moths wear and the words the lamp's own program may use. */
-export const learned = (p: Player): BuildingId[] => Object.keys(p.buildings).filter(id => isLit(p, id, 'beacon'))
+/** Lit by the other laptop, in a save from before the evening of December 24, 2026. Those houses are dark here (Mo, 31), so they count nowhere and get no visitors. */
+const theirs = (b: Building): boolean => b.lights.beacon?.how === 'code'
+
+/** The buildings whose skill the player has shown, in no particular order. This is the number of lit houses on the postcard and wherever a town is named. */
+export const learned = (p: Player): BuildingId[] => Object.keys(p.buildings).filter(id => isLit(p, id, 'beacon') && !theirs(p.buildings[id]!))
 
 /** How many lights they won themselves. What came from the other laptop doesn't count, so somebody new next to somebody with a whole town still has none. */
 export const ownLights = (p: Player): number =>

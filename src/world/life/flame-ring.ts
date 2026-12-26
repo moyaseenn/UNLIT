@@ -20,6 +20,7 @@ export class Ring {
   /** light: where it burns. body: who carries it. loose: up to 1 while the flame is out of its lantern or on its way, then the border goes wherever the flame goes. */
   step(dt: number, light: Vector3, body: Vector3, loose = 0): Vector3 {
     OFF.copy(light).sub(body); if (loose < 0.05 && OFF.length() > ARM) OFF.copy(this.far)
+    if (!Number.isFinite(OFF.x + OFF.y + OFF.z)) OFF.set(0, 0, 0); if (!Number.isFinite(this.far.x + this.far.y + this.far.z + this.near.x + this.near.y + this.near.z)) this.fresh = true // (once it isn't a place it would never be one again)
     if (this.fresh) { this.near.copy(OFF); this.far.copy(OFF); this.fresh = false }
     const u = 1 - Math.exp(-dt / (LAG * (1 - loose) + 1e-3))
     this.near.lerp(OFF, u); this.far.lerp(this.near, u); return this.at.copy(body).add(this.far)

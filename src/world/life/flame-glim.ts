@@ -1,4 +1,4 @@
-// Where our flame is: in the glass of the lantern, in the air, or out on the code. There is one of it and never two, so when it's out, the lantern is dark but for an ember on the wick,
+// Where our flame is: in the glass of the lantern, in the air, or out on the code. There is one of it and never two, so when it's out, there's no fire in the lantern at all,
 // and the light in the street comes from where the flame is. The page (stage/flame.ts) only says where it should be; how it gets there is a throw like any other: a crouch, a push,
 // a curve under gravity, and it lands with its weight.
 import { Group, Vector3, Vector4, type PerspectiveCamera } from 'three'
@@ -96,7 +96,7 @@ export class Glim {
   readonly glow = new Vector3()
   /** where the small moths want to be: at the lantern, and over the top of the board while it is out there, never in front of the letters */
   readonly moths = new Vector3()
-  private fire: Fire; private ember: Fire
+  private fire: Fire
   /** how much of the light on the wood goes with the spark that burns along under the words (stage/flame.ts paints that one), and where it is */
   private along = 0; private readonly tip = new Vector3()
   private is: 'in' | 'crouch' | 'out' | 'there' | 'home' = 'in'
@@ -106,7 +106,7 @@ export class Glim {
   private t = 0; private long = 1; private lift = 0.5; private from = new Vector3(); private at = new Vector3(); private deep = 0; private high = IN; private wasHigh = IN
   private rider = new Rider(); private clock = 0; private flare = 0; private gone = 0
 
-  constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.ember = new Fire(ink, 0.71, false); this.group.add(this.fire.group, this.ember.group); this.ember.group.visible = false }
+  constructor(ink: Ink) { this.fire = new Fire(ink, 0.37); this.group.add(this.fire.group) }
 
   /** a throw from where it is to `to`: as high as the way is long, and as long as gravity takes for that */
   private throws(to: Vector3): void { this.t = 0; this.from.copy(this.at); this.wasHigh = this.high; this.lift = 0.22 + 0.06 * this.from.distanceTo(to); this.long = Math.sqrt((8 * this.lift) / G) }
@@ -114,7 +114,7 @@ export class Glim {
   update(dt: number, now: { camera: PerspectiveCamera; lamp: Lamp; /** the picture in CSS pixels */ wide: number; high: number; /** the middle of the board the code stands on, and the upper left corner of its frame, while there is one */ board?: Vector3 | null; post?: Vector3 | null; wind?: Vector3; /** which way the player goes: -1, 0, 1 */ goes?: number; /** what there is to look at from the lantern: a moth at the glass, or whoever stands there and talks */ see?: Vector3 | null }): void {
     // Whoever walks away from a house takes the board down while the flame is still out there. It keeps that board until it is home, or it would fly right through its frame, and all the light would jump in one picture
     if (now.board && now.post) { this.wood.copy(now.board); this.edge.copy(now.post); this.keeps = true } else if (this.is === 'in' && this.gone < 0.01) this.keeps = false
-    const o = this.keeps ? { ...now, board: this.wood, post: this.edge } : now
+    const o = this.keeps ? { ...now, board: this.wood, post: this.edge } : now; this.sound()
     const e = errand, cam = o.camera, tan = Math.tan((cam.fov * Math.PI) / 360), m = cam.matrixWorld.elements, deepOf = (p: Vector3): number => (m[12]! - p.x) * m[8]! + (m[13]! - p.y) * m[9]! + (m[14]! - p.z) * m[10]!
     this.clock += dt; this.t += dt * Math.max(1, e.speed); this.flare = Math.max(0, this.flare - dt * 2.6)
     // how far away from us it flies: a hand in front of the board with the code, or beside the lantern when there is none
@@ -160,7 +160,7 @@ export class Glim {
     { const b = this.fire.box, dot = o.high / (2 * tan * deep), x = o.wide / 2 + Q.copy(this.at).sub(cam.position).dot(D.set(m[0]!, m[1]!, m[2]!)) * dot, y = o.high / 2 - Q.dot(D.set(m[4]!, m[5]!, m[6]!)) * dot; e.box = inside ? null : [x + b[0] * dot, y - b[3] * dot, x + b[2] * dot, y - b[1] * dot] }
     // its spark burns along under the words as along a fuse, and the light on the wood goes with it: the line it is reading is the bright one
     const runs = this.is === 'there' && !!e.spark; if (runs) place(this.tip, e.spark!); this.along += ((runs ? 1 : 0) - this.along) * Math.min(1, dt * 9)
-    this.ember.group.visible = !inside; if (!inside) this.ember.update(dt, { camera: cam, at: wick, high: 0.05 + 0.006 * Math.sin(this.clock * 5), mood: 'calm', up: o.lamp.up, behind: GLASS, glass: INSIDE })
+    // (while it's out there is no fire in its lantern: there's only one flame, and that one is Glim. Mo, 33)
     this.glass += ((inside ? 1 + 0.3 * this.flare : 0) - this.glass) * Math.min(1, dt * (inside ? 8 : 16)); 
     // Its light gets wide while it still gets ready to jump, so nothing goes dark first and then bright again, and narrow when it's back
     const wide = inside && this.is !== 'crouch' ? 0 : 1; this.wide += (wide - this.wide) * Math.min(1, dt * 7)
@@ -180,6 +180,20 @@ export class Glim {
     if (this.left > 0) to.copy(wick).addScaledVector(o.lamp.up, MIDDLE)
     if (this.is !== this.was) { this.was = this.is; this.off.copy(this.light).sub(to); if (this.off.length() > 6) this.off.set(0, 0, 0) } this.off.multiplyScalar(Math.exp(-dt * 9)); this.light.copy(to).add(this.off)
     this.moths.copy(this.light); if (o.board && away) { this.moths.lerp(C.copy(o.board).addScaledVector(D.set(m[8]!, m[9]!, m[10]!), -0.7), away); this.moths.y += 0.95 * away }
+  }
+  /** what the page asked for last that made sense */
+  private asked = { x: 0, y: 0, high: 60, room: 1e3, head: 1e3 }
+  /**
+   * Its light is the light of the whole board, and most of its numbers grow out of the ones they were a picture ago. So one place that is none (nothing of the page was laid out when it was
+   * measured) used to stay in there until the game was opened anew, and the board was black that long (Mo, 33). Now it does without such a place, and what is broken begins again.
+   */
+  private sound(): void {
+    const e = errand, ok = Number.isFinite
+    for (const k of ['x', 'y', 'high', 'room', 'head'] as const) if (ok(e[k])) this.asked[k] = e[k]; else e[k] = this.asked[k]
+    if (!ok(e.look[0] + e.look[1])) e.look = [0, 0]; if (!ok(e.talk)) e.talk = 0; if (!ok(e.kick)) e.kick = 0; if (!ok(e.speed)) e.speed = 1; if (e.spark && !ok(e.spark.x + e.spark.y)) e.spark = null
+    for (const v of [this.off, this.at, this.from, this.tip, this.pool, this.glow, this.light, this.moths]) if (!ok(v.x + v.y + v.z)) v.set(0, 0, 0)
+    if (!ok(this.t)) this.t = 0; if (!ok(this.long)) this.long = 1; if (!ok(this.lift)) this.lift = 0.5; if (!ok(this.high)) this.high = IN; if (!ok(this.wasHigh)) this.wasHigh = IN; if (!ok(this.deep)) this.deep = 1
+    if (!ok(this.along)) this.along = 0; if (!ok(this.gone)) this.gone = 0; if (!ok(this.wide)) this.wide = 0; if (!ok(this.left)) this.left = 0; if (!ok(this.soft)) this.soft = 0; if (!ok(this.glass)) this.glass = 1; if (!ok(this.raise)) this.raise = 0; if (!ok(this.flare)) this.flare = 0; if (!ok(this.clock)) this.clock = 0
   }
   private towards(p: Vector3, cam: PerspectiveCamera): [number, number] { const m = cam.matrixWorld.elements, d = C.copy(p).sub(this.at); const l = d.length() || 1; return [(d.x * m[0]! + d.y * m[1]! + d.z * m[2]!) / l, (d.x * m[4]! + d.y * m[5]! + d.z * m[6]!) / l] }
   /** Where its mouth is on the page. */

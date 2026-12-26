@@ -1,5 +1,5 @@
 # The small helper behind "Play UNLIT" on Mo's desktop. It does two things.
-# It hands the final UNLIT file to the other laptop in the same Wi-Fi, only the four things below, and stops that by itself after 3 hours.
+# It hands the final UNLIT file to the other laptop in the same Wi-Fi, only the four things below, for as long as the Mac is on. Until December 25 it stopped by itself after 3 hours, and then Mo's sister couldn't get in (stays.py next to this one looks at that).
 # And it keeps a second copy of everybody's lights in real files, in the folder "saves" next to this one, so a browser that forgets everything gets them back (src/play/outside.ts).
 # It lies in ~/Library/Application Support/Play UNLIT. The one in tools/play-unlit is where it's changed, and then it's copied over there.
 import base64, http.server, json, os, re, shutil, ssl, sys, threading, time, urllib.parse
@@ -79,7 +79,6 @@ def serve(port, safe):
     if safe:
         c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain(HOME + '/cert.pem', HOME + '/key.pem')
         s.socket = c.wrap_socket(s.socket, server_side=True, do_handshake_on_connect=False)
-    threading.Timer(3 * 3600, s.shutdown).start()
     s.serve_forever()
 def lights(port=8481):
     """the door to this Mac alone. When there's one already, that one does it"""

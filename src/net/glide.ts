@@ -63,6 +63,12 @@ export class Glide {
     return this.between(before, from, 1 + Math.min(time - from.at, WALK_ON) / (from.at - before.at))
   }
 
+  /** What had been told by then, for whatever never glides but only changes. Null when nothing was ever told. */
+  told(now: number): readonly number[] | null {
+    const time = now - this.behind
+    return (this.spots.findLast(s => s.at <= time) ?? this.spots[0])?.values ?? null
+  }
+
   private between(a: Spot, b: Spot, part: number): number[] {
     return b.values.map((value, i) => {
       const start = a.values[i] ?? value
@@ -70,5 +76,21 @@ export class Glide {
       if (this.angles.includes(i)) way -= Math.round(way / (2 * Math.PI)) * 2 * Math.PI
       return start + way * part
     })
+  }
+}
+
+/**
+ * When to tell where we are: ten times a second while it changes, once more as soon as it doesn't, and then once a second.
+ * That one more says "and here I stand". Without it the other laptop goes on for a moment the way we were going, and whoever lands is drawn through the floor over there.
+ */
+export class Telling {
+  private sent = 0
+  private last = ''
+  private rests = false
+  /** how: everything the other one has to know, in one line */
+  due(dt: number, how: string): boolean {
+    this.sent += dt; if (this.sent <= 0.09) return false
+    const same = how === this.last; if (same && this.rests && this.sent <= 1) return false
+    this.rests = same; this.last = how; this.sent = 0; return true
   }
 }

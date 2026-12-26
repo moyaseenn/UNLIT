@@ -1,7 +1,7 @@
 /** The book that stays: everything a player has done, written into the save as it happens. */
 import type { Keeper } from '../play/save'
 import {
-  beatGate, buildingOf, carryOver, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
+  beatGate, buildingOf, draftOf, dueTonight, hangSign, hasSeen, keepPiece, pieceOf, seeBeat, signOf, standAt, typeDraft, win,
   type LightId, type Stand, type Step,
 } from '../play/progress'
 import { CITY, streetId } from '../play/streets'
@@ -24,15 +24,18 @@ function stepOf(id: string): Step | null {
 /** The world calls the first gate of Saltwick 'saltwick-1', the save calls its district 'saltwick/0'. */
 const streetOf = (gate: string): string => { const [, island = gate, n = '1'] = /^(.+)-(\d+)$/.exec(gate) ?? []; return streetId(island as IslandId, Number(n) - 1) }
 
+/**
+ * Until December 25 a gate that the other one of us opened was written down here as if it had been won here. This one was handed over that way, and nobody ever fought for it (Mo, 32: "my sister
+ * never went against the moth"). Copies of a save are joined and never lose anything, so it can't be taken out again. It counts as soon as its moth is really beaten, because that leaves a mark of its own (beat).
+ */
+const HANDED = new Set(['b2d3iu49 saltwick/0'])
+
 export class Kept implements Book {
   constructor(readonly keeper: Keeper) {}
   private get me() { return this.keeper.player() }
 
-  level(building: string): number {
-    if (isSite(building)) return siteLevel(this.draft(`${building}/at`))
-    const { lights } = buildingOf(this.me, building)
-    return lights.beacon ? 5 : !lights[0] ? 0 : !lights[1] ? 1 : !lights[2] ? 2 : 3
-  }
+  /** Only what this player wrote burns. Saves from before the evening of December 24, 2026 also hold lights of the other one ('code'), and those are dark here. */
+  level(building: string): number { return isSite(building) ? siteLevel(this.draft(`${building}/at`)) : this.mine(building) }
   mine(building: string): number {
     if (isSite(building)) return this.level(building)
     const { lights } = buildingOf(this.me, building), own = (light: LightId): boolean => !!lights[light] && lights[light].how !== 'code'
@@ -43,11 +46,9 @@ export class Kept implements Book {
     if (answer) this.keeper.change((p, at) => hangSign(p, step, answer, at))
     this.keeper.change((p, at) => win(p, step, null, at))
   }
-  /** The other one of the two won this light: it is on here as well, with their words on the wall. */
+  /** The other one has lit this one too, so the words of both hang there. A light of ours never comes from them. */
   share(building: string, climb: number, answer: Shape | null): void {
-    const step = { building, light: CLIMBS[climb]! }
-    if (answer) this.keeper.change((p, at) => hangSign(p, step, answer, at))
-    this.keeper.change((p, at) => carryOver(p, { lights: [step], gates: [] }, at))
+    if (answer && climb < this.level(building)) this.keeper.change((p, at) => hangSign(p, { building, light: CLIMBS[climb]! }, answer, at))
   }
   answers(building: string): (Shape | null)[] { return CLIMBS.map(light => signOf(this.me, { building, light })) }
   draft(id: string): string | null { if (isSite(id)) return this.piece(id); const step = stepOf(id); return (step && draftOf(this.me, step)?.code) ?? null }
@@ -70,8 +71,8 @@ export class Kept implements Book {
   }
   seen(what: string): boolean { return hasSeen(this.me, what) }
   see(what: string): void { if (!this.seen(what)) this.keeper.change((p, at) => seeBeat(p, what, at)) }
-  beaten(gate: string): boolean { return this.me.gates[streetOf(gate)] !== undefined }
-  beat(gate: string): void { this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
+  beaten(gate: string): boolean { const p = this.me, street = streetOf(gate); return p.gates[street] !== undefined && (!HANDED.has(`${p.id} ${street}`) || hasSeen(p, `moth:${street}`)) }
+  beat(gate: string): void { this.see(`moth:${streetOf(gate)}`); this.keeper.change((p, at) => beatGate(p, CITY, streetOf(gate), at, [])) }
   visitors(island: string): { building: string; step: StepName }[] {
     return dueTonight(this.me, CITY, Date.now() + LATER, island as IslandId).flatMap(d => { const step = RETURNS[d.light]; return step && this.mine(d.building) >= 5 ? [{ building: d.building, step }] : [] })
   }

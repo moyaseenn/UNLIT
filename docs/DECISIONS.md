@@ -4,6 +4,7 @@ One line each, newest first. Mo can turn over any of them. Longer reasons stand 
 
 | When | Decision | Why |
 |---|---|---|
+| Dec 24, 8:50 PM | Two who play together each light **their own houses**. A gate still opens for both | Mo, 31: "Keep them dark". With a shut gate the one who is behind couldn't come along |
 | Dec 22, 6:30 AM | How finely it draws follows from what the graphics card says it needs, and every shader is built while the title is up (`src/render/pace.ts`, `src/render/warm.ts`) | Until now it went by the clock, so a busy Mac or a house going up made the picture coarser, and every change stopped the game for seconds. `docs/research/real/smooth-to-play.md` |
 | Dec 22, 4:40 AM | One camera with one rule for everything (`src/world/follow.ts`): 2 m ahead, it turns after 1.6 m the other way, stands still over a jump, knows where she'll land, never loses her | Until now it set off with a jolt at every turn (29,000 m/s³, now 400) and lost her in a fall from a roof. Celeste, Super Mario World, Journey and ABZÛ in `docs/research/real/camera.md` |
 | Dec 22, 3:50 AM | She jumps 2.6 m in 0.67 s (it was 2.3 m in 0.72 s), a tap gets her 1.7 m up, and she moves in the first picture after a key | The old jump was as slow for her body as people say of a floaty one, and somebody new taps. Every way up asks for the same half as before. `docs/research/real/smooth-to-play.md` |

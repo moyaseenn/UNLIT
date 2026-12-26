@@ -13,6 +13,7 @@ import type { Who } from '../world/life/player/shape'
 import { BESIDE } from '../world/footing'
 import { useStrip, yawAt } from '../world/strip'
 import type { World } from '../world/world'
+import { Below, under as beneath } from './below'
 import type { Coat } from './both'
 import { Boots } from './hear'
 import { spare, type Spare, type Taken } from './spare'
@@ -38,12 +39,18 @@ export class Friend {
   private last: Spot | null = null
   /** the platform of the lift under them, over there: its height and 1 while they are on it, two zeros while they aren't. In between, the first by the second is still its height. On the same clock as they are, or they would sink into it on the way up */
   private lift = new Glide()
+  /** what held them last over there */
+  private feet = new Glide()
   /** how high it is right now. null: they aren't on it */
   floor: number | null = null
   /** their lantern, which lights them, and the street as well where the painter knows about a second one */
   private own = new Vector4(0, -999, 0, 0.01); private ring = new Ring()
   private vx = 0
   private vy = 0
+  /** They may stand on letters that are dark here. Then this says how high they are on our side */
+  private below = new Below()
+  /** how high we drew them in the last picture, before the steps of the street */
+  private high = 0
   /** how deep in the street they are: 0.9 out on the pavement and in front of wood, 1.6 close to the wall. Their own laptop says it */
   private lane = 0.9
   /** where along the street we draw them. That's where they are, or right beside it when that place is taken. null: they have only just come */
@@ -86,11 +93,11 @@ export class Friend {
     const who = whoIn(coat), was = this.kid; if (was.who === who) return
     this.kid = new Player(this.w.ink, who); this.kid.group.position.copy(was.group.position); this.kid.group.visible = was.group.visible; this.w.scene.add(this.kid.group); was.dispose()
   }
-  /** at: when they were there, on our clock. deep: see lane. A file from before December 22, 2026 doesn't say it. lift: how high the platform is that they are on */
-  hear(at: number, spot: Spot, deep?: number, lift?: number): void { this.glide.add(at, deep === undefined ? spot : [...spot, deep]); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
+  /** at: when they were there, on our clock. deep: see lane. A file from before December 22, 2026 doesn't say it. lift: how high the platform is that they are on. foot: what held them last, null for a rope. A file from before December 24, 9 PM doesn't say that one */
+  hear(at: number, spot: Spot, deep?: number, lift?: number, foot?: readonly [x: number, y: number] | null): void { if (foot !== undefined) this.feet.add(at, foot ? [...foot, 1] : [0, 0, 0]); this.glide.add(at, deep === undefined ? spot : [...spot, deep]); this.lift.add(at, lift === undefined ? [0, 0] : [lift, 1]) }
   /** They left, or went to another island. */
   show(on: boolean): void {
-    if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
+    if (this.here && !on) { this.glide = new Glide(); this.lift = new Glide(); this.feet = new Glide(); this.floor = null; this.last = null; this.s = null; this.at = this.w.guest = null }
     this.here = on; if (!on) this.see(false)
   }
 
@@ -107,11 +114,14 @@ export class Friend {
     if (!!at !== this.drawn) this.see(!!at)
     if (!at) return
     const under = this.lift.at(now), floor = under && under[1]! > 0.5 ? under[0]! / under[1]! : null, before = this.floor, stepped = (floor === null) !== (before === null); this.floor = floor
-    const [x, y, face, by, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, fresh = far || !this.last, u = Math.min(1, dt * 14), held = by < 0.5
-    if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((y - (floor ?? 0) - was[1] + (before ?? 0)) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
+    const [x, there, face, holds, deep] = at, was = this.last ?? at, far = Math.abs(x - was[0]) > 4, fresh = far || !this.last, u = Math.min(1, dt * 14), base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null
+    // what holds them over there may be dark here, and then they stand on what does carry on our side
+    if (rides) this.below.reset()
+    const [y, by] = rides ? [there, holds] : this.below.step(dt, x, there, holds, this.feet.told(now), (q, h) => beneath(this.w.ground.ledges(q, 1), q, h, useStrip(this.w.island.strip).ground(q)), fresh), dropped = this.below.drop > 0, held = by < 0.5, tall = fresh ? y : this.high; this.high = y
+    if (dt > 0 && !far) { this.vx += ((x - was[0]) / dt - this.vx) * u; if (!stepped) this.vy += ((rides ? y - floor - was[1] + (before ?? 0) : y - tall) / dt - this.vy) * u } else { this.vx = 0; this.vy = 0 }
     if (Math.abs(this.vx) < 0.05) this.vx = 0
-    this.last = [x, y, face, by]
-    const base = useStrip(this.w.island.strip).ground(x), rides = !!lift && floor !== null, over = rides && !held ? Math.max(0, y - floor) : 0 // (in the air over it they are as high over it as over there)
+    this.last = [x, there, face, holds]
+    const over = rides && !held ? Math.max(0, y - floor) : 0 // (in the air over it they are as high over it as over there)
     // As fast as they really are, and when they make room up to 2.6 m a second more than that. They get there and stand, or they stay where they are when there's no room at all
     const place = this.place(x, rides ? lift.y + over : y, face, by, room, rides ? lift : null), from = this.s === null || far ? place.x : this.s, gap = place.x - from
     const most = dt * (Math.min(2.6, 0.5 + Math.abs(gap) * 5) + (dt > 0 ? Math.abs(x - was[0]) / dt : 0)), s = from + Math.max(-most, Math.min(most, gap)); this.s = s
@@ -122,7 +132,7 @@ export class Friend {
     // As deep as on their own laptop, or whoever jumps past a shelf over there is cut in two by it here. A file that doesn't say it is guessed at by what holds them
     // (In a place of their own it's the depth of that one that counts, so nobody stands behind a board there or in front of nothing)
     const low = up - ground < 0.4, on = low || !held ? null : this.w.board({ x: s, y: up }), rest = low || this.w['between'](s, up, on?.clear) ? 0.9 : on ? depthOf(on) : 1.6 // what holds them says how deep it lies
-    const own = Math.abs(s - x) > 0.1 && held ? rest : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
+    const own = dropped ? (held ? rest : this.lane) : Math.abs(s - x) > 0.1 && held ? rest : deep, step = own === undefined ? 0 : Math.max(0.5, Math.min(2.2, own)) - this.lane
     if (own !== undefined) this.lane += fresh ? step : step * Math.min(1, dt * (Math.abs(step) > 0.3 ? 9 : 25)); else if (held) this.lane += (rest - this.lane) * Math.min(1, dt * 9)
     // half a step back for somebody who goes by in front of wood would be a step into it
     // (whoever has gone past us for a place of their own walks and stands behind the owner)

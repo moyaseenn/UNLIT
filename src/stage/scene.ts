@@ -55,6 +55,8 @@ export interface Host {
   /** code kept from last time */
   draft(id: string): string | null
   keep(id: string, code: string): void
+  /** the lights of this house that are on already, the newest one first, with what this player wrote for them */
+  done?: readonly { n: number; code: string }[]
   /** true the first time in this player's life, for what only has to be said once */
   once?(what: string): boolean
   /** a building site: the program is about to run, so what stands there comes to rest first. What it prints goes there line by line (`board.heard`) */

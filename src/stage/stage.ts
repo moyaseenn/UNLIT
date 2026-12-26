@@ -9,9 +9,10 @@
  * floor.ts, and how a run looks by perform.ts.
  */
 import { Editor, type EditorOptions } from './editor'
-import { mothOf } from '../engine/explain/moths'
+import { MOTHS, mothOf } from '../engine/explain/moths'
 import { mothSvg } from '../moth/draw'
 import { flyIn, flyOff } from '../moth/lands'
+import type { Seat } from '../world/life/moth/perch'
 import { BESIDE, Flame } from './flame'
 import { Nights } from './nights'
 import { Picture } from './picture'
@@ -49,6 +50,9 @@ export interface Prompt {
   label: string
   run(): void
 }
+
+/** The town's moths that one sees well on dark wood: a white one with black dots, a yellow one, a pure white one (the grey ones of the night are lost there). The same mistake always brings the same one. */
+const KIND = [0, 2, 1] as const, kindOf = (species: string): number => KIND[Math.max(0, MOTHS.findIndex(m => m.id === species)) % KIND.length]!
 
 export class Stage {
   readonly el = document.createElement('div')
@@ -169,7 +173,9 @@ export class Stage {
   /** So many lines have their plank. The longest program of this floor fits, so nothing moves while somebody writes. */
   private rows(size: number): number {
     if (this.big) return Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * TIGHT) + 0.02))
-    return Math.max(this.need.lines, this.editor?.code.split('\n').length ?? 1)
+    // (more than the board has room for: it would run out over the frame at the top and at the bottom)
+    const all = this.editor?.view.state.doc.lines ?? 1, most = Math.max(3, Math.floor((this.plan.text.y1 - this.plan.text.y0 - size * 0.7) / (size * LINE) + 0.02))
+    return all > most ? most : Math.max(this.need.lines, all)
   }
   /** how high a line is, in letters */
   private get line(): number { return this.big ? TIGHT : LINE }
@@ -204,7 +210,9 @@ export class Stage {
     const rows = this.rows(size), row = size * this.line
     this.el.style.setProperty('--over', `${(this.plan.text.y1 - this.plan.text.y0 - rows * row) / 2}px`)
     this.el.style.setProperty('--high', `${rows * row}px`)
-    if (this.editor) { this.editor.page = { rows: this.big ? rows : 0, row }; this.editor.moved() }
+    if (!this.editor) return
+    const long = !this.big && this.editor.view.state.doc.lines > rows; this.el.classList.toggle('long', long)
+    this.editor.page = { rows: this.big || long ? rows : 0, row, counts: this.big }; if (long) this.editor.see(); this.editor.moved()
   }
 
   /** The code has more or longer lines than before. */
@@ -256,6 +264,8 @@ export class Stage {
     const rows = text.split('\n')
     this.slipWords.querySelectorAll('.like i').forEach((board, i) => { const row = rows[i]?.trim() ? rows[i]! : ''; if (board.textContent !== row) board.textContent = row })
   }
+  /** This light is on already: the paper with the job says so (finished.ts). */
+  completed = false
   /** The words of the next order are on the paper now. */
   private paper(): void {
     const { text, like } = this.next
@@ -267,7 +277,8 @@ export class Stage {
       job.className = 'job'; sign.className = 'like'; job.append(words(text))
       for (const row of like?.split('\n') ?? []) { const rod = document.createElement('b'), board = document.createElement('i'); board.textContent = row.trim() ? row : ''; rod.append(board); sign.append(rod) }
       sign.style.minWidth = `${((this.need.like?.wide ?? 0) * 0.6 + 2.6).toFixed(2)}em` // (as wide as on any night, so the paper never changes its size)
-      this.slipWords.replaceChildren(...(like ? [job, sign] : [words(text)]))
+      if (this.completed) { const done = document.createElement('div'); done.className = 'completed'; done.textContent = 'Completed'; job.append(done) }
+      this.slipWords.replaceChildren(...(like ? [job, sign] : this.completed ? [job] : [words(text)]))
       this.slip.classList.remove('away')
       this.sheets()
     }
@@ -300,14 +311,15 @@ export class Stage {
   private runs = false
 
   /** A piece of N.'s old paper, stuck to the wall by the code. */
-  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string } | null): void {
+  scrap(o: { note: string; code?: string; /** who N. is, the first time anybody sees a note */ who?: string; /** it's no note of N.'s but a program of our own that is right already: which light it's from */ done?: number } | null): void {
     this.scrapEl?.remove()
     this.scrapEl = null
     if (!o) return
     const el = document.createElement('div')
-    el.className = 'scrap'
+    el.className = o.done ? 'scrap done' : 'scrap'; if (o.done) el.dataset.n = String(o.done)
     const p = document.createElement('div')
     p.className = 'words'
+    if (o.done) { const head = document.createElement('b'); head.className = 'light'; head.textContent = `Light ${o.done}`; const mark = document.createElement('span'); mark.className = 'completed'; mark.textContent = 'Completed'; head.append(mark); p.append(head) }
     if (o.code) {
       const pre = document.createElement('pre')
       pre.textContent = o.code
@@ -318,7 +330,7 @@ export class Stage {
     const by = document.createElement('span')
     by.className = o.who ? 'by whole' : 'by'
     by.textContent = o.who ?? 'N.'
-    note.append(by) // at the end of the last line, or under it when that one is full
+    if (o.done) note.hidden = true; else note.append(by) // at the end of the last line, or under it when that one is full
     p.append(note)
     el.append(document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p)
     el.firstElementChild!.setAttribute('class', 'sheet')
@@ -331,6 +343,9 @@ export class Stage {
     const n = el.getBoundingClientRect()
     for (const s of [this.glim, this.owner]) { const b = s.up ? s.el.getBoundingClientRect() : null; if (b && b.left < n.right && b.right > n.left && b.top < n.bottom && b.bottom > n.top) s.hide() }
   }
+
+  /** Which light's program lies there on its paper right now, 0 when none does. */
+  get old(): number { return this.scrapEl?.classList.contains('done') ? Number(this.scrapEl.dataset.n) : 0 }
 
   private keysAt(): Rect { const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = this.keys.el; return { x0: x, y0: y, x1: x + w, y1: y + h } }
 
@@ -386,11 +401,13 @@ export class Stage {
         }
       }
     } else {
-      put(Math.min(text.x1 - text.x0, u * 46), false, corner)
+      // (a program of our own is as wide as it is, and none of its lines gets broken)
+      const cols = this.old ? Math.max(...(pre?.textContent ?? '').split('\n').map(l => l.length)) : 0, most = Math.min(text.x1 - text.x0, Math.max(u * 46, cols * Math.max(12.5, u * 2.35) * LETTER + u * 9))
+      put(most, false, corner)
       // Where it would lie over the code, or over what is still to be written, it goes to the other side, over the pavement.
       const r = el.getBoundingClientRect(), b = this.board(), end = b.x + b.left + this.need.cols * b.letter // (a few lines stand in the middle of their sign, and not at its upper edge)
       if (r.top < b.y + b.top + b.rows * b.row && r.left < end) {
-        const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = Math.min(text.x1 - text.x0, u * 46)
+        const all = [...(this.clear?.().faces ?? []), this.keysAt()], wide = most
         const free = (size: number, bottom: number): boolean => { put(wide, false, { left: front.x0, bottom }, size); const x0 = el.offsetLeft, y0 = el.offsetTop, x1 = x0 + el.offsetWidth, y1 = y0 + el.offsetHeight; return !all.some(f => f.x0 < x1 + u * 0.6 && f.x1 > x0 - u * 0.6 && f.y0 < y1 + u * 0.6 && f.y1 > y0 - u * 0.6) }
         if (![1, 0.92, 0.85, 0.78].some(size => { for (let y = u * 1.5; y < h * 0.4; y += u * 0.5) if (free(size, y)) return true; return false })) free(1, h - this.keysAt().y0 + u)
       }
@@ -413,13 +430,25 @@ export class Stage {
     const box = at && this.editor.box(at.line)
     const size = this.codeSize() * 2.3, sits = this.mothEl.querySelector(':scope > .moth:not(.off)'), far = (x: number): number => this.plan.w + size * 0.3 - x
     if (sits && !same) { sits.classList.add('off'); flyOff(sits, far(sits.getBoundingClientRect().left), size) }
-    if (!at || !box) return
+    if (!at || !box || this.el.classList.contains('painted')) return // (on the painted sign a real one comes: perched)
     const x = Math.min(box.x1 + size * 0.12, this.plan.w - size)
     if (!same) this.mothEl.innerHTML = mothSvg(mothOf(at.species).wings, size)
     this.mothEl.style.transform = `translate(${x}px, ${(box.y0 + box.y1) / 2 - size * 0.5}px)`
     if (!same) flyIn(this.mothEl.firstElementChild, far(x), size)
   }
   private mothEl = document.createElement('div')
+  /**
+   * Where the painted moth sits (world/life/moth/perch.ts), in dots of the page from the middle of the board's upper edge. It's asked in every picture and counts lines of the code and not places on the
+   * screen, so the moth is on its own line whatever moves: a program somebody turns over, a window of another size. null: none, or its line is turned away.
+   */
+  perched(): { name: string; seat: Seat } | null {
+    const at = this.sitting; if (!at) return null
+    const e = this.editor, b = this.board(), row = at.line - e.top; if (row < 0 || row >= b.rows || at.line > e.view.state.doc.lines) return null
+    const text = e.lineText(at.line).trimEnd(), q = this.laid ? null : e.box(at.line), end = q && text ? q.x1 - b.x : b.left + text.length * b.letter
+    // It's hardly higher than its row, so it lies on no letter of the lines over and under it. Where its own line is nearly as long as the board it gets smaller, but never so small that nobody sees it
+    const size = Math.min(b.row * 1.7, Math.max(b.row * 0.9, b.wide - end - b.letter)), x = Math.min(end + b.letter * 0.8 + size / 2, b.wide - size * 0.46)
+    return { name: `${at.line} ${at.species}`, seat: { x: x - b.wide / 2, y: b.top + (row + 0.5) * b.row, size, far: this.plan.w - b.x - x + size, kind: kindOf(at.species) } }
+  }
 
   /** What can be pressed right now, on the board in the corner. */
   prompt(list: Prompt[]): void {

@@ -208,8 +208,8 @@ export function whole(p: Plan, lines: number, cols: number): number {
   return Math.max(12.5, Math.min(p.code, wide, Math.max(16.5, tall)))
 }
 
-/** Letters when somebody writes more than was expected: still inside the sign's face. */
+/** Letters when somebody writes more than was expected: still inside the sign's face. More lines than that would make them too small to read, so then it scrolls. */
 export function letters(p: Plan, lines: number, cols: number): number {
   const wide = (p.text.x1 - p.text.x0) / (cols * LETTER + FACE.left + FACE.right), tall = (p.text.y1 - p.text.y0) / (lines * LINE + 0.8)
-  return Math.max(11, Math.min(p.code, wide, tall))
+  return Math.max(11, Math.min(p.code, wide, Math.max(13, tall)))
 }
