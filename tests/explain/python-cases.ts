@@ -31,8 +31,8 @@ export const PYTHON: Try[] = [
   sign('used before it is made', 'empty-jar', /Line 1 .*`total`.*line 2/, 'print(total)\ntotal = 5', '5'),
   sign('called before it is made', 'empty-jar', /Line 1 .*`hello`.*line 2/, 'hello()\ndef hello():\n    print("hi")', 'hi'),
   sign('made only inside a function', 'empty-jar', /`total`.*line 2/, 'def add(a, b):\n    total = a + b\nadd(1, 2)\nprint(total)', '3'),
-  sign('added to before it was there', 'empty-jar', /Line 2 .*`total`/, 'for n in [1, 2]:\n    total = total + n\nprint(total)', '3'),
-  sign('a list used before it was there', 'empty-jar', /Line 2 .*`row`/, 'for n in [1, 2]:\n    row.append(n)\nprint(row)', '[1, 2]'),
+  sign('added to before it was there', 'empty-jar', /^Line 1 begins the loop, .*`total` has no value yet\. Line 2 /, 'for n in [1, 2]:\n    total = total + n\nprint(total)', '3'),
+  sign('a list used before it was there', 'empty-jar', /^Line 1 begins the loop, .*`row` has no value yet\. Line 2 /, 'for n in [1, 2]:\n    row.append(n)\nprint(row)', '[1, 2]'),
   { ...asked('a `return` that comes before the question', 'crossed-sign', /Line 3 works out `7 \* 2` and gets `14`/, 'def voice(loud, fog, limit):\n    if fog:\n        return loud * 2\n    if loud > limit:\n        return limit\n    return loud', ['voice(7, True, 10)', 10], ['voice(3, True, 10)', 6], ['voice(8, False, 9)', 8], ['voice(12, False, 10)', 10]), more: /line 4, the one with `limit`, never got its turn/ },
   asked('an outside total changed inside', 'empty-jar', /`total`/, 'total = 0\ndef add(n):\n    total += n\n    return total', ['add(3)', 3]),
   nights(sign('set only when the question is true', 'empty-jar', /`word`.*[Ll]ine 2|[Ll]ine 2.*`word`/, 'if n > 3:\n    word = "big"\nprint(word)'), ['n = 5', 'big'], ['n = 1', 'small']),
@@ -142,13 +142,13 @@ export const PYTHON: Try[] = [
   sign('a tool with a capital', 'tall-letter', /`\.Upper`.*`\.upper`/, 'print("ana".Upper())', 'ANA'),
   sign('a rule for numbers on a text', 'oil-and-water', /line 2 .*a text/, 'price = "3"\nprint(f"{price:.2f}")', '3.00'),
   sign('a list that was saved as nothing', 'empty-hand', /Line 2 .*`\.append\(\)`.*`row`/, 'row = [1, 2]\nrow = row.append(3)\nprint(len(row))', '3'),
-  sign('a sum with nothing', 'empty-hand', /Line 3 .*`None`/, 'def twice(n):\n    n * 2\nprint(twice(4) + 1)', '9'),
+  sign('a sum with nothing', 'dropped-result', /^Line 2 works out `n \* 2`, and then it is gone/, 'def twice(n):\n    n * 2\nprint(twice(4) + 1)', '9'),
   sign('a + behind print', 'empty-hand', /`print\( \)`/, 'name = "Ana"\nprint("Hi ") + name', 'Hi Ana'),
 
   // ---- places and keys
   sign('one place past the end', 'ledge-walker', /`3`.*3 things.*`2`/, 'row = [4, 5, 6]\nprint(row[3])', '6'),
   sign('the length as a place', 'ledge-walker', /`3`.*3 things.*`2`/, 'row = [4, 5, 6]\nprint(row[len(row)])', '6'),
-  sign('a loop one round too long', 'ledge-walker', /`3`.*3 things/, 'row = [4, 5, 6]\ni = 0\nwhile i <= len(row):\n    print(row[i])\n    i += 1', '4\n5\n6'),
+  sign('a loop one round too long', 'edge', /^Line 3 asks `3 <= 3`/, 'row = [4, 5, 6]\ni = 0\nwhile i <= len(row):\n    print(row[i])\n    i += 1', '4\n5\n6'),
   sign('the first of nothing', 'ledge-walker', /empty/, 'row = []\nprint(row[0])', '4'),
   sign('a letter past the end', 'ledge-walker', /letters/, 'word = "cat"\nprint(word[3])', 't'),
   sign('pop from nothing', 'ledge-walker', /nothing is left/, 'row = []\nrow.pop()\nprint(row)', '[]'),
@@ -162,8 +162,8 @@ export const PYTHON: Try[] = [
   sign('a tool with a wrong name', 'closed-box', /`randit`.*`randint`/, 'from random import randit\nprint(randit(1, 1))', '1'),
 
   // ---- no end, and errors on purpose
-  sign('a loop that changes nothing', 'round-rider', /line 2 .*`n`/, 'n = 3\nwhile n > 0:\n    print(n)', '3\n2\n1'),
-  sign('a quiet loop that changes nothing', 'round-rider', /line 3 .*`n`/, 'n = 3\ntotal = 0\nwhile n > 0:\n    total += n\nprint(total)', '6'),
+  sign('a loop that changes nothing', 'round-rider', /^Line 3 is the last line of the loop, .*changes `n`.*line 2/, 'n = 3\nwhile n > 0:\n    print(n)', '3\n2\n1'),
+  sign('a quiet loop that changes nothing', 'round-rider', /^Line 4 is the last line of the loop, .*changes `n`.*line 3/, 'n = 3\ntotal = 0\nwhile n > 0:\n    total += n\nprint(total)', '6'),
   sign('while True without a way out', 'round-rider', /`while True`.*`break`/, 'n = 0\nwhile True:\n    n += 1\nprint(n)', '3'),
   sign('a loop that walks away from its end', 'round-rider', /line 2/, 'n = 3\nwhile n != 0:\n    n += 1\nprint(n)', '0'),
   sign('a list that grows under the walk', 'round-rider', /`row`.*longer/, 'row = [1, 2]\nfor n in row:\n    row.append(n)\nprint(row)', '[1, 2, 1, 2]'),
@@ -200,7 +200,7 @@ export const PYTHON: Try[] = [
   asked('two values for one name', 'extra-guest', /Line 3 .*`a`/, 'def add(a, b):\n    return a + b\ntotal = add(1, a=2)', ['add(1, 2)', 3]),
   asked('exit in the middle', 'early-bird', /ended itself/, 'def twice(n):\n    return n * 2\nexit()', ['twice(4)', 8]),
   asked('a part that was left for later', 'dead-end', /Line 2 .*not written yet/, 'def twice(n):\n    raise NotImplementedError', ['twice(4)', 8]),
-  sign('a loop that forgets to count in one case', 'round-rider', /line 2/, 'n = 0\nwhile n < 5:\n    if n == 3:\n        continue\n    n += 1\nprint(n)', '5'),
+  sign('a loop that forgets to count in one case', 'stale-loaf', /^Line 5 runs after line 3/, 'n = 0\nwhile n < 5:\n    if n == 3:\n        continue\n    n += 1\nprint(n)', '5'),
 
   // ---- it ran, and the letters are not the same
   sign('a small letter first', 'tall-letter', /`hello`|`h`/, 'print("hello town")', 'Hello town'),
@@ -224,7 +224,7 @@ export const PYTHON: Try[] = [
   nights(sign('the first answer typed in', 'frozen-answer', /`Ana`|`"Hi Ana"`/, 'print("Hi Ana")'), ['name = "Ana"', 'Hi Ana'], ['name = "Bo"', 'Hi Bo']),
   asked('the first number typed in', 'frozen-answer', /`13`/, 'def fare(stops, extra):\n    return 13', ['fare(5, 3)', 13], ['fare(2, 1)', 5], ['fare(0, 4)', 4]),
   nights(sign('the wrong one of two names', 'wrong-hook', /`first`/, 'print("Hi " + first)'), ['first = "Ana"\nlast = "Roy"', 'Hi Roy'], ['first = "Bo"\nlast = "Lin"', 'Hi Lin']),
-  nights(sign('a new text that nobody saved', 'dropped-result', /Line 1 .*nobody saves/, 'name.upper()\nprint(name)'), ['name = "ana"', 'ANA'], ['name = "bo"', 'BO']),
+  nights(sign('a new text that nobody saved', 'dropped-result', /Line 1 .*then it is gone. `name` stays/, 'name.upper()\nprint(name)'), ['name = "ana"', 'ANA'], ['name = "bo"', 'BO']),
   nights(sign('a tool without its brackets', 'silent-bell', /Line 1 says `\.upper` without/, 'print(name.upper)'), ['name = "ana"', 'ANA'], ['name = "bo"', 'BO']),
   sign('a function without its brackets', 'silent-bell', /`greet`/, 'def greet():\n    return "hi"\nprint(greet)', 'hi'),
   sign('a function that nobody calls', 'blank-sign', /`greet`/, 'def greet():\n    print("hi")', 'hi'),
@@ -280,8 +280,8 @@ export const PYTHON: Try[] = [
   asked('is for ==', 'lookalike', /`is`/, 'def same(a, b):\n    return a is b', ['same([1], [1])', true], ['same([1], [2])', false]),
 
   // ---- saved nowhere, saved in two places, saved too early
-  asked('sorted, and nobody took it', 'dropped-result', /Line 2 .*`sorted\(row\)`.*nobody saves/, 'def ordered(row):\n    sorted(row)\n    return row', ['ordered([3, 1, 2])', [1, 2, 3]], ['ordered([2, 1])', [1, 2]]),
-  asked('replace, and nobody took it', 'dropped-result', /Line 2 .*nobody saves/, 'def clean(word):\n    word.replace("-", " ")\n    return word', ['clean("a-b")', 'a b'], ['clean("tea")', 'tea']),
+  asked('sorted, and nobody took it', 'dropped-result', /Line 2 .*`sorted\(row\)`, and then it is gone. `row` stays/, 'def ordered(row):\n    sorted(row)\n    return row', ['ordered([3, 1, 2])', [1, 2, 3]], ['ordered([2, 1])', [1, 2]]),
+  asked('replace, and nobody took it', 'dropped-result', /Line 2 .*then it is gone. `word` stays/, 'def clean(word):\n    word.replace("-", " ")\n    return word', ['clean("a-b")', 'a b'], ['clean("tea")', 'tea']),
   asked('two values swapped through each other', 'stale-loaf', /Line [23] /, 'def swap(a, b):\n    a = b\n    b = a\n    return [a, b]', ['swap(1, 2)', [2, 1]], ['swap(5, 9)', [9, 5]]),
   nights(sign('a sum that was done before the price changed', 'long-shadow', /Line 1 .*`total`/, 'total = price * 2\nprint(total)\nprice = price + 1\nprint(total)'), ['price = 3', '6\n8'], ['price = 10', '20\n22']),
   nights(sign('a sum on the wrong side of the change', 'stale-loaf', /Line 2 runs after line 1/, 'total = price * 2\nprice = price + 1\nprint(total)'), ['price = 3', '8'], ['price = 10', '22']),
@@ -329,7 +329,7 @@ export const PYTHON: Try[] = [
   asked('the first of them and not the last', 'mirror-wing', /Line 2 goes from front to back/, 'def last_big(row):\n    for x in row:\n        if x > 5:\n            return x\n    return 0', ['last_big([9, 7, 1])', 7], ['last_big([6])', 6], ['last_big([1])', 0]),
   asked('every other thing is skipped', 'twin', /loop on line 2 .*changes that list/, 'def no_threes(row):\n    for x in row:\n        if x == 3:\n            row.remove(x)\n    return row', ['no_threes([3, 3, 1])', [1]], ['no_threes([1, 2])', [1, 2]]),
   asked('joined back to front', 'mirror-wing', /order|place|front/, 'def same(word):\n    out = ""\n    for c in word:\n        out = c + out\n    return out', ['same("cat")', 'cat'], ['same("on")', 'on'], ['same("")', '']),
-  asked('the list never gets anything', 'stale-loaf', /`out`.*no line puts anything/, 'def double(row):\n    out = []\n    for x in row:\n        x * 2\n    return out', ['double([1, 2])', [2, 4]], ['double([3])', [6]]),
+  asked('the list never gets anything', 'stale-loaf', /^Line 4 works out `x \* 2`, and then it is gone\. No line puts anything in `out`/, 'def double(row):\n    out = []\n    for x in row:\n        x * 2\n    return out', ['double([1, 2])', [2, 4]], ['double([3])', [6]]),
   nights(sign('stars that grow one round late', 'miscount', /`range\(n\)`/, 'for i in range(n):\n    print("*" * i)'), ['n = 3', '*\n**\n***'], ['n = 2', '*\n**']),
   nights(sign('all in one line and each on its own', 'folded-line', /line/, 'for i in range(3):\n    print(i, end="")'), ['n = 3', '0\n1\n2']),
 
@@ -385,10 +385,10 @@ export const PYTHON: Try[] = [
 
   { ...sign('by its name, with two of them', 'crossed-sign', /asks with `==` in there/, 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk==a, cups==b))', '3', 'a = 1\nb = 2'), answer: 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk=a, cups=b))' },
   { ...sign('by its name, with nothing between', 'lone-equals', /`milk a`/, 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk a, cups b))', '3', 'a = 1\nb = 2'), answer: 'def tea(milk, cups):\n    return milk + cups\nprint(tea(milk=a, cups=b))' },
-  asked('a function that hands back nothing, and somebody needs it', 'empty-hand', /Line 5 saves what `drop\(\)` hands back in `jar`/, 'def drop(jar, coin):\n    jar + coin\n\ndef evening(jar, tips):\n    jar = drop(jar, 1)\n    for coin in tips:\n        jar = drop(jar, coin)\n    return jar', ['evening(4, [2])', 7]),
+  asked('a function that hands back nothing, and somebody needs it', 'dropped-result', /^Line 2 works out `jar \+ coin`, and then it is gone/, 'def drop(jar, coin):\n    jar + coin\n\ndef evening(jar, tips):\n    jar = drop(jar, 1)\n    for coin in tips:\n        jar = drop(jar, coin)\n    return jar', ['evening(4, [2])', 7]),
   { ...nights(sign('what is left over needs a box too', 'cut-coin', /`2\.75`.*left over counts as one more/, 'print((eggs - broken) / size)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 14\nbroken = 6\nsize = 4', '2'], ['eggs = 13\nbroken = 0\nsize = 6', '3']), answer: 'print((eggs - broken + size - 1) // size)' },
   sign('a tool on a line of its own', 'dropped-result', /Line 1 works out `float\(left\)`, and then it is gone\. `left` stays/, 'float(left)\nfloat(right)\nif left > right:\n    print("LEFT")\nelse:\n    print("RIGHT")', 'RIGHT', 'left = "9.5"\nright = "10"'),
-  nights(sign('a count that nobody counts', 'round-rider', /`boxes` is `0` from line 2 on/, 'good = eggs - broken\nboxes = 0\nwhile good > 0:\n    good = good - size\nprint(boxes)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 8\nbroken = 0\nsize = 4', '2']),
+  nights(sign('a count that nobody counts', 'round-rider', /^A line is missing under line 4\. No line in there changes `boxes`, so it is still `0`/, 'good = eggs - broken\nboxes = 0\nwhile good > 0:\n    good = good - size\nprint(boxes)'), ['eggs = 13\nbroken = 2\nsize = 4', '3'], ['eggs = 8\nbroken = 0\nsize = 4', '2']),
 
   nights(sign('a piece that stops at minus nothing', 'forgotten-corner', /Tonight `lost` is `0`\. On line 2, `\[0:-0\]` stops before the very first one/, 'print(len(row) - lost)\nprint("N" in row[0:-lost])'), ['row = ["A", "N", "B"]\nlost = 1', '2\nTrue'], ['row = ["A", "N"]\nlost = 0', '2\nTrue'], ['row = ["A", "N", "B"]\nlost = 2', '1\nFalse']),
 

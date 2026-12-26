@@ -55,11 +55,12 @@ export function onExpr(e: Expr, set: Setting, add: Add): void {
     case 'un':
       if (e.op === 'not') add('flip', 2.4, e, () => put(e, kind(e.x)), { was: 'not' })
       if (e.op === '-') add('sign', 5, e, () => put(e, kind(e.x)), { was: '-' })
+      if (e.op === '+') add('sign', 3.4, e, () => { e.op = '-'; return () => { e.op = '+' } }, { was: '+', now: '-' })
       break
     case 'bin': onSum(e, set.d, add); break
     case 'num': {
-      if (e.type !== 'int') break
       const v = e.v
+      if (e.type !== 'int') { for (const n of [v + 1, v - 1, v * 10, v / 10, v * 100, v / 100]) if (n) add('number', 8, e, () => put(e, { k: 'num', v: Number(n.toPrecision(12)), type: 'real' })); break }
       add('off', 4, e, () => put(e, kind(num(e, v + 1))), { now: '+' })
       add('off', 4, e, () => put(e, kind(num(e, v - 1))), { now: '-' })
       for (const n of [0, 1, ...HANDY, 15, 25, 30, 50, v * 10, v / 10, v * 100, v / 100, -v]) if (n !== v && Math.abs(n - v) !== 1 && Number.isInteger(n)) add('number', 8, e, () => put(e, kind(num(e, n))))
@@ -170,6 +171,14 @@ function grouped(xs: Expr[], ops: string[]): Expr[] {
   return ops.flatMap((op, i) => grouped(xs.slice(0, i + 1), ops.slice(0, i)).flatMap(l => grouped(xs.slice(i + 1), ops.slice(i + 1)).map(r => as(xs[0]!, { k: 'bin', op, l, r }))))
 }
 
+/** The sum as it is read without brackets: `*` and `/` first, and then from left to right. */
+function climbed(xs: Expr[], ops: string[]): Expr {
+  const i = Math.max(ops.findLastIndex(op => /^[+-]$/.test(op)), -1), at = i >= 0 ? i : ops.findLastIndex(op => op !== '**')
+  if (at < 0) return ops.length ? as(xs[0]!, { k: 'bin', op: ops[0]!, l: xs[0]!, r: climbed(xs.slice(1), ops.slice(1)) }) : xs[0]!
+  return as(xs[0]!, { k: 'bin', op: ops[at]!, l: climbed(xs.slice(0, at + 1), ops.slice(0, at)), r: climbed(xs.slice(at + 1), ops.slice(at + 1)) })
+}
+const same = (a: Expr, b: Expr): boolean => a === b || (a.k === 'bin' && b.k === 'bin' && a.op === b.op && same(a.l, b.l) && same(a.r, b.r))
+
 /** Values side by side that may stand in each other's place. */
 export function onRow(xs: Expr[], whole: Expr, was: string, add: Add): void {
   for (let i = 0; i < Math.min(xs.length, 6); i++) for (let j = i + 1; j < Math.min(xs.length, 6); j++) {
@@ -193,6 +202,8 @@ function onSum(e: Expr & { k: 'bin' }, d: Dialect, add: Add): void {
   if (!inner.has(e)) {
     walk([{ ...e, k: 'expr', x: e }], { expr: x => { if (x !== e && x.k === 'bin') inner.add(x) } })
     const { xs, ops } = flat(e)
+    // `a - m + b` for `a - m * b`: with the other sign the sum falls apart in other pieces.
+    if (xs.length > 2 && xs.length < 6 && same(e, climbed(xs, ops))) ops.forEach((op, i) => { for (const next of d.signs) if (/[+-]/.test(op) !== /[+-]/.test(next) && next !== '**' && op !== '**') add('sign', 3.05, e, () => put(e, kind(climbed(xs, ops.with(i, next)))), { was: op, now: next }) })
     if (xs.length > 2 && xs.length < 6) for (const whole of grouped(xs, ops)) add('group', xs.length > 3 ? 4.3 : 4, e, () => put(e, kind(whole)))
     if (xs.length === 2 && was === '+' && l.k !== 'num' && r.k !== 'num') add('swap', 3.5, e, () => { e.l = r; e.r = l; return () => { e.l = l; e.r = r } }, { was: 'items' })
     if (xs.length > 2 && ops.every(op => op === '+')) for (let i = 0; i < Math.min(xs.length, 6); i++) for (let j = i + 1; j < Math.min(xs.length, 6); j++) {

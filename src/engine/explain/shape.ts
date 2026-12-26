@@ -11,6 +11,7 @@ import { align, seenText } from './compare'
 import { calledIn, follow, given, printedAt, shownBy, split, type Given } from './evidence'
 import { ask, bare, finding, firstRow, isList, isNumber, needs, noText, quoted, texts, tonight, written, type Look, type Rule } from './look'
 import { listen, type Heard } from './heard'
+import { gap } from './gaps'
 import { loose } from './loose'
 import { andAdds, asksFirst, each, neverMoved, noBraces, noQuestion, noRoad, nothingUsed, noWord, separate, typedPlace, unrung, within } from './first-steps'
 import { plainly, printInside } from './next-steps'
@@ -18,6 +19,7 @@ import { called } from './mini/graft'
 import type { Rehearsal } from './mini/slips'
 import { walk, type Stmt } from './mini/tree'
 import { insteadOfComma, sideBySide } from './python-errors'
+import { endOf, homeAt, onlyWorksOut, treeOf } from './place'
 import { plural, printed, rowsOf, short, source, tall, tick, type Case, type Finding, type Ways } from './say'
 import { told, turned } from './traced'
 
@@ -67,11 +69,14 @@ const empty: Rule = k => {
   const call = calledIn(c), rows = call ? body(c, call.line) : [], gives = rows.findIndex(r => /(?<![\w.])return\s+[^\s;#]/.test(noText(r))), prints = rows.findIndex(r => PRINT[c.lang].test(noText(r)))
   const at = call && prints >= 0 ? call.line + prints : undefined, name = call ? tick(call.name) : 'the function'
   if (at && gives < 0) return finding(k, 'shouter', [bad.printed?.trim() ? `Line ${at} prints ${tick(short(bad.printed.trim()))}. Nothing is given back, so the call got \`None\`.` : undefined, `${tall(name)} prints and gives nothing back. So the call got \`None\`.`], 'Here the sign shows what comes back. `print` hands nothing back, and `return` does.', { line: at, fix: 'def twice(n):\n    return n * 2' })
-  if (call && gives < 0) return finding(k, 'dead-end', `There is no \`return\` with a value in ${name}. So the call got \`None\`.`, 'Whatever a function works out is gone at its end, unless `return` hands it over.', { line: walk.left?.line ?? call.line, fix: 'def twice(n):\n    return n * 2' })
+  // What is missing belongs at the end of the function.
+  const tree = treeOf(c.lang, c.code), home = call && tree && homeAt(tree, call.line), end = home && endOf(home.body)
+  if (call && gives < 0) return finding(k, 'dead-end', [!!end && `Line ${end} is the last line of ${name}, and no line says \`return\` with a value. So the call got \`None\`.`, `There is no \`return\` with a value in ${name}. So the call got \`None\`.`], 'Whatever a function works out is gone at its end, unless `return` hands it over.', { line: end || (walk.left?.line ?? call.line), fix: 'def twice(n):\n    return n * 2' })
   if (walk.left && walk.left.gave === 'None') {
     const l = walk.left.line, row = noText(rowsOf(c.code)[l - 1] ?? '')
     if (/^\s*return\s+print\s*\(/.test(row)) return finding(k, 'shouter', `Line ${l} gives back what \`print\` gives back, and that is nothing, \`None\`.`, 'Take the `print` away. What stands behind `return` is handed over by itself.', { line: l, fix: 'return n * 2' })
     if (/^\s*return\b/.test(row)) return finding(k, 'dead-end', `Line ${l} gave back \`None\`. ${needs(k, tick(short(bad.wantText)))}`, 'A `return` hands over what stands behind it, and with nothing there it hands over `None`.', { line: l })
+    if (end) return finding(k, 'dead-end', `Line ${end} is the last line of ${name}, and tonight no \`return\` came before the end. So the call got \`None\`.`, 'Walk every road through the function, and see that each one ends in a `return`.', { line: end })
     return finding(k, 'dead-end', `Tonight line ${l} was the last one I ran in ${name}. No \`return\` came, so the call got \`None\`.`, 'Walk every road through the function, and see that each one ends in a `return`.', { line: l })
   }
   return undefined
@@ -546,7 +551,7 @@ const plain: Rule = k => {
 
 /** From the most certain to the least. The last one always has something to say. */
 /** tools that only work something out: whoever calls one and does nothing with the answer has lost it */
-const ONLY_GIVES = /^(type|len|sum|max|min|int|str|float|bool|round|abs|sorted|list|tuple|range|\.(upper|lower|title|capitalize|strip|lstrip|rstrip|replace|split|join|find|count|index|startswith|endswith|keys|values|items|get|format))$/
+const ONLY_GIVES = /^(type|len|sum|max|min|int|str|float|bool|round|abs|sorted|list|tuple|range|\.(upper|lower|title|capitalize|strip|lstrip|rstrip|replace|split|join|find|count|index|startswith|endswith|keys|values|items|get|format|read))$/
 /**
  * A line Python can read and that never does anything: words without `print`, `print` without its parentheses, a sum about `hook` that nobody puts back
  * into it. Nobody writes those on purpose, so they are the first thing to tell, whatever came out. `answer` is a program that does the job: it tells
@@ -591,11 +596,14 @@ function onlyGives(code: string, name: string): boolean {
   const edge = all[at]!.search(/\S/), end = all.findIndex((r, i) => i > at && !!r.trim() && r.search(/\S/) <= edge), inside = all.slice(at + 1, end < 0 ? undefined : end).map(noText)
   return inside.some(r => /^\s*return\s+\S/.test(r)) && !inside.some(r => /\bprint\s*\(|\b(?:global|nonlocal|del)\b|\.\w+\s*\(|\w\.\w+\s*[-+*/]?=(?!=)|\]\s*[-+*/]?=(?!=)/.test(r))
 }
-/** A line with only a value on it, or with a call that only gives something back: told before anything else, whatever small change would light the night. */
-const lone: Rule = k => {
-  const found = dropped(k), row = found?.line ? noText(rowsOf(k.c.code)[found.line - 1] ?? '').trim() : ''
-  return found?.species === 'dropped-result' && (/^(?:-?\d+(?:\.\d+)?|[A-Za-z_]\w*|"")$/.test(row) || onlyGives(k.c.code, /^([A-Za-z_]\w*)\(.*\)$/.exec(row)?.[1] ?? '-')) ? found : undefined
+/** `line.join(name)` with a class of our own whose `join` hands nothing back: that isn't the one of the texts, and it's there because it does something */
+function ours(k: Look, tool: string): boolean {
+  const all = rowsOf(`${k.c.check.setup ?? ''}\n${k.c.code}`).map(noText), at = tool.startsWith('.') ? all.findIndex(r => new RegExp(`^\\s*def\\s+${tool.slice(1)}\\s*\\(`).test(r)) : -1; if (at < 0) return false
+  const edge = all[at]!.search(/\S/), end = all.findIndex((r, i) => i > at && !!r.trim() && r.search(/\S/) <= edge)
+  return !all.slice(at + 1, end < 0 ? undefined : end).some(r => /^\s*return\s+\S/.test(r))
 }
+/** what the night itself brings along: its functions and its names */
+const setup = (k: Look): Stmt[] => treeOf(k.c.lang, k.c.check.setup ?? '') ?? []
 /** A line that works something out or asks something, and then does nothing with it. */
 const dropped: Rule = k => {
   const idle = k.c.lang === 'python' && !k.c.value ? idleLine(k.c.code, k.c.answer) : undefined
@@ -604,13 +612,15 @@ const dropped: Rule = k => {
   let lost: (Stmt & { k: 'expr' }) | undefined
   if (tree) walk(tree, { stmt: (s, _b, i, around) => {
     if (lost || s.k !== 'expr' || !k.walk.ran.has(s.line)) return
+    if (rowsOf(k.c.answer ?? '').some(r => r.trim() === (rowsOf(k.c.code)[s.line - 1] ?? '').trim())) return // (the very same line stands alone in the town's program too: `int(input())` in a `try`)
     const { x } = s
-    if (x.k === 'str' ? around.at(-1)?.k !== 'def' && !(i === 0 && around.length) : x.k === 'call' ? ONLY_GIVES.test(called(x)) || onlyGives(k.c.code, called(x)) : ['num', 'name', 'bin', 'cmp', 'bool', 'sub', 'items', 'format', 'attr', 'un'].includes(x.k)) lost = s
+    if (x.k === 'str' ? around.at(-1)?.k !== 'def' && !(i === 0 && around.length) : x.k === 'call' ? (ONLY_GIVES.test(called(x)) && !ours(k, called(x))) || onlyGives(k.c.code, called(x)) || onlyWorksOut([setup(k), tree], called(x)) : ['num', 'name', 'bin', 'cmp', 'bool', 'sub', 'items', 'format', 'attr', 'un', 'lit'].includes(x.k)) lost = s
   } })
-  // An empty list that nothing goes into says more about the same mistake.
-  if (!lost || loose(k)?.species === 'stale-loaf') return undefined
-  const { x } = lost, home = calledIn(k.c), at = { line: lost.line }
-  const told = tick(short(source(k.c.code, x), 26))
+  if (!lost) return undefined
+  const { x } = lost, home = calledIn(k.c), at = { line: lost.line }, told = tick(short(source(k.c.code, x), 26))
+  // `x * 2` in a loop, and the list for it stays empty: that says more about the same mistake.
+  const hungry = loose(k), into = hungry?.species === 'stale-loaf' ? /`(\w+)`/.exec([hungry.say].flat()[0] || '')?.[1] : undefined
+  if (hungry && into) return { ...hungry, ...at, span: undefined, say: [`Line ${lost.line} works out ${told}, and then it is gone. No line puts anything in \`${into}\`.`, `Line ${lost.line} works something out, and then it is gone. No line puts anything in \`${into}\`.`] }
   if (x.k === 'cmp' && x.ops.length === 1 && x.ops[0] === '==' && x.l.k !== 'str' && x.l.k !== 'num') return finding(k, 'crossed-sign', `Line ${lost.line} asks with \`==\`, and nobody hears the answer.`, 'To save something under a name, use one `=`.', { ...at, fix: 'count = 5' })
   // `float(left)` on a line of its own, and later somebody works with `left`: what comes out has to go somewhere
   const [, tool, inside, before] = /^(?:(int|float|str|round|abs|sorted)\(\s*([A-Za-z_]\w*)\s*\)|([A-Za-z_]\w*)(?:\.(?:upper|lower|title|capitalize|strip|lstrip|rstrip|replace|split)\([^()]*\))+)$/.exec(source(k.c.code, x)) ?? [], name = inside ?? before, from = lost.line
@@ -630,14 +640,17 @@ const sideways: Rule = k => {
   return instead && k.walk.ran.has(line) ? finding(k, 'crossed-sign', `On line ${line} a comma stands between two things, so I keep both, side by side.`, instead.more, { line, fix: instead.fix }) : undefined
 }
 
-const RULES: Rule[] = [printInside, dropped, plainly, sideways, andAdds, unrung, asksFirst, neverMoved, noBraces, noRoad, blank, empty, otherKind, roundBrackets, capitals, spaces, separate, lineBreaks, address, itself, sumInQuotes, within, label, toolInQuotes, order, words, halfQuestion, begun, nothingUsed, each, noQuestion, typedPlace, noWord, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
+const RULES: Rule[] = [printInside, dropped, gap, plainly, sideways, andAdds, unrung, asksFirst, neverMoved, noBraces, noRoad, blank, empty, otherKind, roundBrackets, capitals, spaces, separate, lineBreaks, address, itself, sumInQuotes, within, label, toolInQuotes, order, words, halfQuestion, begun, nothingUsed, each, noQuestion, typedPlace, noWord, frozen, opposite, corner, otherSign, bigDecimal, numbers, marks, inBrackets, loose, turned, thrown, byOne, lists, tooMany, tooFew, told, always, inPlace, dictionaries, piece, plain]
 
 /** `and` never adds, whatever else would light tonight. And with half a question beside `and`, turning a mark round may light this one night, but that isn't what went wrong. */
 export function halfAsked(c: Case, r: Rehearsal): Finding | undefined {
   const k = look(c, r)
   // (`float(left)` on a line of its own does nothing, and then two texts are compared: that line is the reason, whichever way the mark stands)
-  return ask([andAdds, printInside, lone, plainly], k) ?? (r.slip && /^(?:flip|edge|logic|test)$/.test(r.slip.slip) ? dropped(k) ?? halfQuestion(k) : undefined)
+  return ask([andAdds, printInside, dropped, plainly, gap], k) ?? (r.slip && /^(?:flip|edge|logic|test)$/.test(r.slip.slip) ? halfQuestion(k) : undefined)
 }
+
+/** Before an error came: a line that works something out for nobody, or a line that is missing in a loop. Either one is a mistake whatever the error says. */
+export const before = (c: Case, r: Rehearsal): Finding | undefined => ask([dropped, gap], look(c, r))
 
 export function shapeFinding(c: Case, r?: Rehearsal): Finding {
   const k = look(c, r)

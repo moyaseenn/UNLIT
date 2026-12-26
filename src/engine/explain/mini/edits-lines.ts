@@ -226,6 +226,8 @@ function onOrder(s: Stmt & { k: 'expr' }, block: Stmt[], i: number, around: Stmt
   const { x } = s
   if (isPrint(s) && x.k === 'call') {
     if (set.gives && x.args.length && around.some(a => a.k === 'def')) add('shouted', 1, s, () => splice(block, i, 1, { ...pass(s), k: 'return', x: x.args[0]! }))
+    // In a program that prints, one road through a function hands its answer over, and the other one only shows it.
+    if (!set.gives && x.args.length === 1 && around.some(a => a.k === 'def')) add('shouted', 1.7, x.args[0]!, () => splice(block, i, 1, { ...pass(s), k: 'return', x: x.args[0]! }), { was: 'road' })
     const [inner] = x.args
     // A function that prints by itself, inside a print that then has nothing to show.
     if (x.args.length === 1 && inner && set.loud.includes(called(inner).replace('.', ''))) add('shouted', 1.6, inner, () => { s.x = inner; return () => { s.x = x } }, { was: 'twice' })
@@ -291,6 +293,12 @@ export function onEntry(id: string, body: Stmt[], where: Stmt, d: Dialect, add: 
   add('unsorted', 6, where, first(call(where, 'sorted', x)), { was: id })
 }
 
+/** the last line under a line, however far in it stands */
+function deepest(s: Stmt): Stmt {
+  const below = (s.k === 'if' || s.k === 'for' || s.k === 'while' ? [s.body, s.other] : s.k === 'try' ? [s.body, ...s.catches.map(c => c.body), s.other, s.last] : s.k === 'with' ? [s.body] : []).findLast(b => b.length)?.at(-1)
+  return below ? deepest(below) : s
+}
+
 export function onDef(s: Stmt & { k: 'def' }, assigned: string[], d: Dialect, add: Add): void {
   const { params, body } = s
   onOrderOf(params, s, add)
@@ -306,8 +314,10 @@ export function onDef(s: Stmt & { k: 'def' }, assigned: string[], d: Dialect, ad
   }
   const last = body.at(-1)
   if (d.java || !last || last.k === 'return' || s.name === '__init__') return
-  for (const id of new Set([...assigned, ...params.map(p => p.name)])) if (id !== 'self') add('nothing', 2.9, last, () => splice(body, body.length, 0, { ...pass(s), k: 'return', x: as(s, { k: 'name', id }) }), { now: id })
-  for (const c of constants(as(s, { k: 'lit', v: null }), d)) if (!(c.k === 'lit' && c.v === null)) add('nothing', 3.8, last, () => splice(body, body.length, 0, { ...pass(s), k: 'return', x: c }), { now: '' })
+  // The new line belongs at the very end, below everything that hangs under the last one.
+  const end = deepest(last)
+  for (const id of new Set([...assigned, ...params.map(p => p.name)])) if (id !== 'self') add('nothing', 2.9, end, () => splice(body, body.length, 0, { ...pass(s), k: 'return', x: as(s, { k: 'name', id }) }), { now: id })
+  for (const c of constants(as(s, { k: 'lit', v: null }), d)) if (!(c.k === 'lit' && c.v === null)) add('nothing', 3.8, end, () => splice(body, body.length, 0, { ...pass(s), k: 'return', x: c }), { now: '' })
 }
 
 /** Two names in the first line of a function that stand in each other's place. */

@@ -10,7 +10,7 @@ import type { At, Expr, ExprKind, Stmt, StmtKind } from './tree'
 export type SlipName =
   | 'edge' | 'flip' | 'test' | 'logic' | 'clause' | 'half' | 'zero' | 'case'
   | 'sign' | 'cut' | 'swap' | 'group' | 'term' | 'step' | 'piece'
-  | 'off' | 'range' | 'place' | 'slice' | 'number' | 'start' | 'frozen' | 'quoted' | 'name' | 'item' | 'firsts'
+  | 'off' | 'range' | 'place' | 'slice' | 'number' | 'word' | 'start' | 'frozen' | 'quoted' | 'name' | 'item' | 'firsts'
   | 'echo' | 'early' | 'late' | 'reset' | 'kept' | 'inside' | 'outside' | 'order' | 'extra' | 'again' | 'partner'
   | 'elif' | 'chain' | 'first' | 'once'
   | 'wiped' | 'grow' | 'count' | 'shared' | 'floor' | 'unkept'
@@ -46,6 +46,8 @@ export interface Setting {
   numbers: number[]
   /** what the program's objects keep: left, next, coins */
   parts: string[]
+  /** the words of all the nights and of the program itself, for the ones in quotes that miss a letter */
+  words: string[]
   /** the program's own functions */
   own: string[]
   /** the ones that print by themselves */

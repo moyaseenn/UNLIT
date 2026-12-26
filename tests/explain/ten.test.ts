@@ -81,7 +81,7 @@ const CASES: Case[] = [
   ['65-functions', 'floor0', 'def fare(km, rate):\n    return "km * rate"', /gives back `"km \* rate"`.*only say it/, /Without the quotes I work it out/],
   ['65-functions', 'floor0', 'def fare(km, rate):\n    return km, rate', /comma/, /`\*` stands between them/],
   ['65-functions', 'floor0', 'def fare(km, rate):\n    return price', /`price`, and nothing has that name/, /called `km` and `rate`/],
-  ['65-functions', 'floor0', 'def fare(km, rate):\n    price = km * rate', /without a `return`/, /hands the answer to whoever called/],
+  ['65-functions', 'floor0', 'def fare(km, rate):\n    price = km * rate', /^The function ends with line 2, and no `return` came before that/, /hands the answer to whoever called/],
   ['65-functions', 'floor0', 'fare = km * rate', /`km`.*comes in when somebody calls `fare`.*no `def` yet/, /The first line says `def`/],
   ['65-functions', 'floor1', 'def shortage(need, have):\n    if have >= need:\n        return "0"\n    return need - have', /gives back `"0"`.*a number was needed/, /without quotes/],
   ['65-functions', 'floor1', 'def shortage(need, have):\n    if have > need:\n        0\n    return need - have', /Line 3 says `0`, and then it is gone/, /`return` hands the answer/],

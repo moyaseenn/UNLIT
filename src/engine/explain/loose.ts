@@ -9,6 +9,7 @@
 import { finding, needs, type Look, type Rule } from './look'
 import { called } from './mini/graft'
 import { walk, type Expr, type Stmt } from './mini/tree'
+import { endOf, roundsFor, seatIn, type Seat } from './place'
 import { printed, rowsOf, short, tick, type Finding } from './say'
 
 type Node = Expr | Stmt
@@ -61,7 +62,7 @@ function locals(tree: Stmt[], up: Map<object, Node>): Local[] {
 
 const EMPTY = (x: Expr): boolean => (x.k === 'items' && !x.xs.length) || (x.k === 'dict' && !x.keys.length) || (x.k === 'new' && !x.args.length && !x.body && /^(ArrayList|LinkedList|HashMap|LinkedHashMap|TreeMap|HashSet|LinkedHashSet|TreeSet|ArrayDeque|StringBuilder)$/.test(x.type)) || (x.k === 'call' && !x.args.length && /^(list|dict|set|deque)$/.test(called(x)))
 /** tools that only look at what is there */
-const LOOKS = /^(print|len|str|sorted|list|sum|max|min|any|all|\.(println|print|get|contains|containsKey|containsValue|size|isEmpty|keys|values|items|keySet|entrySet|join|equals|getOrDefault|toString|count|index|indexOf|getFirst|getLast|valueOf|length))$/
+const LOOKS = /^(print|len|str|sorted|list|sum|max|min|any|all|\.(println|print|get|contains|containsKey|containsValue|size|isEmpty|keys|values|items|keySet|entrySet|join|equals|getOrDefault|toString|count|index|indexOf|getFirst|getLast|valueOf|length|reverse|sort))$/
 /** Does this place only read the list, and never fill it or hand it on? */
 function onlyLooks(e: Expr, up: Map<object, Node>): boolean {
   const by = up.get(e)
@@ -72,7 +73,15 @@ function onlyLooks(e: Expr, up: Map<object, Node>): boolean {
   return ['return', 'cmp', 'bool', 'un', 'if', 'while', 'loop', 'for', 'cond', 'format', 'bin'].includes(by.k)
 }
 
-export interface LooseEnd { what: 'unused' | 'empty' | 'still' | 'hollow'; line: number; id: string; word?: string }
+/** Is this only handed out: given back, printed, or put into a list as it is? */
+function goesOut(e: Expr, up: Map<object, Node>): boolean {
+  const by = up.get(e)
+  return by?.k === 'return' || (by?.k === 'items' && goesOut(by, up)) || (by?.k === 'call' && by.fn !== e && /^(print|str|\.append|\.println)$/.test(called(by)))
+}
+/** the lines among which this one stands */
+function blockOf(tree: Stmt[], s: Stmt): Stmt[] | undefined { let found: Stmt[] | undefined; walk(tree, { stmt: (x, block) => { if (x === s) found = block } }); return found }
+
+export interface LooseEnd { what: 'unused' | 'empty' | 'still' | 'count' | 'hollow'; line: number; id: string; word?: string; /** where in the loop the line belongs in which that was meant to change */ end?: Seat; /** the last line that changes it, for a value nobody uses */ last?: number }
 
 /** The first loose end in the program, likeliest cause first. */
 export function looseEnd(tree: Stmt[], code: string, java: boolean, came: (name: string) => boolean): LooseEnd | undefined {
@@ -87,11 +96,21 @@ export function looseEnd(tree: Stmt[], code: string, java: boolean, came: (name:
   for (const { id, sets, changes, reads } of names) {
     const [first] = sets
     if (sets.length !== 1 || changes.length || !reads.length || !first || !reads.every(e => onlyLooks(e, up))) continue
-    if (EMPTY(first.x)) return { what: 'empty', line: first.line, id }
-    if (first.x.k === 'lit' && first.x.v === null) return { what: 'still', line: first.line, id, word: java ? 'null' : 'None' }
+    const loop = roundsFor(tree, first.line, id), end = loop && { end: seatIn(loop) }
+    // `been = {0}`, and then only `if new not in been`
+    const asked = first.x.k === 'items' && first.x.xs.length === 1 && loop && reads.every(e => { const by = up.get(e); return by?.k === 'cmp' && by.rs.includes(e) && /in$/.test(by.ops[0]!) })
+    if (EMPTY(first.x) || asked) return { what: 'empty', line: first.line, id, ...end }
+    if (first.x.k === 'lit' && first.x.v === null) return { what: 'still', line: first.line, id, word: java ? 'null' : 'None', ...end }
+  }
+  // `count = 0`, a loop, `return count`: a number that only ever goes out
+  for (const { id, sets, changes, reads } of names) {
+    const [first] = sets, loop = first && sets.length === 1 && !changes.length && reads.length && first.x.k === 'num' && first.x.v < 2 && reads.every(e => goesOut(e, up)) ? roundsFor(tree, first.line, id) : undefined
+    if (loop && first?.x.k === 'num') return { what: 'count', line: first.line, id, word: String(first.x.v), end: seatIn(loop) }
   }
   const idle = names.find(l => l.sets.length && !l.reads.length)
-  return idle && { what: 'unused', line: idle.sets[0]!.line, id: idle.id }
+  // It is worked out over several lines, and after the last of them somebody had to take it.
+  const block = idle?.changes.length ? blockOf(tree, idle.sets[0]!) : undefined, by = block?.findLast(s => idle!.changes.some(c => c.line >= s.line && c.line <= Math.max(s.endLine, endOf([s]))))
+  return idle && { what: 'unused', line: idle.sets[0]!.line, id: idle.id, ...(by && { last: endOf([by]) }) }
 }
 
 export const loose: Rule = k => {
@@ -100,10 +119,18 @@ export const loose: Rule = k => {
   return end && told(k, end)
 }
 
-function told(k: Look, { what, line, id, word }: LooseEnd): Finding {
+/** the end of a loop, where a line is missing */
+export const LAST = ({ line, out }: Seat): string => (out ? `Line ${line} can already leave the loop, and no line in there` : `Line ${line} is the last line of the loop, and no line in there`)
+
+function told(k: Look, { what, line, id, word, end, last }: LooseEnd): Finding {
   const row = Math.max(0, k.c.value ? 0 : k.g.findIndex((r, i) => r !== k.w[i])), { bad, value } = k.c
   const out = `${k.came(row)} ${value ? tick(short(bad.gotText)) : printed(k.g[row] ?? '')}. ${needs(k, value ? tick(short(bad.wantText)) : printed(k.w[row] ?? k.w[0]!))}`
   const say = (fact: string): string[] => [`${fact} ${out}`, fact]
+  // The line that is missing belongs in the loop, so the moth sits at its end.
+  if (end && what === 'empty') return finding(k, 'stale-loaf', say(`${LAST(end)} puts anything in \`${id}\`.`), [`Line ${line} makes \`${id}\` empty. What a loop looks at is gone in the next round, unless a line puts it somewhere.`, 'What a loop looks at is gone in the next round, unless a line puts it somewhere.'], { line: end.line })
+  if (end && what === 'still') return finding(k, 'stale-loaf', say(`${LAST(end)} gives \`${id}\` another value.`), [`From line ${line} on it is \`${word}\`. A name keeps its first value until a line with \`=\` gives it a new one.`, 'A name keeps its first value until a line with `=` gives it a new one.'], { line: end.line })
+  if (end && what === 'count') return finding(k, 'round-rider', [`${LAST(end)} changes \`${id}\`. It is still \`${word}\` from line ${line}.`, `${LAST(end)} changes \`${id}\`.`], 'What grows in a loop gets its new value there, once in every round.', { line: end.line, fix: 'coins = coins + 1' })
+  if (last && what === 'unused') return finding(k, 'dropped-result', say(`\`${id}\` is ready on line ${last}, and no line ever uses it.`), 'A value that nobody uses changes nothing. Say in words what this one is for.', { line: last })
   if (what === 'empty') return finding(k, 'stale-loaf', say(`Line ${line} makes \`${id}\` empty, and no line puts anything in it.`), 'What a loop looks at is gone in the next round, unless a line puts it somewhere.', { line })
   if (what === 'still') return finding(k, 'stale-loaf', say(`Line ${line} starts \`${id}\` at \`${word}\`, and no line gives it another value.`), 'A name keeps its first value until a line with `=` gives it a new one.', { line })
   if (what === 'unused') return finding(k, 'dropped-result', say(`\`${id}\` is saved on line ${line}, and no line ever uses it.`), 'A value that nobody uses changes nothing. Say in words what this one is for.', { line })

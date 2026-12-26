@@ -104,7 +104,7 @@ export const JAVA: Try[] = [
 
   // ---- it ran, and stopped
   body('a place past the end', 'ledge-walker', /Line 2 .*`3`/, 'int[] row = {4, 5, 6};\nSystem.out.println(row[3]);'),
-  body('a loop one place too far', 'ledge-walker', /Line 3 .*`3`/, 'int[] row = {4, 5, 6};\nfor (int i = 0; i <= row.length; i++) {\n    System.out.println(row[i]);\n}', '4\n5\n6'),
+  body('a loop one place too far', 'miscount', /^The loop on line 2 /, 'int[] row = {4, 5, 6};\nfor (int i = 0; i <= row.length; i++) {\n    System.out.println(row[i]);\n}', '4\n5\n6'),
   body('a letter past the end', 'ledge-walker', /Line 2 .*`4`/, 'String word = "lamp";\nSystem.out.println(word.charAt(4));'),
   body('a piece past the end', 'ledge-walker', /Line 2 /, 'String word = "lamp";\nSystem.out.println(word.substring(2, 9));'),
   body('a list place past the end', 'ledge-walker', /Line 2 .*`2`/, 'List<Integer> row = List.of(4, 5);\nSystem.out.println(row.get(2));'),
@@ -119,8 +119,8 @@ export const JAVA: Try[] = [
   body('a list changed while walking', 'twin', /Line 3|line 3|loop/, 'List<Integer> row = new ArrayList<>(List.of(4, 5, 6));\nfor (int n : row) {\n    if (n == 4) row.remove(0);\n}\nSystem.out.println(row);', '[5, 6]'),
   members('a method that calls itself for ever', 'endless-stair', /`down`/, 'static int down(int n) {\n    return down(n - 1);\n}', [say('down(4)'), '0']),
   body('a loop whose question never changes', 'round-rider', /line 2|Line 2/, 'int i = 0;\nwhile (i < 3) {\n    System.out.println(i);\n}', '0\n1\n2'),
-  body('a quiet loop without an end', 'round-rider', /line 3|Line 3/, 'int i = 0;\nint total = 0;\nwhile (i < 3) {\n    total += i;\n}\nSystem.out.println(total);', '3'),
-  body('an array of less than nothing', 'false-number', /Line 2 .*`-1`/, 'int n = -1;\nint[] row = new int[n];\nSystem.out.println(row.length);', '0'),
+  body('a quiet loop without an end', 'round-rider', /^A line is missing under line 4\. No line in there changes `i`/, 'int i = 0;\nint total = 0;\nwhile (i < 3) {\n    total += i;\n}\nSystem.out.println(total);', '3'),
+  body('an array of less than nothing', 'wrong-hook', /^Line 1 starts `n` at `-1`/, 'int n = -1;\nint[] row = new int[n];\nSystem.out.println(row.length);', '0'),
   members('an error the program threw itself', 'unsaid-warning', /Line 3 says `throw`/, 'static int half(int n) {\n    if (n <= 0) {\n        throw new IllegalArgumentException("n");\n    }\n    return n / 2;\n}', [say('half(4)'), '2'], [say('half(0)'), '0']),
 
   // ---- it ran, and said something else

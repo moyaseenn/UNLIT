@@ -6,16 +6,17 @@ import type { Dialect } from './dialect'
 import { onJavaClass, onJavaExpr, onJavaStmt } from './edits-java'
 import { onClass, onDef, onEntry, onStmt } from './edits-lines'
 import { markHandles, onExpr, onNames, onTraded } from './edits-values'
+import { onWords, wordsIn } from './edits-words'
 import { both, isPrint, type Add, type Edit, type Setting, type SlipName } from './graft'
 import { walk, type Expr, type Stmt } from './tree'
 
 /** Slips that are often made twice on one line. Then both places have to change at once. */
-const TWICE = new Set<SlipName>(['edge', 'flip', 'test', 'sign', 'cut', 'swap', 'off', 'place', 'frozen', 'name', 'case', 'tool', 'needless', 'item', 'paper', 'format'])
+const TWICE = new Set<SlipName>(['edge', 'flip', 'test', 'sign', 'cut', 'swap', 'off', 'place', 'frozen', 'name', 'case', 'tool', 'needless', 'item', 'paper', 'format', 'word'])
 /** Slips that are made all over a program, because the idea behind them was wrong from the start. */
 const EVERYWHERE = new Set<SlipName>(['needless', 'case', 'name', 'frozen'])
 
-export function editsFor(tree: Stmt[], d: Dialect, given: Map<string, string>, gives: boolean): Edit[] {
-  const out: Edit[] = [], all = new Map<string, Edit[]>(), set = about(tree, d, given, gives)
+export function editsFor(tree: Stmt[], d: Dialect, given: Map<string, string>, gives: boolean, words: string[] = []): Edit[] {
+  const out: Edit[] = [], all = new Map<string, Edit[]>(), set = about(tree, d, given, gives, words)
   let line: Edit[] = []
   const add: Add = (slip, rank, watch, apply, more) => {
     const { line: l, col, endLine, end } = watch, e = { slip, rank, watch, at: { line: l, col, endLine, end }, apply, ...more }
@@ -40,7 +41,7 @@ export function editsFor(tree: Stmt[], d: Dialect, given: Map<string, string>, g
   if (tree[0]) for (const id of given.keys()) onEntry(id, tree, tree[0], d, add)
   if (given.size && given.size < 5) onTraded(expressions(tree), tree[0]!, [...given.keys()], add, 4.6)
   walk(tree, {
-    expr: e => { onExpr(e, set, add); if (d.java) onJavaExpr(e, add) },
+    expr: e => { onExpr(e, set, add); onWords(e, set.words, add); if (d.java) onJavaExpr(e, add) },
     stmt: (s, block, i, around) => {
       close()
       const home = around.findLast(a => a.k === 'def'), own = home?.k === 'def' ? assigned(home.body) : []
@@ -58,12 +59,13 @@ export function editsFor(tree: Stmt[], d: Dialect, given: Map<string, string>, g
 }
 
 /** What the whole program tells before any edit is made. */
-function about(tree: Stmt[], d: Dialect, given: Map<string, string>, gives: boolean): Setting {
-  const numbers = new Set<number>(), parts = new Set<string>(), loud: string[] = []
+function about(tree: Stmt[], d: Dialect, given: Map<string, string>, gives: boolean, words: string[]): Setting {
+  const numbers = new Set<number>(), parts = new Set<string>(), loud: string[] = [], said = new Set(words)
+  walk(tree, { expr: e => { if (e.k === 'str') wordsIn(e.v).forEach(w => said.add(w)) } })
   walk(tree, { expr: e => { if (e.k === 'num' && Number.isInteger(e.v) && e.v > 0) numbers.add(e.v); if (e.k === 'call') markHandles(e) } })
   walk(tree, { expr: e => { if (e.k === 'attr' && !markHandles(e)) parts.add(e.name) } })
   walk(tree, { stmt: (s, _b, _i, around) => { const home = isPrint(s) && around.findLast(a => a.k === 'def'); if (home && home.k === 'def') loud.push(home.name) } })
-  return { d, given, gives, loud, numbers: [...numbers].slice(0, 6), parts: [...parts].slice(0, 6), own: tree.flatMap(s => (s.k === 'def' ? [s.name] : [])) }
+  return { d, given, gives, loud, words: [...said], numbers: [...numbers].slice(0, 6), parts: [...parts].slice(0, 6), own: tree.flatMap(s => (s.k === 'def' ? [s.name] : [])) }
 }
 
 /** every value in the program, wherever it stands */

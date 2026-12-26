@@ -14,6 +14,9 @@ function quote(s: string): string {
   return q + s.replace(/[\\\n\r\t]/g, c => ({ '\\': '\\\\', '\n': '\\n', '\r': '\\r', '\t': '\\t' })[c]!).replaceAll(q, '\\' + q) + q
 }
 
+/** nobody walks over more things than this at once */
+const MANY = 100_000
+
 export class Python extends Machine {
   protected readonly tooDeep = 'RecursionError'
   readonly globals = new Scope(null)
@@ -245,10 +248,11 @@ export class Python extends Machine {
     return this.raise('TypeError', `object of type '${this.kindOf(v).name}' has no len()`)
   }
 
+  /** A night may bring a billion drawers. A loop over them runs out of steps, and `list()` of them would have taken all the memory of the page. */
   * each(v: Value): Iterable<Value> {
     if (typeof v === 'string') { yield * v; return }
-    if (v instanceof Seq) { for (let i = 0; i < v.xs.length; i++) yield v.xs[i]!; return }
-    if (v instanceof Range) { for (let i = 0; i < v.length; i++) yield v.from + i * v.by; return }
+    if (v instanceof Seq) { for (let i = 0; i < v.xs.length; i++) { if (i === MANY) throw new Beyond('so long a list'); yield v.xs[i]! } return }
+    if (v instanceof Range) { for (let i = 0; i < v.length; i++) { if (i === MANY) throw new Beyond('so long a range'); yield v.from + i * v.by } return }
     if (v instanceof Dict || v instanceof Bag || v instanceof View) {
       const m = v instanceof View ? v.of.m : v.m, size = m.size
       for (const [, x] of m as Map<Key, Value | [Value, Value]>) {

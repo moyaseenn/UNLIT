@@ -26,7 +26,7 @@ import { PLAIN } from './moths'
 import { pythonError } from './python-errors'
 import { ruleFinding } from './rules'
 import { fit, MORE, rowsOf, SAY, source, spoken, tick, type Case, type Finding, type Ways } from './say'
-import { forgotten, halfAsked, idleLine, shapeFinding } from './shape'
+import { before, forgotten, halfAsked, idleLine, shapeFinding } from './shape'
 import { onceMore, slipFinding } from './slip-words'
 
 export { MOTHS, mothOf, streetMoth, type Moth } from './moths'
@@ -149,15 +149,36 @@ function wrong(c: Case): Finding {
   return rehearsal?.slip ? halfAsked(c, rehearsal) ?? (onceMore(c, rehearsal.slip) ? shapeFinding(c, rehearsal) : slipFinding(c, rehearsal, rehearsal.slip)) : shapeFinding(c, rehearsal)
 }
 
-/** The error says where it stopped. When the line that led there is proved as well, it is the second thing to say. */
+/** errors that say the whole of what went wrong */
+const WHOLE = new Set(['twin', 'unsaid-warning'])
+
+/**
+ * The error says where it stopped. When one change on another line makes every night right, that is the line to look at: the moth sits there, its line is
+ * told first, and where the program stopped comes after it.
+ */
 function withCause(f: Finding, c: Case, rehearsal: Rehearsal | undefined): Finding {
-  if (!rehearsal?.slip) return f
+  if (!rehearsal) return f
+  const kind = c.bad.error?.kind ?? '', unknown = /^(?:NameError|UnboundLocalError)$/.test(kind), first = unknown || WHOLE.has(f.species) ? undefined : before(c, rehearsal)
+  if (first?.line && first.line !== f.line) return after(first, f)
+  if (first || !rehearsal.slip) return f
   const cause = slipFinding(c, rehearsal, rehearsal.slip), say = fit(cause.say, SAY)
   if (!say || !cause.line || cause.line === f.line) return f
   // An error in the night's own call has no line to sit on. The cause has one.
   if (!f.line) return cause
-  // The words about the error may name that line already, and what keeps a loop going stands inside it.
-  const told = new RegExp(`\\b[Ll]ine ${cause.line}\\b`).test([f.say, f.more].flat().join(' ')), outside = f.species === 'round-rider' && cause.line < f.line
-  // How many values a call hands over can be counted right there.
-  return told || outside || f.species === 'extra-guest' ? f : { ...f, more: [say, ...[f.more ?? []].flat()] }
+  const { slip, at, was } = rehearsal.slip
+  // `if best is None and far < least`: the question went too far, and `least` is fine.
+  if (unknown && slip === 'logic' && f.species === 'empty-jar') return { ...cause, more: [fit(f.say, SAY) ?? '', ...[cause.more ?? []].flat()] }
+  // Of a name that nobody knows, the error says more than any change does. And two lines the wrong way round are both of them wrong: the moth stays on the one that stopped.
+  if (unknown || (slip === 'order' && (was === String(f.line) || at.line === f.line))) return { ...f, more: [...(slip === 'name' ? [] : [say]), ...[f.more ?? []].flat()] }
+  // What keeps a loop going stands inside it, and how many values a call hands over can be counted right there.
+  if ((f.species === 'round-rider' && cause.line < f.line) || f.species === 'extra-guest') return f
+  // A change where the program stopped would do as well, or the error itself is all there is to say. Then nothing proves the other line.
+  const here = f.line ? rehearsal.on(f.line) : undefined
+  if (WHOLE.has(f.species) || (here && here.rank <= rehearsal.slip.rank + 1)) return { ...f, more: [say, ...[f.more ?? []].flat()] }
+  return after(cause, f)
+}
+/** The cause first, and then where the program stopped because of it. */
+function after(cause: Finding, f: Finding): Finding {
+  const say = fit(cause.say, SAY), end = fit(f.say, SAY)
+  return say && end ? { ...cause, say: [`${say} ${end}`, say], more: [end, ...[cause.more ?? []].flat()] } : cause
 }

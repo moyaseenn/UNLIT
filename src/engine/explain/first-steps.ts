@@ -5,6 +5,8 @@
  * All of them are about Python, and about jobs that light a sign.
  */
 import { finding, firstRow, isNumber, needs, noText, texts, type Look, type Rule } from './look'
+import { LAST } from './loose'
+import { roundsFor, seatIn, treeOf } from './place'
 import { printed, rowsOf, short, tick } from './say'
 
 const TEXT = /(?<![\w}])(["'])((?:\\.|(?!\1)[^\\])*)\1/g
@@ -136,7 +138,8 @@ export const neverMoved: Rule = k => {
     if (!name || i < loop || !k.walk.ran.has(i + 1)) continue
     const from = all.findIndex(r => new RegExp(`^\\s*${name}\\s*=(?!=)`).test(r)), start = /=\s*(-?\d+(?:\.\d+)?)\s*$/.exec(all[from] ?? '')?.[1], wrong = k.c.value ? k.got : k.g[firstRow(k)]
     if (!start || from > loop || wrong !== start || all.some((r, j) => j !== from && new RegExp(`(?<![\\w.])${name}\\s*(?:[-+*/%]|//)?=(?!=)|\\bfor\\b.*(?<![\\w.])${name}\\b.*\\bin\\b`).test(r))) continue
-    return finding(k, 'round-rider', `\`${name}\` is \`${start}\` from line ${from + 1} on. No line in the loop changes it.`, 'What grows in a loop gets its new value there, once in every round.', { line: i + 1, fix: 'coins = coins + 1' })
+    const tree = treeOf('python', k.c.code), rounds = tree && roundsFor(tree, from + 1, name), end = rounds && seatIn(rounds), more = ['What grows in a loop gets its new value there, once in every round.']
+    return end ? finding(k, 'round-rider', `${LAST(end)} changes \`${name}\`. It is still \`${start}\` from line ${from + 1}.`, more, { line: end.line, fix: 'coins = coins + 1' }) : finding(k, 'round-rider', `\`${name}\` is \`${start}\` from line ${from + 1} on. No line in the loop changes it.`, more, { line: i + 1, fix: 'coins = coins + 1' })
   }
   return undefined
 }

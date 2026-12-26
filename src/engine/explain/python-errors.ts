@@ -10,6 +10,7 @@ import type { RunError } from '../types'
 import { split } from './evidence'
 import { HANDY } from './handy'
 import { bare, quietly } from './look'
+import { aboveLoop, askedOnly, calledOtherwise, madeOtherwise, stuckLoop } from './made'
 import { endedIn, hung, short, tall, tick, type Finding, type Ways } from './say'
 
 export interface Trouble {
@@ -64,6 +65,26 @@ function homeOf(k: Trouble, line: number): number {
   return 0
 }
 const indentOf = (row: string): number => row.length - row.trimStart().length
+/** the last line of code above this one, from 1, or 0 */
+const codeAbove = (k: Trouble, line: number): number => k.rows.slice(0, Math.max(0, line - 1)).findLastIndex(r => r.trim() && !r.trimStart().startsWith('#')) + 1
+const firstWord = (row: string): string => tick(/^\W*\w*/.exec(row.trim())![0])
+/**
+ * A line at the left edge, with lines of one function above and below it. The one below can't be read, and it is not the one that is wrong: a `return` further
+ * on belongs to that function, and it would stand outside of it.
+ */
+function tooFarOut(k: Look): Told | undefined {
+  const line = codeAbove(k, k.line), row = k.rows[line - 1] ?? '', over = codeAbove(k, line), at = k.indent(k.line), home = /^\s*def\s+(\w+)/.exec(k.rows[homeOf(k, over) - 1] ?? '')?.[1]
+  if (!line || !home || /^\s*(?:def|class)\b/.test(row) || homeOf(k, line) || k.indent(over) < at) return undefined
+  const below = k.rows.slice(k.line - 1), end = below.findIndex(r => r.trim() && indentOf(r) < at), own = end < 0 ? below : below.slice(0, end)
+  if (!own.some(r => /^\s*return\b/.test(r))) return undefined
+  return { line, span: undefined, say: `Line ${line} stands too far to the left. The lines above and below it belong to \`${home}\`.`, more: `Go in front of ${firstWord(row)} and press the space bar until it stands right above the first letter of line ${k.line}.` }
+}
+/** One line alone starts 5 spaces in, right under a `:`, and everything after it starts 4 spaces in. The one that is alone is the crooked one. */
+function crooked(k: Look): Told | undefined {
+  const line = codeAbove(k, k.line), over = codeAbove(k, line), at = k.indent(k.line), one = k.indent(line)
+  if (!over || !/:\s*(?:#.*)?$/.test(k.rows[over - 1]!) || at !== k.indent(over) + 4 || Math.abs(one - at) > 3) return undefined
+  return { line, span: undefined, say: `Line ${line} starts ${spaces(one)}, and line ${k.line} starts ${at}. They belong together, and only line ${line} stands crooked.`, more: `Go in front of ${firstWord(k.rows[line - 1]!)} and press \`Backspace\` until it stands right above the first letter of line ${k.line}.` }
+}
 /**
  * `fare(rides)`, and the mistake shows inside `fare`, on a line nobody wrote tonight:
  * the call handed over a whole row where the function takes one of them.
@@ -227,8 +248,11 @@ const ROWS: Row[] = [
   ...HANDY,
   // Names -------------------------------------------------------------------------
   [/^NameError$/, /name '(true|false|none)' is not defined/, 'tall-letter', k => ({ say: `${k.L} says \`${k.m[1]}\`. I know \`${tall(k.m[1]!)}\`, with a capital.`, more: ['Capitals count. `True`, `False` and `None` are the three words that begin with one.', 'To me a capital and a small letter are two different letters.'] })],
+  // The line that made the name can be the one with the slip in it, and then the moth sits up there (made.ts).
+  [/^(?:NameError|UnboundLocalError)$/, /(?:name|variable) '(\w+)'/, 'nearly', k => askedOnly(k) ?? calledOtherwise(k) ?? madeOtherwise(k)],
   [/^NameError$/, /name '(\w+)'/, 'tall-letter', k => {
     const { near } = k.d, name = k.m[1]!
+    if (near && /^\s*\./.test(k.rest) && madeOn(k, near)) { const none = aboveLoop(k); if (none) return none }
     return near && near !== name && near.toLowerCase() === name.toLowerCase() ? { say: `${k.L} says \`${name}\`. I only know \`${near}\`. A capital makes it another name.`, more: 'Small letters and capitals are different letters to me, in every name.' } : undefined
   }],
   [/^NameError$/, /name '(\w+)'/, 'crossed-sign', k => (new RegExp(`^\\s*${k.m[1]}\\s*==`).test(k.row) ? { say: `${k.L} asks with \`==\`, and nobody hears the answer. So \`${k.m[1]}\` is still a name with nothing in it.`, more: 'To save something under a name, use one `=`.', fix: 'count = 5' } : undefined)],
@@ -249,7 +273,7 @@ const ROWS: Row[] = [
   }],
   [/^NameError$/, /name '(\w+)'/, 'nearly', k => {
     // Python offered one of its own names, `max` for `mas`. What hangs there tonight, or was saved above, is nearer to what was meant.
-    const name = k.m[1]!, all = [...new Set([...k.known, ...k.rows.flatMap(r => names(r))])].filter(n => n !== name && !BUILTIN.test(n) && !KIND.test(n) && (k.known.includes(n) || setOn(k, n).length))
+    const name = k.m[1]!, all = [...new Set([...k.known, ...k.rows.flatMap(r => names(r))])].filter(n => n !== name && !BUILTIN.test(n) && !KIND.test(n) && (k.known.includes(n) || setOn(k, n).some(l => homeOf(k, l) === homeOf(k, k.line) || !homeOf(k, l)) || madeOn(k, n)))
     const own = name.length > 2 && k.line ? all.find(n => slips(name, n) === 1) ?? all.find(n => n.length > 2 && (name.startsWith(n) || n.startsWith(name)) && Math.abs(n.length - name.length) < 4) : undefined
     return own ? { say: `${k.L} says \`${name}\`. Nothing has that name. There is a \`${own}\`.`, more: 'Put the two side by side and compare them letter by letter.' } : undefined
   }],
@@ -265,6 +289,7 @@ const ROWS: Row[] = [
     if (owner && /^\s*class\b/.test(owner)) return { species: 'silent-bell', say: `${k.L} calls \`${name}()\` on its own. It belongs to a class, so an object has to stand in front of it.`, more: 'A dot joins the two. Inside the class, the object is called `self`.', fix: 'lamp.on()' }
     return made > k.line ? { say: `${k.L} uses \`${name}\`. It is made on line ${made}, and I am not there yet.`, more: 'I read from top to bottom. A `def` has to stand above the first line that calls it.' } : undefined
   }],
+  [/^(?:NameError|UnboundLocalError)$/, /(?:name|variable) '(\w+)'/, 'empty-jar', k => aboveLoop(k)],
   [/^NameError$/, /name '(\w+)'/, 'empty-jar', k => {
     const name = k.m[1]!, all = setOn(k, name), here = new RegExp(`\\b${name}\\s*(?:[-+*/%]=|=(?!=).*\\b${name}\\b)`).test(noText(k.row))
     if (here) return { say: `${k.L} works with the old value of \`${name}\`, and there is no old value yet.`, more: `Give \`${name}\` a value above this line first. For a sum that starts with nothing, that is \`0\`.`, fix: 'coins = 0\ncoins = coins + 5' }
@@ -482,6 +507,8 @@ const ROWS: Row[] = [
     const word = k.m[1] ?? (k.m[2] === 'function' ? 'def' : 'class'), rest = k.rows.slice(Number(k.m[3])).some(r => r.trim() && !r.trimStart().startsWith('#'))
     return rest ? { say: `Line ${k.m[3]} ends with \`:\`, and line ${k.line} does not stand further in.`, more: `What belongs to the \`${word}\` starts 4 spaces further in than the \`${word}\` does.`, ...form(word) } : { say: `Line ${k.m[3]} ends with \`:\`, and nothing comes after it.`, ...(word === 'else' && !/^\s*else\b/m.test(k.answer) ? { more: ['When nothing happens on that road, it needs no line at all. Take the `else:` out.'] } : { more: `Below \`${word}\` stands at least one line. ${FURTHER}`, ...form(word) }) }
   }],
+  [/^IndentationError$/, /unexpected indent/, 'leaning-line', tooFarOut],
+  [/^IndentationError$/, /unindent does not match/, 'leaning-line', crooked],
   [/^IndentationError$/, /unexpected indent/, 'leaning-line', k => {
     const above = k.rows.slice(0, k.line - 1).findLastIndex(r => r.trim() && !r.trimStart().startsWith('#')) + 1, under = above ? `right under the first letter of line ${above}` : 'at the left edge'
     const back = `Go in front of \`${/^\W*\w*/.exec(k.row.trim())![0]}\` and press \`Backspace\` until it stands ${under}.`
@@ -826,6 +853,8 @@ function around(k: Look): number {
 function endless(was: Look): Told | undefined {
   const step = hung(was.error, was.line)
   if (step) return step
+  const stuck = stuckLoop(was, around(was))
+  if (stuck) return stuck
   const line = around(was), k: Look = line === was.line ? was : { ...was, line, row: was.rows[line - 1]! }
   const told = endlessAt(k)
   return told && line !== was.line ? { ...told, line, span: undefined } : told

@@ -9,6 +9,7 @@
 import type { Lang, RunError, RunReport, Task } from '../../types'
 import { JAVA, PYTHON } from './dialect'
 import { editsFor } from './edits'
+import { wordsIn } from './edits-words'
 import type { Edit } from './graft'
 import { Bag, Dict, lettersOf, Real, Seq, type Machine, type Value } from './machine'
 import { javaRoom, meets, passes, pythonRoom, seen, type Outcome, type Room } from './rehearse'
@@ -26,6 +27,10 @@ export interface Rehearsal {
   /** the first failing try, run here */
   bad: Outcome
   slip?: Slip
+  /** the likeliest change on one line alone that would do as well */
+  on(line: number): Slip | undefined
+  /** Would every night come out right with this change? */
+  mends(change: () => () => void): boolean
 }
 
 /** Steps for the program as it stands, and for all the edits together: well under a tenth of a second. */
@@ -36,18 +41,24 @@ export function rehearse(lang: Lang, code: string, task: Task, report: RunReport
   if (lang === 'git') return undefined
   try {
     const room = lang === 'java' ? javaRoom(code, task) : pythonRoom(code, task, files)
-    const runs = report.checks.map(c => room.run(c.index, STEPS))
-    if (!report.checks.every((c, i) => agrees(runs[i]!, c, task))) return undefined
     const first = report.checks.findIndex(c => !c.ok)
-    const used = Math.max(...runs.map(o => STEPS - o.machine.steps))
+    // One night may come to something this small reader does not know, like the root of a number below zero. The others still show that it reads the program right, and a change has to light that night as well.
+    const runs = report.checks.map((c, i) => (i === Math.max(0, first) ? room.run(c.index, STEPS) : within(() => room.run(c.index, STEPS))))
+    if (!report.checks.every((c, i) => !runs[i] || agrees(runs[i], c, task))) return undefined
+    // A program that never ends says nothing about how long the right one takes. Its other nights do, and without any the right one is taken to be short.
+    const ran = runs.filter(o => o !== undefined), ends = ran.filter(o => !/Limit$/.test(o.error ?? '')), used = Math.max(0, ...ends.map(o => STEPS - o.machine.steps)), endless = ends.length < ran.length
     // An edit that starts to run much longer than the original has made an endless loop.
-    const slip = first < 0 ? undefined : findSlip(room, lang, task, report.checks[first]!.index, Math.min(STEPS, 1500 + used * 4))
-    return { room, bad: runs[Math.max(0, first)]!, ...(slip && { slip }) }
+    const one = Math.min(STEPS, 6000 + used * 4), bad = report.checks[Math.max(0, first)]?.index ?? 0
+    const find = (only?: number) => (first < 0 ? undefined : findSlip(room, lang, task, bad, one, only, endless ? 2 * ALL : ALL)), slip = find(), purse = { left: ALL }
+    return { room, bad: runs[Math.max(0, first)]!, ...(slip && { slip }), on: find, mends: change => first >= 0 && purse.left > 0 && lights(room, task, bad, one, change, purse) }
   } catch (e) {
     if (e instanceof Beyond) return undefined
     throw e
   }
 }
+
+/** What this gives, or nothing when it is more than this small reader knows. */
+function within<T>(run: () => T): T | undefined { try { return run() } catch (e) { if (e instanceof Beyond) return undefined; throw e } }
 
 /** The piece of code that was at work when an error came, and the values it was made from, as the language writes them; '' for one that cannot be written. */
 export interface Culprit { at?: At; parts: string[] }
@@ -96,6 +107,12 @@ export function agrees(o: Outcome, c: RunReport['checks'][number], task: Task): 
   return c.got === undefined || meets(o.value ?? null, c.got)
 }
 
+/** every word in what the nights hand over and want back */
+function wordsOf(x: unknown, out = new Set<string>()): string[] {
+  if (typeof x === 'string') wordsIn(x).forEach(w => out.add(w)); else if (x && typeof x === 'object') Object.values(x).forEach(v => wordsOf(v, out))
+  return [...out]
+}
+
 /** The names a night sets before the program runs, with their values on the first one. */
 function given(task: Task, room: Room): Map<string, string> {
   const names = new Map<string, string>()
@@ -138,21 +155,21 @@ function shows(e: Edit, m: Machine, given: (name: string) => Value | undefined):
 /** Does the second of two neighbours belong in front of the first? Two kinds that cannot be compared have no order. */
 function later(m: Machine, a: Value, b: Value): boolean { try { return m.test('<', b, a) } catch { return false } }
 
-function findSlip(room: Room, lang: Lang, task: Task, bad: number, one: number): Slip | undefined {
-  const all = [...room.trees].flatMap(([file, tree]) => editsFor(tree as Stmt[], lang === 'java' ? JAVA : PYTHON, file ? new Map() : given(task, room), task.mode === 'function').map(e => ({ ...e, file })))
-  // The failing try goes first, since most edits do not mend it.
-  const order = [bad, ...task.checks.map((_, i) => i).filter(i => i !== bad)]
-  let left = ALL
+/** Does every night come out right with this change? The failing one goes first, since most changes do not mend it. `purse` pays for the steps. */
+function lights(room: Room, task: Task, bad: number, one: number, change: () => () => void, purse: { left: number }): boolean {
+  const undo = change()
+  try {
+    return within(() => [bad, ...task.checks.map((_, i) => i).filter(i => i !== bad)].every(i => { const o = room.run(i, one); purse.left -= one - Math.max(0, o.machine.steps); return passes(o, task.checks[i]!, task) })) ?? false
+  } finally { undo() }
+}
+
+function findSlip(room: Room, lang: Lang, task: Task, bad: number, one: number, only?: number, most = ALL): Slip | undefined {
+  const words = wordsOf(task.checks), all = [...room.trees].flatMap(([file, tree]) => editsFor(tree as Stmt[], lang === 'java' ? JAVA : PYTHON, file ? new Map() : given(task, room), task.mode === 'function', words).map(e => ({ ...e, file })))
+  const purse = { left: most }
   for (const e of all.sort((a, b) => a.rank - b.rank)) {
-    if (left < 0) return undefined
-    const undo = e.apply()
-    let right = false
-    try {
-      right = order.every(i => { const o = room.run(i, one); left -= one - Math.max(0, o.machine.steps); return passes(o, task.checks[i]!, task) })
-    } catch (x) {
-      if (!(x instanceof Beyond)) throw x
-    } finally { undo() }
-    if (!right) continue
+    if (purse.left < 0) return undefined
+    if (only !== undefined && (e.at.line !== only || e.file)) continue
+    if (!lights(room, task, bad, one, () => e.apply(), purse)) continue
     const as = room.run(bad, STEPS, { watch: e.watch })
     if (shows(e, as.machine, name => room.given(bad, name))) return { ...e, as }
   }
