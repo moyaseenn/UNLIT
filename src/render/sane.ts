@@ -15,8 +15,8 @@ type Many = { [i: number]: number; length: number }
 const AXES = ['x', 'y', 'z', 'w'] as const
 type Vec = { x: number; y: number; z?: number; w?: number }
 
-/** The graphics card counts with half as many digits as we do: what is still a number here, like 1e39, is already infinite there */
-const fine = (n: number): boolean => Math.abs(n) < 1e30
+/** The graphics card counts with half as many digits as we do, and the light multiplies every way with itself: what is still a number here, like 1e20, is already infinite there. Nothing in the town is anywhere near this big */
+const fine = (n: number): boolean => Math.abs(n) < 1e12
 
 export class Sane {
   /** the last good numbers of everything, by the thing itself */
