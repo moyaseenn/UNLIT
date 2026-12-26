@@ -27,18 +27,24 @@ Mo: "I don't know if he's moving like an actual fire. I feel like he's not." So 
 
 | | Real fire | Ours until then: board, lantern | Ours now: board, lantern |
 |---|---|---|---|
-| Its height swings by (standard deviation) | 29 % | 9 %, 4 % | 12 %, 7 % |
-| Tall against short (95th against 5th percentile) | 2.7 | 1.35, 1.12 | 1.48, 1.24 |
-| Its width over the face swings by | 67 % | 25 %, 17 % | 34 %, 28 % |
-| Bulges run up it, heights a second | 6 to 7 | none do | 7.5 to 8, 8 to 8.6 |
-| Bends of its edge run up it | 5 to 7 | 3.2 to 4.5, 3.9 to 5.6 | 6 to 7, 6 to 7 |
-| Two moments cover each other by | 17 % | 66 %, 69 % | 58 %, 61 % |
-| Tongues beside each other on top | 1.8 | 3.1, always | 2.3, 2.4 |
-| A piece that tore off, of its size | 5.7 % | 0.7 %, 0 % | 1.5 %, 0.2 % (the iron roof hides it) |
+| Its height swings by (standard deviation) | 29 % | 9 %, 4 % | 13 %, 6 % |
+| Tall against short (95th against 5th percentile) | 2.7 | 1.35, 1.12 | 1.51, 1.21 |
+| Its width over the face swings by | 67 % | 25 %, 17 % | 32 %, 24 % |
+| Bulges run up it, heights a second | 6 to 7 | none do | 8.4 to 9.6, 9.6 to 11 |
+| Bends of its edge run up it | 5 to 7 | 3.2 to 4.5, 3.9 to 5.6 | 6.6 to 8.6, 6.6 to 13 |
+| Two moments cover each other by | 17 % | 66 %, 69 % | 64 %, 68 % |
+| Tongues beside each other on top | 1.8 | 3.1, always | 2.3, 2.5 |
+| A piece that tore off, of its size | 5.7 % | 0.7 %, 0 % | 1.4 %, 0.1 % (the iron roof hides it) |
 | Its face goes up and down by (of its height) | | 2 % | 0.1 % |
 
 What gave it away: it was too calm, no bulge ran up it, the same three horns grew slowly on its sides, what tore off was a crumb, and its face bobbed with every beat and changed its size, so the one part that should be calm wasn't.
 It stays calmer than a real fire on purpose: it's somebody who stands beside the words, and somebody reads those. Not measured: a candle (that film's address didn't open).
+
+Somebody who hadn't built it looked at it again the same day and found three things, and all three are different now. All *measured*, 480 pictures at 60 a second (calm, reading, proud, calm):
+
+- **How fast it burns came from its size.** On the board it's 9 cm high, so it did 5.8 beats a second there and in the pictures above only 3.1. That was flickering and no fire. Now it burns like one of 30 cm wherever it stands: 3.15 calm, 3.8 proud, 6 when a line is wrong.
+- **Its top was gone from one picture to the next.** 9 of 32 big drops had a neck before that. Now a neck gets thinner and thinner until it tears, the piece over it keeps the shape it had, gets darker, frays and is burnt up after 0.17 to 0.26 seconds: 16 of 22. The rest are side tongues that end.
+- **Proud, it looked like a bottle** (a thin neck with a thick head on it): 13 pictures, now 5, and those are the ones where it's tearing. Pictures with crumbs beside it: 99, now 46. Pictures with a slit over its brows: 78, now 64.
 
 ## How the best make somebody out of it
 
@@ -53,7 +59,7 @@ The bar is [THE-ONE-red-hood.jpg](../../pictures/mo/pictures/THE-ONE-red-hood.jp
 
 1. **One flame.** The same body in the lantern and on the sign. When it's out, the lantern has an ember, and the light in the street comes from where the flame is.
 2. **Its shape is where its gas was.** We keep where the foot stood over the last third of a second and hang the body on that, plus the wind. So it leans, trails and swings past by itself, and nobody animates it.
-3. **30 cm high in the glass, so about three beats a second**, and no beat is as long or as high as the one before. What is at a height left its shoulders a moment ago, so bulges, necks and bends run up it by themselves, faster the higher they get. The top grows long, tears off and drops back. All that only over its face. Its light changes under 5 %. Whoever told their computer that they want less motion gets a third of all that.
+3. **It burns like a fire of 30 cm, so about three beats a second, also where it's only 9 cm high**, and no beat is as long or as high as the one before. What is at a height left its shoulders a moment ago, so bulges, necks and bends run up it by themselves, faster the higher they get. The top grows long, gets a neck, tears off there and drops back. All that only over its face. Its light changes under 5 %. Whoever told their computer that they want less motion gets a third of all that.
 4. **A fire from the foot to the tip.** A narrow foot, widest at a bit under half its height, small flames that climb its flanks and go out again, a few low ones that spread over the ground when it lands. Without them the lower half was an egg.
 5. **Its arms are two of its flames** that it has learned to use. They grow out of it like any other, with no seam at the shoulder, and end in one big flame and a small one for the thumb.
 6. **Its eyes are white with a dark, warm middle**, far apart and low. (First they were two dark holes, like the dark spot round a real wick. From two metres away nobody saw where it looked, and that's what it's for.)

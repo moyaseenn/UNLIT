@@ -5,8 +5,8 @@
 import { BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, GLSL3, Mesh, OneFactor, OneMinusSrcAlphaFactor, RawShaderMaterial, Vector3, Vector4, ZeroFactor, type IUniform } from 'three'
 import type { Ink } from '../../render/ink'
 
-/** The body is a chain of this many strokes. This many licks of three strokes each come out of it or have torn off, a few more burn in front of its belly, and an arm has five */
-export const SPINE = 9, LICKS = 13, FRONTS = 3, ARM = 5, FRONT_AT = SPINE + LICKS * 3, ARMS_AT = FRONT_AT + FRONTS * 3, STROKES = ARMS_AT + ARM * 2
+/** The body is a chain of this many strokes. Its top is one of four more while it gets a neck and tears off, and flies on as that, up to three of them at once. This many licks of three strokes each come out of it or stay behind it in flight, a few more burn in front of its belly, and an arm has five */
+export const SPINE = 9, CAP = 4, CAPS = 3, LICKS_AT = SPINE + CAP * CAPS, LICKS = 13, FRONTS = 3, ARM = 5, FRONT_AT = LICKS_AT + LICKS * 3, ARMS_AT = FRONT_AT + FRONTS * 3, STROKES = ARMS_AT + ARM * 2
 
 const VERT = /* glsl */ `precision highp float;
 in vec3 position; uniform mat4 viewMatrix, projectionMatrix; uniform vec3 uFoot, uRight, uUp, uAxis; uniform vec4 uBox; uniform float uNear; out vec2 vP; out float vDeep;
@@ -15,7 +15,7 @@ void main() { vP = mix(uBox.xy, uBox.zw, position.xy * .5 + .5); vec4 v = viewMa
 
 const FRAG = (edge: boolean): string => /* glsl */ `precision highp float; precision highp int; precision highp sampler2D;
 in vec2 vP; in float vDeep; uniform vec3 uAxis; uniform vec4 uRoom, uHole; // in the glass of a lantern: where the iron foot ends and the iron roof begins, how wide the glass is there and in the middle (half of it). 0 = no glass. uHole: where the wick is on this card. z: 0 = the lantern is closed. Else it is on its way through the chimney: over the height w it is out, and what is further beside the lantern than z isn't behind it
-uniform sampler2D tNoise; uniform float uTanY, uResY; uniform vec4 uAB[${STROKES}], uRS[${STROKES}]; uniform int uLicks;
+uniform sampler2D tNoise; uniform float uTanY, uResY; uniform vec4 uAB[${STROKES}], uRS[${STROKES}]; uniform int uBones, uLicks;
 uniform vec4 uBody;  // how high it is at rest (metres), how wide its belly is (half of it), a number of its own, its own clock in steps of a twelfth of a second
 uniform vec4 uFlow;  // which way its gas runs (cos, sin), how much of it is blue, how bright
 uniform vec4 uHead;  // the middle of its face, how far it is tilted (cos, sin)
@@ -42,19 +42,19 @@ void main() {
   if (uRoom.w > 0.) { vec2 q = p - uHole.xy; float h = dot(q, uAxis.xy), s = abs(q.x * uAxis.y - q.y * uAxis.x); bool glass = h > uRoom.x && h < uRoom.y && s < mix(uRoom.z, uRoom.w, sin(3.14159 * clamp(h / uRoom.y, 0., 1.))); if (!glass && (uHole.z == 0. || (h < uHole.w && s < uHole.z))) discard; }
   // ---- the shape, and three more inside it, each of them thinner than the one round it. Less than 0 is inside. A tongue only melts into the body where it comes out of it, so there is night between the tongues
   float dO = 1e3, dM = 1e3, dY = 1e3, dC = 1e3, way = 0., near = 1e3, no = .03 * S, hand = 0.;
-  for (int i = 0; i < ${SPINE}; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; vec2 a = uAB[i].zw - uAB[i].xy, b = p - uAB[i].xy; hand = a.x * b.y - a.y * b.x; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
+  for (int i = 0; i < uBones; i++) { vec3 l = stroke(i, p); float r = l.z, s = l.y, d = l.x + r; if (l.x < near) { near = l.x; way = s; vec2 a = uAB[i].zw - uAB[i].xy, b = p - uAB[i].xy; hand = a.x * b.y - a.y * b.x; } dO = min(dO, l.x); dM = min(dM, d - r * (.90 - .42 * s) + no * s * s * .6); dY = min(dY, d - r * (.80 - .50 * s) + no * s * s); dC = min(dC, d - r * (.60 - .55 * s) + no * s); }
   // its flanks are never smooth: small barbs run up along them with the gas, faster and further apart the higher they get, each one comes out slowly and is gone at once, as on every flame
-  if (uBits.y > .5) { float u = 5.2 * sqrt(max(way, 0.)) - uBits.w + step(0., hand) * .5 + uBody.z * 3., n = floor(u), f = u - n, one = noise(vec2(n * .173 + uBody.z, step(0., hand) * .4 + .3)); float barb = f * smoothstep(1., .62, f) * smoothstep(.30, .62, one) * smoothstep(.04, .16, way) * smoothstep(.92, .55, way); dO -= S * .060 * barb; dM -= S * .034 * barb; }
+  if (uBits.y > .5) { float u = 5.2 * sqrt(max(way, 0.)) - uBits.w + step(0., hand) * .5 + uBody.z * 3., n = floor(u), f = u - n, one = noise(vec2(n * .173 + uBody.z, step(0., hand) * .4 + .3)); float barb = f * smoothstep(1., .62, f) * smoothstep(.30, .62, one) * smoothstep(.04, .16, way) * max(smoothstep(.92, .55, way), smoothstep(1.0, 1.1, way)); dO -= S * .060 * barb; dM -= S * .034 * barb; }
   for (int j = 0; j < uLicks; j++) {
-    float o = 1e3, m = 1e3, y = 1e3, s0 = 0.; for (int q = 0; q < 3; q++) { vec3 l = stroke(${SPINE} + j * 3 + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = l.y; } if (l.x < o) s0 = l.y; o = min(o, l.x); m = min(m, d - l.z * (.74 - .42 * l.y)); y = min(y, d - l.z * (.44 - .40 * l.y)); }
-    float k = S * mix(.085, .012, smoothstep(.40, .72, s0)); dO = smin(dO, o, k); dM = smin(dM, m, k * .8); dY = smin(dY, y, k * .6);
+    float o = 1e3, m = 1e3, y = 1e3, s0 = 0.; for (int q = 0; q < 3; q++) { vec3 l = stroke(${LICKS_AT} + j * 3 + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = l.y; } if (l.x < o) s0 = l.y; o = min(o, l.x); m = min(m, d - l.z * (.74 - .42 * l.y)); y = min(y, d - l.z * (.44 - .40 * l.y)); }
+    float k = S * mix(.085, .018, smoothstep(.40, .72, s0)); dO = smin(dO, o, k); dM = smin(dM, m, k * .8); dY = smin(dY, y, k * .6);
   }
   // its arms are two of its flames that it has learned to use: they grow out of it like any other. Only the lower half of one is painted once more over the body, where a hand lies in front of it
   float dFree = dO, dArm = 1e3, rArm = 1.; if (uBits.y > .5) for (int k = 0; k < 2; k++) {
     float o = 1e3, m = 1e3, y = 1e3; for (int q = 0; q < ${ARM}; q++) { vec3 l = stroke(${ARMS_AT} + k * ${ARM} + q, p); float d = l.x + l.z; if (l.x < near) { near = l.x; way = .30 + .55 * l.y; } o = min(o, l.x); m = min(m, d - l.z * .62); y = min(y, d - l.z * .20); if (q > 0 && l.x < dArm) { dArm = l.x; rArm = l.z; } }
     dO = smin(dO, o, S * .05); dM = smin(dM, m, S * .05); dY = smin(dY, y, S * .035);
   }
-  float dBody = dO;
+  float dBody = dO, old = smoothstep(1.06, 1.9, way); // old: how long ago this piece tore off (it goes on counting where its top ends, see Piece in flame.ts)
   float ink = uMore.x * S * .017; if (dO > ink + S * .09) discard;
 
   // ---- the brush: long strokes that run with the gas, and the hairs in them. They wander up with it, twelve drawings a second
@@ -62,9 +62,10 @@ void main() {
   q.x += (noise(vec2(q.y * .22 + seed, t * .11)) - .5) * .16;                                       // (no stroke is straight)
   float broad = noise(vec2(q.x * 1.35 + seed, q.y * .30 - t * .70)) - .5, hair = noise(vec2(q.x * 3.7 + seed * 1.7, q.y * .34 - t * .74)) - .5;
   float thin = smoothstep(.30, 1.0, way), fray = S * (broad * mix(.045, .075, thin) + hair * mix(.020, .042, thin) * close), ragged = S * (broad * mix(.018, .030, thin) + hair * mix(.004, .018, thin) * close); dBody += ragged; dArm += ragged * .5;
+  dBody += S * old * (.010 + .16 * max(0., hair * .7 + broad + .04)); // what tore off falls to shreds, along the way it goes
 
   // ---- five colours, from the outside in, each darker and redder than the one inside it. The blue comes up from the foot, where a real flame has it too
-  float blue = uFlow.z, cold = smoothstep(blue * 1.5 + .02, blue * 1.5 - .16, q.y + broad * .22) * step(.001, blue);
+  float blue = uFlow.z, cold = max(smoothstep(blue * 1.5 + .02, blue * 1.5 - .16, q.y + broad * .22) * step(.001, blue), smoothstep(.5, .8, blue) * step(1., way));
   vec3 RED = mix(vec3(.800, .195, .085), vec3(.200, .190, .600), cold), ORANGE = mix(vec3(.970, .440, .105), vec3(.270, .390, .870), cold), GOLD = mix(vec3(1., .680, .180), vec3(.420, .640, .980), cold), LIGHT = mix(vec3(1., .845, .400), vec3(.670, .850, 1.), cold), PALE = mix(vec3(1., .955, .730), vec3(.900, .970, 1.), cold), DEEP = RED * vec3(.74, .52, .70), DARK = mix(vec3(.180, .045, .070), vec3(.060, .055, .200), cold);
   vec3 c = mix(RED, DEEP, smoothstep(.09, .15, hair) * .8 * close);
   float org = cov(dBody + S * mix(.020, .036, thin) + fray * .5); c = mix(c, mix(ORANGE, RED, smoothstep(.13, .19, hair + broad * .4) * .55 * close), org);
@@ -72,6 +73,7 @@ void main() {
   // the light layers end in tongues of their own, higher and lower ones, so inside it burns as well and isn't rings in an egg
   float yel = cov(max(dY + S * .008 + fray * .7, (q.y - tall * (.44 + .34 * tips(q.x, .115, t, seed))) * S * .55)) * gld; c = mix(c, mix(LIGHT, GOLD, smoothstep(.12, .20, hair - broad * .3) * .55 * close), yel);
   float pal = cov(max(dC + fray * .5, (q.y - tall * (.17 + .26 * tips(q.x + .3, .098, t * .6, seed + .4))) * S * .5)) * yel; c = mix(c, PALE, pal * .92);
+  c = mix(c, DEEP * .82, old * .85);                                                                 // and gets dark, like anything that glows and cools
   // the foot: a thin cup of blue at its edge, where the gas has only just caught fire
   float cup = smoothstep(.045, .025, q.y + broad * .30 + hair * .16) * uBits.x; c = mix(c, mix(vec3(.520, .420, .860), vec3(.310, .235, .690), cov(-(dBody + S * .020) + fray * .4)), cup * cov(-(dBody + S * .046) + fray * .6) * .92);
 
@@ -123,7 +125,7 @@ export type Uniforms = Record<string, IUniform>
 export function card(ink: Ink): { solid: Mesh; edge: Mesh; u: Uniforms; dispose(): void } {
   const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3])
   const four = (n: number): Vector4[] => Array.from({ length: n }, () => new Vector4()), own: Uniforms = {
-    uNear: { value: 0 }, uAxis: { value: new Vector3(0, 1, 0) }, uRoom: { value: new Vector4() }, uHole: { value: new Vector4() }, uFoot: { value: new Vector3() }, uRight: { value: new Vector3(1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uBox: { value: new Vector4(-1, -1, 1, 1) }, uAB: { value: four(STROKES) }, uRS: { value: four(STROKES) }, uLicks: { value: 0 },
+    uNear: { value: 0 }, uAxis: { value: new Vector3(0, 1, 0) }, uRoom: { value: new Vector4() }, uHole: { value: new Vector4() }, uFoot: { value: new Vector3() }, uRight: { value: new Vector3(1, 0, 0) }, uUp: { value: new Vector3(0, 1, 0) }, uBox: { value: new Vector4(-1, -1, 1, 1) }, uAB: { value: four(STROKES) }, uRS: { value: four(STROKES) }, uBones: { value: SPINE }, uLicks: { value: 0 },
     uBody: { value: new Vector4(1, 0.3, 0, 0) }, uFlow: { value: new Vector4(0, 1, 0, 1) }, uHead: { value: new Vector4(0, 0, 1, 0) }, uEyes: { value: new Vector4(1, 1, 0, 0) }, uLids: { value: new Vector4() }, uMouth: { value: new Vector4(0, 1, 1, 1) }, uMore: { value: new Vector4(1, 1, 0, 1) }, uBits: { value: new Vector4(1, 1, 1, 0) },
   }, u: Uniforms = { tNoise: ink.shared.tNoise!, uTanY: ink.shared.uTanY!, uResY: ink.shared.uResY!, ...own }
   const make = (edge: boolean): Mesh => {

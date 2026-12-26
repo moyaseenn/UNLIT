@@ -5,7 +5,7 @@
 // (Measured next to a real fire of its size, picture by picture: docs/research/real/flame.md.) Two of its flames it has learned to use: they are its arms. They point at the word it reads and go over its head when a line is wrong.
 import { Group, Vector3, type PerspectiveCamera, type Vector4 } from 'three'
 import type { Ink } from '../../render/ink'
-import { ARM, ARMS_AT, card, FRONT_AT, LICKS, SPINE } from './flame-paint'
+import { ARM, ARMS_AT, CAP, CAPS, card, FRONT_AT, LICKS, LICKS_AT, SPINE } from './flame-paint'
 
 /** calm: nothing to do. work: it reads, or works something out. wide: a surprise. shut: it doesn't look. proud: it worked. flat: that can't be all. sad: it didn't work. wrong: this line is broken, it ducks. holds: its lantern is thrown about and it holds on to the glass with both hands. hello: it waves */
 export type Mood = 'calm' | 'work' | 'wide' | 'shut' | 'proud' | 'flat' | 'sad' | 'wrong' | 'holds' | 'hello'
@@ -48,9 +48,13 @@ const chance = (n: number): number => { const x = Math.sin(n * 127.1 + 3.7) * 43
 /** a number between -1 and 1 that wanders and never goes the same way twice: at every whole t it is somewhere else, and it gets there softly. n: which one of them */
 const wanders = (t: number, n: number): number => { const i = Math.floor(t), u = t - i, a = chance(i * 1.31 + n * 57.3), b = chance((i + 1) * 1.31 + n * 57.3); return (a + (b - a) * u * u * (3 - 2 * u)) * 2 - 1 }
 /** where in a beat the top is highest and tears off, and how long it takes to drop back. Then it is low for a moment */
-const TEARS = 0.62, DROPS = 0.24
-/** how high its top is in its beat, about -1 to 1: it climbs, tears, and drops back much faster than it came. How far is different every time, and now and then a beat is hardly one */
-const top = (beats: number): number => { const k = Math.floor(beats), t = beats - k, high = -0.15 + 1.35 * chance(k * 2.9 + 0.7), low = (n: number): number => -0.45 - 0.65 * chance(n * 1.9 + 0.3); return t < TEARS ? mix(low(k), high, soft(0, TEARS, t)) : mix(high, low(k + 1), soft(TEARS, TEARS + DROPS, t)) }
+const TEARS = 0.7, DROPS = 0.22
+/** how high its top gets in a beat, and how low it is before that, about -1 to 1. Different every time, and now and then a beat is hardly one */
+const peak = (k: number): number => -0.15 + 1.35 * chance(k * 2.9 + 0.7), low = (k: number): number => -0.45 - 0.65 * chance(k * 1.9 + 0.3)
+/** how high it is right now: it climbs, a high one faster and faster (the gas in it doesn't stop when it tears), and drops back much faster than it came */
+const top = (beats: number): number => { const k = Math.floor(beats), t = beats - k, high = peak(k), u = Math.min(1, t / TEARS); return t < TEARS ? mix(low(k), high, mix(soft(0, 1, u), u ** 1.7, soft(0.1, 0.5, high))) : mix(high, low(k + 1), soft(TEARS, TEARS + DROPS, t)) }
+/** It burns like a fire this high (metres), wherever it stands. On the board it is only 9 cm, but there we see it from close by, and a real flame that small beats six times a second: next to words somebody reads that only flickers */
+const LIKE = 0.3
 /** whoever told their computer that they want less motion gets a flame that hardly flickers */
 const less = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
 type P = [number, number]
@@ -65,16 +69,22 @@ class Spring {
 }
 
 /** along its body, from the foot to the tip: where the points of its spine are, how thick it is there standing and flying. What is over TOP burns wild, what is under it is its face and stays where it is */
-const TOP = 0.44, AT = [0, 0.1, 0.2, 0.32, TOP, 0.56, 0.68, 0.79, 0.9, 1], STANDS = [0.18, 0.40, 0.66, 0.91, 1, 0.84, 0.56, 0.34, 0.16, 0], FLIES = [0.9, 1.08, 1, 0.78, 0.57, 0.42, 0.3, 0.195, 0.1, 0]
+const TOP = 0.44, OVER = 1 - TOP, AT = [0, 0.1, 0.2, 0.32, TOP, 0.56, 0.68, 0.79, 0.9, 1], STANDS = [0.18, 0.40, 0.66, 0.91, 1, 0.84, 0.56, 0.34, 0.16, 0], FLIES = [0.9, 1.08, 1, 0.78, 0.57, 0.42, 0.3, 0.195, 0.1, 0], FACE = AT.indexOf(TOP)
+/** the same for what is over TOP, 0 to 1 from there to the tip. And what tears off there: where the points of its spine are, from the neck to its own tip, and how thick it is: thin at both ends, because it is pulled out of the rest */
+const UPPER = AT.slice(FACE + 1).map(s => (s - TOP) / OVER), PIECE = [0.22, 0.46, 0.74, 1], THICK = [0.15, 0.23, 0.16, 0]
+/** a number of a row at any place between its points */
+const along = (at: readonly number[], v: readonly number[], x: number): number => { let i = 1; while (i < at.length - 1 && at[i]! < x) i++; return mix(v[i - 1]!, v[i]!, clamp((x - at[i - 1]!) / (at[i]! - at[i - 1]!))) }
 /** the flames that lick out of it: which side, where they start, how far out they go first, how long and wide they get, and how many of them there are in a beat. Each one is born low, runs up the edge, stretches, lets go and is gone, and the next one from there
  * is another one: other side, other place, other size, and now and then none. So there is never the same crown on it. Two of them (the ones from under a tenth) spread over the ground from its foot, so it is a fire down there as well and no egg */
-const LICK = [{ side: -1, from: 0.24, out: 0.62, long: 0.44, wide: 0.088, every: 0.63, seed: 0.13 }, { side: 1, from: 0.3, out: 0.58, long: 0.41, wide: 0.08, every: 0.71, seed: 0.62 }, { side: 1, from: 0.14, out: 0.85, long: 0.36, wide: 0.07, every: 0.57, seed: 0.35 }, { side: -1, from: 0.46, out: 0.5, long: 0.4, wide: 0.06, every: 0.87, seed: 0.88 }, { side: 1, from: 0.52, out: 0.45, long: 0.36, wide: 0.052, every: 0.97, seed: 0.5 }, { side: -1, from: 0.02, out: 1.25, long: 0.4, wide: 0.07, every: 0.47, seed: 0.27 }, { side: 1, from: 0.03, out: 1.2, long: 0.35, wide: 0.064, every: 0.53, seed: 0.71 },
-  { side: -1, from: 0.11, out: 0.8, long: 0.4, wide: 0.082, every: 0.59, seed: 0.76 }]
+const LICK = [{ side: -1, from: 0.24, out: 0.62, long: 0.44, wide: 0.088, every: 0.79, seed: 0.13 }, { side: 1, from: 0.3, out: 0.58, long: 0.41, wide: 0.08, every: 0.89, seed: 0.62 }, { side: 1, from: 0.14, out: 0.85, long: 0.36, wide: 0.07, every: 0.71, seed: 0.35 }, { side: -1, from: 0.46, out: 0.5, long: 0.4, wide: 0.06, every: 1.09, seed: 0.88 }, { side: 1, from: 0.52, out: 0.45, long: 0.36, wide: 0.052, every: 1.21, seed: 0.5 }, { side: -1, from: 0.02, out: 1.25, long: 0.4, wide: 0.07, every: 0.59, seed: 0.27 }, { side: 1, from: 0.03, out: 1.2, long: 0.35, wide: 0.064, every: 0.66, seed: 0.71 },
+  { side: -1, from: 0.11, out: 0.8, long: 0.4, wide: 0.082, every: 0.74, seed: 0.76 }]
 /** the small ones in front of its belly: how far beside the middle, how long and wide, how many beats they live. The one in the middle stays under its mouth */
 const FRONT = [{ x: -0.62, long: 0.36, wide: 0.075, every: 0.49, seed: 0.4 }, { x: 0.66, long: 0.31, wide: 0.068, every: 0.57, seed: 0.05 }, { x: 0.12, long: 0.17, wide: 0.06, every: 0.66, seed: 0.77 }]
-const FREE = LICKS - LICK.length
+const FREE = LICKS - LICK.length - CAPS + 1
 
-/** a piece that tore off: it goes on rising on its own and is gone after two tenths of a second */
+/** The top of it that tore off, just as it was in that moment: a chain of points from its foot, how thick it is there, how far up the flame that was. It rises with the gas, is pulled long, cools down from below and falls to shreds (flame-paint.ts) */
+interface Piece { at: Vector3; pts: P[]; r: number[]; s: number[]; age: number; life: number; seed: number; /** the letters it may not reach, how high they are in the world */ top: number }
+/** what stays behind in the air when it flies: a small bit that is gone at once */
 interface Torn { at: Vector3; go: Vector3; way: P; age: number; life: number; long: number; wide: number; bend: number; /** the letters it may not reach, how high they are in the world */ top: number }
 
 /** What it is told, once for every picture. */
@@ -113,7 +123,9 @@ export class Fire {
   /** how fast its foot went, the newest first: right, up, seconds since then */
   private past: [number, number, number][] = []; private flew = 0; /** 1 in the air: then the gas burns hot all the way down and there is no blue at its foot */ private airs = 0; private wick = new Vector3(); private rode = false
   private last = new Vector3(); private fresh = true
-  private beats: number; private clock = 0; private climbs = 0; private tore = 0
+  private beats: number; private clock = 0; private climbs = 0; private tore = 0; private press = 1; private crest = 0
+  /** the beat in which its top tears off: which one that is, how far up its top half (0 to 1) the neck is, from which moment on it gets thin, and whether it has torn already */
+  private cut: { beat: number; neck: number; from: number; torn: boolean } | null = null; private pieces: Piece[] = []
   private stretch = new Spring(0, 17, 0.3); private sway = new Spring(0, 15, 0.26); private tilt = new Spring(0, 16, 0.8)
   private eye: [Spring, Spring] = [new Spring(0, 24, 0.9), new Spring(0, 24, 0.9)]
   private lid = 0; private blinks = 1.4; private torn: Torn[] = []
@@ -135,13 +147,14 @@ export class Fire {
     // Once a place isn't a number, everything that swings would never be one again, and the card would stand there as a white block
     this.group.visible = Number.isFinite(o.at.x + o.at.y + o.at.z + o.high); if (!this.group.visible) { this.fresh = true; return }
     if (!Number.isFinite(this.last.x + this.last.y + this.last.z + this.beats + (this.past[0]?.[0] ?? 0) + (this.past[0]?.[1] ?? 0))) { this.fresh = true; if (!Number.isFinite(this.beats)) this.beats = 0 }
+    if (!Number.isFinite(this.press + this.crest)) { this.press = 1; this.crest = 0 }
     dt = clamp(dt, 1e-3, 0.05); this.clock += dt
     const e = o.camera.matrixWorld.elements; RIGHT.set(e[0]!, e[1]!, e[2]!); UP.set(e[4]!, e[5]!, e[6]!); BACK.set(e[8]!, e[9]!, e[10]!)
     const f = {} as Feel; for (const k of PARTS) f[k] = this.feel[k].to(FEEL[o.mood][k], dt)
     const S = Math.max(0.01, o.high), glass = !!o.up // (nothing high burns endlessly fast, and is never seen again)
 
     // ---- how its foot moves. In the glass only a jolt counts, outside every metre
-    if (this.fresh || o.put) { this.last.copy(o.at); this.past.length = 0; this.fresh = false; this.torn.length = 0 }
+    if (this.fresh || o.put) { this.last.copy(o.at); this.past.length = 0; this.fresh = false; this.torn.length = this.pieces.length = 0 }
     V.copy(o.at).sub(this.last); this.last.copy(o.at)
     if (o.chimney) { const { wick, up } = o.chimney; if (this.rode) V.addScaledVector(Q.copy(wick).sub(this.wick), soft(RING + 0.3, RING, Q2.copy(o.at).sub(wick).dot(up)) * -1); this.wick.copy(wick) } this.rode = !!o.chimney // as long as it's in the lantern its air comes along with that
     V.divideScalar(dt); const old = this.past[0], vx = V.dot(RIGHT), vy = V.dot(UP), k = Math.min(1, dt * 40), held = o.goes === 'walks' ? Math.min(1, (0.72 * 1.25 * Math.sqrt(S / 0.3)) / Math.max(1e-3, Math.hypot(vx, vy))) : o.goes === 'flies' ? 1.5 : 1, nx = old ? old[0] + (vx * held - old[0]) * k : vx * held, ny = old ? old[1] + (vy * held - old[1]) * k : vy * held
@@ -160,17 +173,36 @@ export class Fire {
     const fast = (this.flew = glass ? this.flew * Math.exp(-dt * 13) : clamp((hard.reduce((a, b) => a + b, 0) / hard.length - 0.9) / 1.0, -0.12, 1.5)), fly = soft(0.25, 1.15, fast), longer = 1 + 0.5 * fast
 
     // ---- its beat. No two are just as long. how: how wild it is right now, 0.45 when it is calm. What moves it goes up with the gas: what is at the height s now left its shoulders `gas(s)` beats ago, and the higher the faster
-    const now = Math.floor(this.beats), rate = (1.68 / Math.sqrt(0.6 * S)) * 0.78 * f.rate * (0.55 + 1.05 * chance(now * 1.7 + 0.9)) * (less?.matches ? 0.6 : 1), before = Math.floor(this.beats + 1 - TEARS); this.beats += dt * rate; this.climbs = (this.climbs + dt * rate * 3.4) % 1000
-    const how = (1 - Math.exp(-8 * f.beat)) * (less?.matches ? 0.3 : 1) * (1 - 0.8 * fly), puff = top(this.beats), lag = Math.min(1.1, takes * rate * 0.95), gas = (s: number): number => this.beats - lag * s ** 0.7
+    const like = this.face ? LIKE : S, now = Math.floor(this.beats), rate = (1.68 / Math.sqrt(0.6 * like)) * 0.78 * f.rate * (0.55 + 1.05 * chance(now * 1.7 + 0.9)) * (less?.matches ? 0.6 : 1); this.beats += dt * rate; this.climbs = (this.climbs + dt * rate * 3.4) % 1000
+    const how = (1 - Math.exp(-8 * f.beat)) * (less?.matches ? 0.3 : 1) * (1 - 0.8 * fly), puff = top(this.beats), beat = Math.floor(this.beats), t = this.beats - beat, climbs = Math.sqrt(like * 0.3) / 1.25, lag = Math.min(1.1, climbs * rate * 0.95), gas = (s: number): number => this.beats - lag * s ** 0.7
     // its top half gets longer and shorter, its belly hardly. Under an iron roof it has less room to grow
-    const reach = glass ? 0.92 + how * puff * 0.7 : 1.02 + (puff < 0 ? 0.55 * how * puff : 0.95 * (1 - Math.exp(-2.3 * how * puff))), still = f.tall * (1 + q) * longer, high = S * Math.max(0.3, still) * long, over = 1 - TOP, grow = still * (TOP + over * reach), calm = (S * 0.27 * f.wide) / Math.max(0.5, (1 + q) * longer ** 0.3), belly = calm * (1 - 0.12 * how * puff), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
+    const grows = (p: number): number => glass ? 0.92 + how * p * 0.7 : 1.05 + (p < 0 ? 0.8 * (Math.exp(1.7 * how * p) - 1) : 1.25 * (1 - Math.exp(-2.3 * how * p)))
+    // In most beats its top tears off. For a moment before that (at least four pictures, unless it is frightened) it gets a neck, thinner and thinner, and when that is nothing any more, all that is over it flies on by itself. What is left ends where the neck was
+    let { cut } = this; if (cut && beat > cut.beat && cut.torn) cut = this.cut = null
+    if (!cut && this.face && !o.chimney && fly < 0.2 && !less?.matches && peak(beat) > 0.62 - f.beat * 4) { const from = TEARS - clamp(0.09 * rate, 0.3, 0.52); if (t >= from && t < TEARS - 0.08) cut = this.cut = { beat, neck: 0.52 + 0.16 * chance(beat * 4.1), from: Math.max(from, t), torn: false } }
+    if (cut && !cut.torn && fly > 0.45) cut = this.cut = null
+    const tears = !!cut && !cut.torn && (beat > cut.beat || t >= TEARS), neck = cut && !cut.torn ? cut.neck : 1, thin = neck < 1 ? (tears ? 1 : clamp((t - cut!.from) / (TEARS - cut!.from)) ** 1.15) * soft(0.45, 0.2, fly) : 0
+    const reach = !cut || (!cut.torn && !tears) ? grows(puff) : tears ? grows(peak(cut.beat)) : mix(cut.neck * grows(peak(cut.beat)), grows(low(cut.beat + 1)), soft(TEARS, TEARS + DROPS, t))
+    const still = f.tall * (1 + q) * longer, high = S * Math.max(0.3, still) * long, grow = still * (TOP + OVER * grows(puff)), calm = (S * 0.27 * f.wide) / Math.max(0.5, (1 + q) * longer ** 0.3), belly = calm * (1 - 0.12 * how * puff), shake = f.shiver * Math.sin(this.clock * 61) * 0.012 * S
 
-    // ---- the spine: from the foot along the gas. Bulges and necks run up it, and bends, and at rest its tip curls over like the point of a hood, to one side and then to the other
-    const thick = AT.map((s, i) => { const g = gas(s), fat = how * soft(0.26, 0.62, s) * (1.35 * wanders(g * 2.7 + this.seed * 31, 1) + 0.5 * wanders(g * 5.3, 2)), r = belly * mix(STANDS[i]!, FLIES[i]!, fly) * (1 + clamp(fat, -0.6, 0.75)); return s >= TOP ? Math.min(r, mix((1 - s) * high * reach * 0.47, r, fly)) : r }) // (what is left when the top is gone ends in a point as well: a fire is never bald)
+    // ---- the spine: from the foot along the gas. How far up a point is (chain) counts in its height at rest, so what moves up it doesn't care how long its top is right now: over 1 is higher than that
+    const all = OVER * reach, chain = [...AT.slice(0, FACE + 1), ...UPPER.map(a => TOP + all * neck * a), ...(neck < 1 ? PIECE.map(a => TOP + all * (neck + (1 - neck) * a)) : [])], last = AT.length - 1
+    // 1: it ducks, or stands under letters. Then its tongues are longer and further out and its middle doesn't swell much, or it would be a ball and no fire
+    const ducks = clamp((1 - f.tall * this.press) / 0.35)
+    // how thick its top half is so far up (0 to 1), if it is so long: at the end it is a point, a fire is never bald
+    const form = (a: number, size: number): number => Math.min(belly * mix(along(AT, STANDS, TOP + OVER * a), along(AT, FLIES, TOP + OVER * a), fly), mix((1 - a) * size * high * 0.47, 1e3, fly))
+    // bulges and necks run up it. Over its brows it never gets much thinner than its face, and nothing over that is much wider than what carries it, or it would look like a bottle
+    const swells = (s: number): number => 1 + clamp(how * soft(0.3, 0.68, s) * (1.6 * wanders(gas(s) * 2.7 + this.seed * 31, 1) + 0.6 * wanders(gas(s) * 5.3, 2)), mix(-0.16, -0.6, soft(0.55, 0.85, s)), 0.8 - 0.6 * ducks)
+    const shade: number[] = [], thick = chain.map((s, i) => {
+      if (i <= FACE) { shade.push(s); return belly * mix(STANDS[i]!, FLIES[i]!, fly) * swells(s) }
+      const body = i <= last, a = body ? UPPER[i - FACE - 1]! : PIECE[i - last - 1]!, whole = body ? a * neck : neck + (1 - neck) * a; shade.push(TOP + OVER * mix(whole, body ? a : 0.6 + 0.4 * a, thin))
+      return mix(form(whole, all), body ? form(a, all * neck) : belly * THICK[i - last - 1]!, thin) * swells(s)
+    }); for (let i = FACE + 1, least = thick[FACE]!; i <= last; i++) { thick[i] = Math.min(thick[i]!, least * 1.3); least = Math.min(least, thick[i]!) }
+    // and bends run up it, and at rest its tip curls over like the point of a hood, to one side and then to the other
     const pts: P[] = [], bent: P[] = [], hood = f.curl * (1 - fly) * clamp(0.25 + 1.5 * wanders(this.beats * 0.31 + this.seed * 7, 3), -1, 1); let x = up[0] * thick[0]! * 0.92 + shake, y = up[1] * thick[0]! * 0.92
-    AT.forEach((s, i) => {
-      const d = ways[i]!, from = i ? AT[i - 1]! : 0, step = i ? (s - from) * (high - thick[0]! * 0.92) * (from < TOP ? 1 : reach) : 0; x += d[0] * step; y += d[1] * step
-      const g = gas(s), wave = (0.62 * wanders(g * 1.9 + this.seed * 20, 4) + 0.38 * wanders(g * 4.3, 5)) * soft(0.3, 1, s) * how * 0.85 * Math.min(1.1, reach), hook = s > 0.55 ? ((s - 0.55) / 0.45) ** 2 : 0, side = (-0.04 * f.curl * (1 - fly) * Math.sin(Math.PI * s) + 0.15 * hood * hook + wave + sway * s * s * 0.5) * S
+    chain.forEach((s, i) => {
+      const d: P = i <= FACE ? ways[i]! : unit(along(AT, ways.map(w => w[0]), s), along(AT, ways.map(w => w[1]), s)), step = i ? (s - chain[i - 1]!) * (high - thick[0]! * 0.92) : 0; x += d[0] * step; y += d[1] * step
+      const g = gas(s), wave = (0.62 * wanders(g * 1.9 + this.seed * 20, 4) + 0.38 * wanders(g * 4.3, 5)) * soft(0.3, 1, s) * how * 0.85, h = Math.max(0, (s - 0.55) / 0.45) ** 2, hook = h / (1 + 0.35 * h), side = (-0.04 * f.curl * (1 - fly) * Math.sin(Math.PI * Math.min(1, s)) + 0.15 * hood * hook + wave + sway * Math.min(1.1, s) ** 2 * 0.5) * S
       pts.push([x + d[1] * side, y - d[0] * side - Math.abs(hood) * hook * 0.05 * S])
     })
     // ---- through the chimney: only as wide as the glass, then as thin as the hole in the roof, and over that it swells again
@@ -180,38 +212,54 @@ export class Fire {
       thick[i] = r; if (h < RING + 0.25 && over > 0) { const back = over * Math.sign(side) * (1 - soft(RING, RING + 0.25, h)); p[0] -= tube.up[1] * back; p[1] += tube.up[0] * back }
     })
     // under letters: its face goes only as high as it has to, and stays there, and what burns over it gets lower
-    const sky = o.head === undefined ? 1e3 : Math.max(0.3 * o.head, o.head - 0.115 * S), most = o.room ?? 1e3, face = pts[AT.indexOf(TOP)]![1]; if (face > sky * 0.56) for (const p of pts) p[1] *= (sky * 0.56) / face; const rest = Math.min(face, sky * 0.56), tall = Math.max(...pts.map(p => p[1])); if (tall > sky) for (const p of pts) if (p[1] > rest) p[1] = rest + ((p[1] - rest) * (sky - rest)) / (tall - rest)
-    pts.forEach((p, i) => { if (AT[i]! > TOP) p[0] = Math.min(p[0], most - thick[i]!) }) // (a word begins there)
+    const sky = o.head === undefined ? 1e3 : Math.max(0.3 * o.head, o.head - 0.115 * S), most = o.room ?? 1e3, face = pts[FACE]![1]; if (face > sky * 0.56) for (const p of pts) p[1] *= (sky * 0.56) / face; const rest = Math.min(face, sky * 0.56), tall = Math.max(...pts.map(p => p[1])), room = Math.max(rest, sky - 0.07 * S), fits = tall > room ? (room - rest) / Math.max(1e-4, tall - rest) : 1 // (its tongues get a little higher than its middle, or it is a dome)
+    this.press = Math.min(fits, this.press + (1 - this.press) * Math.min(1, dt * 9)); if (this.press < 0.999) for (const p of pts) if (p[1] > rest) p[1] = rest + (p[1] - rest) * this.press // (what is left when its top has torn off has room at once, and doesn't jump up into it)
+    pts.forEach((p, i) => { if (i > FACE) p[0] = Math.min(p[0], most - thick[i]!) }) // (a word begins there)
     pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)]!, b = pts[Math.min(pts.length - 1, i + 1)]!; bent.push(unit(b[0] - a[0], b[1] - a[1])); void p })
-    const on = (s: number): { p: P; d: P; r: number } => { let i = 1; while (i < AT.length - 1 && AT[i]! < s) i++; const u = clamp((s - AT[i - 1]!) / (AT[i]! - AT[i - 1]!)), a = pts[i - 1]!, b = pts[i]!, c = bent[i - 1]!, g = bent[i]!; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], d: unit(mix(c[0], g[0], u), mix(c[1], g[1], u)), r: mix(thick[i - 1]!, thick[i]!, u) } }
+    const on = (s: number): { p: P; d: P; r: number } => { let i = 1; while (i < last && chain[i]! < s) i++; const u = clamp((s - chain[i - 1]!) / (chain[i]! - chain[i - 1]!)), a = pts[i - 1]!, b = pts[i]!, c = bent[i - 1]!, g = bent[i]!; return { p: [mix(a[0], b[0], u), mix(a[1], b[1], u)], d: unit(mix(c[0], g[0], u), mix(c[1], g[1], u)), r: mix(thick[i - 1]!, thick[i]!, u) } }
 
     const u = this.card.u, AB = u.uAB!.value as Vector4[], RS = u.uRS!.value as Vector4[]; let n = 0; const { box } = this; box[0] = box[1] = 1e3; box[2] = box[3] = -1e3
     const put = (a: P, b: P, ra: number, rb: number, sa: number, sb: number): void => { AB[n]!.set(a[0], a[1], b[0], b[1]); RS[n++]!.set(ra, rb, sa, sb); if (ra + rb > 1e-4) for (const [p, r] of [[a, ra], [b, rb]] as const) { box[0] = Math.min(box[0], p[0] - r); box[1] = Math.min(box[1], p[1] - r); box[2] = Math.max(box[2], p[0] + r); box[3] = Math.max(box[3], p[1] + r) } }
-    for (let i = 0; i < SPINE; i++) put(pts[i]!, pts[i + 1]!, thick[i]!, thick[i + 1]!, AT[i]!, AT[i + 1]!)
+    for (let i = 0; i < SPINE; i++) put(pts[i]!, pts[i + 1]!, thick[i]!, thick[i + 1]!, shade[i]!, shade[i + 1]!)
+    // ---- its top. As long as its neck holds it is a part of the chain, and from then on it goes its own way: up with the gas, the tip a little faster than the rest, and the end below burns out first
+    if (tears) { cut!.torn = true; const own = chain.map((_, i) => i).slice(last); this.pieces.push({ at: new Vector3().copy(o.at), pts: own.map(i => [...pts[i]!] as P), r: own.map((i, j) => (j ? thick[i]! : 0)), s: own.map(i => shade[i]!), age: 0, life: (0.17 + 0.09 * chance(cut!.beat * 6.7)) * (1 - 0.35 * f.cold), seed: cut!.beat * 1.7, top: o.at.dot(UP) + sky }); if (this.pieces.length >= CAPS) this.pieces.shift() }
+    else if (neck < 1) for (let i = last; i < chain.length - 1; i++) put(pts[i]!, pts[i + 1]!, thick[i]!, thick[i + 1]!, shade[i]!, shade[i + 1]!)
+    const tongues: [P, P, P, P, number, number][] = []; for (const piece of this.pieces) {
+      const h = piece.age / piece.life, far = (S / climbs) * 0.95 * piece.age; Q.copy(piece.at).sub(o.at); const dx = Q.dot(RIGHT), dy = Q.dot(UP) + far, burnt = piece.pts.map((_, j) => clamp(j / CAP + 0.75 * h * (1 - j / CAP))), rows = [0, 1, 2, 3, 4].map(j => j / CAP)
+      const at = burnt.map((b, j): P => { const px = along(rows, piece.pts.map(p => p[0]), b), py = along(rows, piece.pts.map(p => p[1]), b); return [Math.min(most, px + dx + S * 0.16 * h * wanders(piece.age * 7 + j * 0.45, piece.seed)), py + dy + S * 0.3 * h * b] }), over = Math.max(...at.map(p => p[1])), fades = (1 - h) ** 0.55 * soft(0, S * 0.15, piece.top - o.at.dot(UP) - over + S * 0.02)
+      const r = burnt.map((b, j) => (j ? along(rows, piece.r, b) : 0) * fades)
+      for (let j = 0; j < CAP; j++) put(at[j]!, at[j + 1]!, r[j]!, r[j + 1]!, piece.s[j]! + 1.1 * h, piece.s[j + 1]! + 1.1 * h)
+      // and one tongue licks out of its side, so it is a rag of fire and no drop
+      const side = chance(piece.seed) < 0.5 ? -1 : 1, root = at[1]!, d = unit(at[3]![0] - root[0], at[3]![1] - root[1]), long = Math.hypot(at[4]![0] - root[0], at[4]![1] - root[1]) * 0.8, w = r[2]! * 0.6, d0 = turned(d, -side * 1.05), d1 = turned(d, -side * 0.35), d2 = turned(d, side * 0.3), g0: P = [root[0] + d0[0] * long * 0.34, root[1] + d0[1] * long * 0.34], g1: P = [g0[0] + d1[0] * long * 0.36, g0[1] + d1[1] * long * 0.36]
+      tongues.push([root, g0, g1, [g1[0] + d2[0] * long * 0.3, g1[1] + d2[1] * long * 0.3], w, 1 + 1.1 * h]); piece.age += dt
+    }
+    this.pieces = this.pieces.filter(p => p.age < p.life); u.uBones!.value = n; n = LICKS_AT
 
     // ---- the licks: each one is born at its side, runs up along it, faster and faster, bends in again, and at the end lets go and flies on for a moment
+    // None of them stands far over its own tip, or a short one has two horns (when it ducks they may: without them it would be a ball). When that falls they come down after it, in a few pictures
+    const tipped = Math.max(pts[last]![1], pts[chain.length - 1]![1]); this.crest = Math.max(tipped, this.crest + (tipped - this.crest) * Math.min(1, dt * 16)); const ceiling = Math.min(sky, this.crest + S * (0.09 + 0.16 * Math.max(0, f.licks - 1) + 0.25 * Math.max(0, 0.95 - f.tall) + 4 * fly))
     for (const [j, l] of LICK.entries()) {
-      const all = this.beats * l.every + l.seed, no = Math.floor(all), t = all - no, dice = chance(no * 3.1 + j * 17), luck = dice < 0.3 ? 0.2 : 0.35 + 0.95 * dice, side = chance(no * 1.7 + j * 5) < 0.3 ? -l.side : l.side
-      const low = l.from < 0.1, born = l.from + (low ? 0 : 0.14 * (chance(no * 5.3 + j * 7) - 0.5)), a = on(born + (low ? 0.05 : (0.9 - born) * 0.8) * t ** 1.3), out = soft(0, 0.45, t), gone = soft(0.66, 1, t), long = S * l.long * luck * f.licks * out * (1 - 0.5 * gone) * (1 + 0.5 * fly) * (low ? 1 + 2.4 * Math.max(0, -q) : 1), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.96) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
-      const free = S * (low ? 0.14 : 0.26) * gone * gone, whip = low ? 0 : 0.55 * how * wanders(all * 2.6, 9 + j), p0: P = [a.p[0] - a.d[1] * -side * a.r * (0.42 + 0.3 * t) + a.d[0] * free, a.p[1] + a.d[0] * -side * a.r * (0.42 + 0.3 * t) + a.d[1] * free]
+      const turn = this.beats * l.every + l.seed, no = Math.floor(turn), t = turn - no, dice = chance(no * 3.1 + j * 17), luck = dice < 0.3 ? 0.2 : 0.35 + 0.95 * dice, side = chance(no * 1.7 + j * 5) < 0.3 ? -l.side : l.side
+      const low = l.from < 0.1, born = l.from + (low ? 0 : 0.14 * (chance(no * 5.3 + j * 7) - 0.5)), a = on(Math.min(born + (low ? 0.05 : (0.9 - born) * 0.8) * t ** 1.3, chain[last]! - 0.13)), out = soft(0, 0.45, t), gone = soft(0.66, 1, t), long = S * l.long * luck * f.licks * out * (1 - 0.72 * gone) * (1 + 0.5 * fly) * (low ? 1 + 2.4 * Math.max(0, -q) : 1 + 0.35 * ducks), w = S * l.wide * (0.75 + 0.35 * luck) * Math.min(1, 0.55 + f.licks * 0.5) * (1 - gone * 0.96) * soft(0, 0.2, t) / longer ** 0.4, open = 1 - 0.65 * fly
+      const free = S * 0.1 * gone * gone, out0 = 0.42 + 0.3 * t + (low ? 0 : 0.12 * ducks * (1 - t)), whip = low ? 0 : clamp(0.55 * how * wanders(turn * 2.6, 9 + j), -0.27, 0.27), p0: P = [a.p[0] - a.d[1] * -side * a.r * out0 + a.d[0] * free, a.p[1] + a.d[0] * -side * a.r * out0 + a.d[1] * free]
       const d0 = turned(a.d, -side * l.out * (low ? 1 : 1 - 0.55 * t) * open), d1 = turned(a.d, -side * (low ? 0.8 : 0.1 - 0.35 * t) * open + whip), d2 = turned(a.d, side * (0.5 + 0.35 * t) * open + whip * 2), p1: P = [p0[0] + d0[0] * long * 0.36, p0[1] + d0[1] * long * 0.36], p2: P = [p1[0] + d1[0] * long * 0.36, p1[1] + d1[1] * long * 0.36], p3: P = [p2[0] + d2[0] * long * 0.32, p2[1] + d2[1] * long * 0.32]
-      const peak = Math.max(p1[1], p2[1], p3[1]); if (peak > sky) { const k = clamp((sky - p0[1]) / Math.max(1e-4, peak - p0[1])); for (const p of [p1, p2, p3]) { p[0] = p0[0] + (p[0] - p0[0]) * (0.4 + 0.6 * k); p[1] = p0[1] + (p[1] - p0[1]) * k } }
+      const under = Math.min(ceiling, sky + 0.1 * S - w), highest = Math.max(p1[1], p2[1], p3[1]); p0[1] = Math.min(p0[1], sky + 0.1 * S - w); if (highest > under) { const k = clamp((under - p0[1]) / Math.max(1e-4, highest - p0[1])); for (const p of [p1, p2, p3]) { p[0] = p0[0] + (p[0] - p0[0]) * (0.4 + 0.6 * k); p[1] = p0[1] + (p[1] - p0[1]) * k } }
       for (const p of [p1, p2, p3]) p[0] = Math.min(p[0], most - w * 0.86)
-      put(p0, p1, w * (1 - gone), w * 0.86, 0.4, 0.6); put(p1, p2, w * 0.86, w * 0.5, 0.6, 0.85); put(p2, p3, w * 0.5, 0, 0.85, 1.1)
+      put(p0, p1, w * (1 - 0.5 * gone), w * 0.86, 0.4, 0.6); put(p1, p2, w * 0.86, w * 0.5, 0.6, 0.85); put(p2, p3, w * 0.5, 0, 0.85, 1.1)
     }
 
-    // ---- what tears off at the top: in most beats, just when it is highest, all that is over its neck. It goes on up and is gone, and what is left drops back. In flight it stays behind where it was
-    const tip = on(0.93), beat = Math.floor(this.beats + 1 - TEARS) > before && puff > (less?.matches ? 0.9 : 0.62 - f.beat * 4)
-    this.tore -= dt; if ((this.face || o.trail) && (beat || (fly > 0.5 && this.tore <= 0)) && this.torn.length < FREE) {
-      const flies = fly > 0.5, neck = flies ? 0.93 - fly * 0.35 * chance(this.clock * 91) : 0.66 + 0.1 * chance(now * 4.1), from = on(neck), end = pts[pts.length - 1]!; this.tore = 0.035
-      this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * (flies ? 0.7 : 1.05)).addScaledVector(RIGHT, blown[0]), way: flies ? tip.d : unit(end[0] - from.p[0], end[1] - from.p[1]), age: 0, life: flies ? 0.13 : 0.2 + 0.1 * chance(now * 6.7), long: flies ? S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6) : Math.min(0.42 * S, 0.9 * Math.hypot(end[0] - from.p[0], end[1] - from.p[1])), wide: flies ? S * (0.034 + 0.03 * chance(this.clock * 53)) : clamp(from.r * 0.95, 0.055 * S, 0.105 * S), bend: (chance(this.clock * 71) - 0.5) * (flies ? 1.6 : 0.9), top: o.at.dot(UP) + sky })
+    // ---- in flight small bits of its tail stay behind where it was
+    this.tore -= dt; if ((this.face || o.trail) && fly > 0.5 && this.tore <= 0 && this.torn.length < FREE) {
+      const tip = on(0.93), from = on(0.93 - fly * 0.35 * chance(this.clock * 91)); this.tore = 0.035
+      this.torn.push({ at: new Vector3().copy(o.at).addScaledVector(RIGHT, from.p[0]).addScaledVector(UP, from.p[1]), go: new Vector3().copy(UP).multiplyScalar(rises * 0.7).addScaledVector(RIGHT, blown[0]), way: tip.d, age: 0, life: 0.13, long: S * (0.16 + 0.14 * chance(this.clock * 37)) * (1 + fly * 0.6), wide: S * (0.034 + 0.03 * chance(this.clock * 53)), bend: (chance(this.clock * 71) - 0.5) * 1.6, top: o.at.dot(UP) + sky })
     }
+    for (const [a, b, c, d, w, s] of tongues) { put(a, b, w * 0.6, w, s, s); put(b, c, w, w * 0.6, s, s); put(c, d, w * 0.6, 0, s, s + 0.1) }
     this.torn = this.torn.filter(t => (t.age += dt) < t.life)
     for (const t of this.torn) {
       t.at.addScaledVector(t.go, dt); Q.copy(t.at).sub(o.at); const a: P = [Q.dot(RIGHT), Q.dot(UP)], h = 1 - t.age / t.life, l = t.long * (0.5 + 0.5 * h), w = t.wide * Math.sqrt(h) * soft(0, S * 0.15, t.top - o.at.dot(UP) - a[1] - l), d1 = turned(t.way, t.bend * 0.4), d2 = turned(t.way, -t.bend * 0.7), p1: P = [a[0] + t.way[0] * l * 0.3, a[1] + t.way[1] * l * 0.3], p2: P = [p1[0] + d1[0] * l * 0.35, p1[1] + d1[1] * l * 0.35], p3: P = [p2[0] + d2[0] * l * 0.35, p2[1] + d2[1] * l * 0.35]; for (const p of [a, p1, p2, p3]) p[0] = Math.min(p[0], most - w)
       put(a, p1, 0, w, 0.9, 0.95); put(p1, p2, w, w * 0.6, 0.95, 1); put(p2, p3, w * 0.6, 0, 1, 1.15)
     }
-    u.uLicks!.value = LICK.length + this.torn.length
+    u.uLicks!.value = LICK.length + tongues.length + this.torn.length
 
     // ---- the small ones in front of its belly: they come out at its foot, climb up its side and go out
     if (this.face) {
@@ -225,7 +273,7 @@ export class Fire {
       const at = on(0.31), beside: P = [at.d[1], -at.d[0]], towards = Math.atan2(Math.abs(lx), -ly), right = lx < -0.12 ? -1 : 1
       for (const [i, arm] of this.arms.entries()) {
         const { side } = arm, to = arm.points.to(side === right ? f.point : 0, dt), flick = Math.sin(TAU * (this.beats * 0.5 + i * 0.37)), k = clamp(fly)
-        const waves = side > 0 ? f.wave : 0, lift = arm.up.to(mix(mix(mix(f.arms, towards, to), 2.2, waves), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3), bend = arm.bend.to(mix(mix(mix(f.elbow, 0.05, to), 0.45 + 0.62 * Math.sin(this.clock * 13), waves), 0.25, k), dt) + 0.12 * flick
+        const waves = side > 0 ? f.wave : 0, lift = Math.min(mix(9, 2.55, soft(0, 0.3, k)), arm.up.to(mix(mix(mix(f.arms, towards, to), 2.2, waves), 2.75, k), dt) + 0.08 * flick - clamp(q * 2.6, -0.5, 1.3)), bend = Math.min(mix(9, 0.25, soft(0, 0.3, k)), arm.bend.to(mix(mix(mix(f.elbow, 0.05, to), 0.45 + 0.62 * Math.sin(this.clock * 13), waves), 0.25, k), dt) + 0.12 * flick) // (in flight they trail beside it, and never cross over its brow)
         const dir = (g: number): P => { const c = -Math.cos(g), z = Math.sin(g) * side; return [at.d[0] * c + beside[0] * z, at.d[1] * c + beside[1] * z] }, go = (p: P, d: P, l: number): P => [p[0] + d[0] * l, p[1] + d[1] * l], L = S * f.reach * (side > 0 && o.room !== undefined ? clamp((o.room - at.p[0] - at.r * 0.8) / (S * f.reach * 0.4), 0.3, 1) : 1), r = S * Math.sqrt(f.wide)
         // It comes out of the bright middle, so nobody sees where it begins. Shoulder, elbow, wrist, then a hand like a mitten: one flame, wide in the palm, whose tip licks up, and a small one for the thumb
         const p0 = go(at.p, beside, side * at.r * 0.5), p1 = go(p0, dir(lift), L * 0.045 + at.r * 0.42), p2 = go(p1, dir(lift + bend), L * 0.078), h = lift + bend * 1.15
