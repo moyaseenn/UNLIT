@@ -634,7 +634,7 @@ export class World {
 
     this.aim(dt); this.rigging(dt)
     // the flame sits in the lantern or is out on the code: from here on `light` is where it is
-    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel ? BOARD.set(...this.easel.at) : this.hung?.open ? this.hung.board : null, post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); k.light.copy(this.glim.light); k.pane = this.glim.pane
+    this.glim.update(dt, { camera: this.camera, lamp: wickOf(k.lamp, this.lamp), board: this.easel ? BOARD.set(...this.easel.at) : this.hung?.open ? this.hung.board : null, post: this.easel && this.sign ? POST.set(...this.sign.post) : null, wide: ink.width, high: ink.height, goes: Math.sign(body.vx) * Math.min(1, Math.abs(body.vx) / 3), see: this.heed() }); { const { x, y, z } = this.glim.light; if (Number.isFinite(x + y + z)) k.light.copy(this.glim.light) } /* (whoever looks at a light that is nowhere would never turn round again: people.ts) */ k.pane = this.glim.pane
     this.comets.update(dt, this.camera)
     this.boats?.update(dt); this.nod.update(dt); this.fleet?.update(dt)
     this.lights(dt)

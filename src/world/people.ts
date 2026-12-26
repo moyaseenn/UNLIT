@@ -418,7 +418,7 @@ export class Folk {
     this.owed += dt; if (this.self && this.ink.level < 5 && this.owed < 0.026 && this.at.distanceToSquared(this.us) > 64) return
     dt = Math.min(this.owed, 0.1); this.owed = this.owed > 8 && this.seed % 2 ? 0.013 : 0; this.t += dt; this.aim(dt)
     const s = this.shape, v = this.v, q = this.s, o = this.to, h = Math.min(dt, 1 / 30)
-    for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h }
+    for (let i = 0; i < K.n; i++) { const k = i >= K.brow ? 18 : i >= K.FL ? 26 : i >= K.L ? 13 : i >= K.nx ? 11 : 9; q[i]! += ((o[i]! - v[i]!) * k * k - 2 * 0.82 * k * q[i]!) * h; v[i]! += q[i]! * h; if (!Number.isFinite(v[i]! + q[i]!)) { v[i] = Number.isFinite(o[i]!) ? o[i]! : REST[i]!; q[i] = 0 } /* (a spring never finds its way back from a number that is none) */ }
     // walking feet go exactly where the walk puts them, a spring would let them slide
     this.strides += ((Math.abs(this.pace) > 0.05 ? 1 : 0) - this.strides) * Math.min(1, dt * 9)
     for (const i of WALKS) { v[i]! += (o[i]! - v[i]!) * this.strides; q[i]! *= 1 - this.strides }
