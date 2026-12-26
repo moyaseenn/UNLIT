@@ -172,6 +172,7 @@ export class Site extends Desk {
     await s.arrive(stage.editor.code.split('\n').length)
     if (fresh) await this.guess(piece, said)
     this.look(Math.max(0, list.findIndex(w => w.fresh)))
+    stage.flame.speed = 1 // (a key that sent the talk away isn't meant for the writing: floor.ts)
     this.busy = false
     stage.editor.lock(false)
     stage.editor.focus(true)
